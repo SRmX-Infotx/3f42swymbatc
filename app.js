@@ -4,6 +4,7 @@ const fmt=(n,d=0)=>Number(n).toLocaleString('es',{maximumFractionDigits:d,minimu
 const mm=v=>fmt(v,v%1?1:0).replace(/\./g,''),clamp=(v,[a,b])=>Math.min(b,Math.max(a,v)),money=v=>fmt(v,2)+(G.biz.cur?' '+G.biz.cur:'');
 const KEY='taller-melamina-v2',OLD='taller-melamina-v1',FONDO='#cfc6b6';
 let newV=null,news=[];
+let play=null,recP=false,spd=1,praf=0; // reproducción de la secuencia
 let J,G,S,R,sel={c:0,z:0},tab='d',opened=false,is3=false,hist=[],hi=-1,saved={},dl=null,note='',em=null,adding=false,lab='a4',full=false,drag=null,K=1;
 const M=id=>matIn(G,id),HG=id=>hingeIn(G.hinges,id,G.hw.hinge),dark=c=>parseInt(c.slice(1,3),16)*.3+parseInt(c.slice(3,5),16)*.59+parseInt(c.slice(5,7),16)*.11<125;
 const nameOf=g=>(g.mat==='fondo'?'Fondo':M(g.mat).name)+` ${g.th} mm`,uid=()=>'m'+Math.random().toString(36).slice(2,9);
@@ -65,7 +66,7 @@ function commit(){let j=JSON.stringify(J);if(j!==hist[hi]){if(hist.length){J.upd
 const btns=()=>{$('undo').disabled=hi<1;$('redo').disabled=hi>=hist.length-1};
 const cur=()=>{sel.c=clamp(sel.c,[0,S.cols.length-1]);const c=S.cols[sel.c];sel.z=clamp(sel.z,[0,c.zones.length-1]);return[c,c.zones[sel.z]]};
 const zone=()=>{cur();return R.cols[sel.c].zones[sel.z]};
-function refresh(){PID=[];J.cur=clamp(J.cur,[0,J.items.length-1]);S=J.items[J.cur];R=calc(S,G.hw,G.hinges);syncMon();if(stp>=0)stp=Math.min(stp,stepsOf(J.cur).length-1);draw();if(is3){settle();build3()}live()}
+function refresh(){stopPlay();PID=[];J.cur=clamp(J.cur,[0,J.items.length-1]);S=J.items[J.cur];R=calc(S,G.hw,G.hinges);syncMon();if(stp>=0)stp=Math.min(stp,stepsOf(J.cur).length-1);draw();if(is3){settle();build3()}live()}
 function act(keep){if(!keep)note='';refresh();panel();commit()}
 const plan=()=>{const Q=project(J,G),P=J.frozen?J.frozen.P:planAll(Q,G);return{Q,P,C:costs(J,G,Q,P)}};
 
@@ -199,7 +200,7 @@ function tap3(x,y){
   if(!inst())$('msg3').hidden=true;animate();
 }
 function go3(){
-  is3=!is3;$('v3').setAttribute('aria-pressed',is3);$('front').toggleAttribute('hidden',is3);$('gl').hidden=!is3;$('msg3').hidden=$('tools3').hidden=$('tags3').hidden=!is3;
+  stopPlay();  is3=!is3;$('v3').setAttribute('aria-pressed',is3);$('front').toggleAttribute('hidden',is3);$('gl').hidden=!is3;$('msg3').hidden=$('tools3').hidden=$('tags3').hidden=!is3;
   if(!is3){syncView();draw();return}
   try{T??=new Vista3D($('gl'));syncView();settle();build3();size3()}
   catch{is3=false;$('v3').setAttribute('aria-pressed',false);$('front').removeAttribute('hidden');$('gl').hidden=$('tools3').hidden=true;$('msg3').textContent='Este dispositivo no pudo abrir la vista 3D.';draw()}
@@ -207,7 +208,7 @@ function go3(){
 function build3(){
   if(!T)return;syncTex();const floor=inst()?'#1f3a99':'#d9d0c3';
   if(isSet()){solids=onWall().flatMap(u=>pieces(u.s,u.r,{put:b=>({x:b.x+u.p.x-u.E.x0,y:b.y+u.p.y,z:b.z,piv:null}),u:pkey(u.p)}));const E=setExt();T.build(solids,[E.x1/2,E.d/2,Math.max(E.x1,E.y1)*.9,floor]);render3();return}
-  if(isArm())unitsOf(S,R);const st=isArm()&&stp>=0;solids=pieces(S,R,{put:b=>st||!b.mv?{x:b.x,y:b.y,z:b.z,piv:null}:pose(b,ez(amt(b.mv).v)),inst:inst(),hinges:true,ids:inst()?pids(J.cur):null,steps:st?stepsOf(J.cur):null,step:stp,...(isArm()&&stp<0?{noF:noF&&track(),gone:track()?goneOf():null,pk:track()?pk:null}:{})});
+  if(isArm())unitsOf(S,R);const st=isArm()&&stp>=0,done=play&&stp===stepsOf(J.cur).length-1;solids=pieces(S,R,{put:b=>st||!b.mv?{x:b.x,y:b.y,z:b.z,piv:null}:pose(b,ez(amt(b.mv).v)),inst:inst(),hinges:true,ids:inst()?pids(J.cur):null,steps:st&&!done?stepsOf(J.cur):null,step:stp,fly:play?flyOf:null,...(isArm()&&stp<0?{noF:noF&&track(),gone:track()?goneOf():null,pk:track()?pk:null}:{})});
   T.build(solids,[S.W/2,S.D/2,Math.max(S.W,S.H)*1.1,floor]);render3();
 }
 const ext3=()=>isSet()?setExt():R.ext,view3=()=>{const E=ext3();return[[(E.x0+E.x1)/2+cam.t[0],E.y1/2+cam.t[1],E.d/2+cam.t[2]],Math.hypot(E.x1-E.x0,E.y1,E.d)/2,cam]},render3=()=>{T?.render(...view3());tags3();$('center').disabled=cam.r===1&&cam.t.every(v=>!v)};
@@ -223,7 +224,7 @@ function zoom3(x,y,k){
   cam.r=r;hold();
 }
 const center3=()=>{cam.r=1;cam.t=[0,0,0];render3()};
-function size3(){if(!T)return;const v=$('view');T.size(v.clientWidth,v.clientHeight);render3()}
+function size3(){if(!T)return;const v=gl;T.size(v.clientWidth,v.clientHeight);render3()}
 const pts=new Map(),gl=$('gl');let tap=null;
 gl.addEventListener('webglcontextlost',e=>{e.preventDefault();T=null;if(is3)go3()});
 gl.addEventListener('contextmenu',e=>e.preventDefault());
@@ -423,14 +424,14 @@ function pMon(){
   ${sec('traer','Traer muebles ya hechos',others.length?`<p class="mut">Se copian a este proyecto. El original no cambia.</p>${others.map(n=>`<h3>${esc(n)}</h3><div class="row">${saved[n].items.map((s,i)=>btn('bring',esc(s.name)+(s.q>1?` × ${s.q}`:''),Object.keys(saved).indexOf(n)+'.'+i)).join('')}${saved[n].items.length>1?btn('bring','Traer todos',Object.keys(saved).indexOf(n)+'.*'):''}</div>`).join('')}`:'<p>Cuando tengas otros proyectos, sus muebles aparecerán aquí.</p>')}`;
 }
 function setTab(t){
-  const key=()=>isSet()?'m':isArm()?'a':'d',was=key();tab=t;note='';if(key()!==was){cam.r=1;cam.t=[0,0,0];if(was==='a'){cam.a=.6;stp=-1;sed=false;pk=null}shown=null;if(isArm()&&!is3)go3();syncView();draw();if(is3)build3()}$('panel').scrollTop=0;panel();
+  stopPlay();const key=()=>isSet()?'m':isArm()?'a':'d',was=key();tab=t;note='';if(key()!==was){cam.r=1;cam.t=[0,0,0];if(was==='a'){cam.a=.6;stp=-1;sed=false;pk=null}shown=null;if(isArm()&&!is3)go3();syncView();draw();if(is3)build3()}$('panel').scrollTop=0;panel();
 }
 const HINT=()=>isSet()?'Toca un mueble para elegirlo. Arrastra para girar.':inst()?'Toca una pieza para ver su número y medidas. Acerca para ver más números.':'Toca una puerta o un cajón para abrirlo. Con dos dedos acercas y mueves.';
 // ---------- Armado: 3D con el número de cada pieza y pasos ----------
 let ms='u',vm='c',stp=-1,PID=[],shown=null,P3=null; // ms: armar (a) o ubicar (u); vm: 3D para cliente (c) o instalador (i)
 const isSet=()=>tab==='m'&&ms==='u',isArm=()=>tab==='m'&&ms==='a',inst=()=>isArm()||vm==='i';
 const pids=i=>PID[i]??=(()=>{const m=new Map();for(const p of project(J,G).parts)if(p.it===i)m.set(p.k,p);return m})();
-const stepsOf=i=>seqSteps(J.items[i],RS[i]),OFF={L:[-1,0,0],R:[1,0,0],T:[0,1,0],F:[0,0,-1.6],X:[0,0,0],S:[0,0,2],V:[0,0,1.6],D:[0,0,1],O:[0,0,1.8],Q:[0,0,1.8],W:[0,0,1.8],B:[0,0,1.4]};
+const stepsOf=i=>seqSteps(recP&&stp>=0&&i===J.cur?{...J.items[i],seq:undefined}:J.items[i],RS[i]),OFF={L:[-1,0,0],R:[1,0,0],T:[0,1,0],F:[0,0,-1.6],X:[0,0,0],S:[0,0,2],V:[0,0,1.6],D:[0,0,1],O:[0,0,1.8],Q:[0,0,1.8],W:[0,0,1.8],B:[0,0,1.4]};
 const mix=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
 // Piezas dibujadas de un mueble. o: put = posición, u = clave en el conjunto, step/steps = paso de armado, inst = con números, ids = piezas
 function pieces(s,r,o){
@@ -439,7 +440,7 @@ function pieces(s,r,o){
   for(const b of r.boxes){
     if(!o.inst&&b.hinge&&!o.hinges||o.noF&&(b.mat==='f'||b.hinge))continue;let p=o.put(b),lay=lk[b.mat],lab=o.inst;
     if(o.steps){const cur=now.has(b.un);if(!cur&&!old.has(b.un))continue;lab=cur;if(!cur)lay={color:mix(lay.color,'#d5d9e4',.8)};
-      else if(o.step){let v=OFF[b.sp[0]]||[0,0,0];if(b.sp==='X')v=b.h<=s.t+1?[0,1,0]:b.x<0?[-1,0,0]:[1,0,0];p={...p,x:p.x+v[0]*D,y:p.y+v[1]*D,z:p.z+v[2]*D+(b.sp==='D'?(b.slide||0)*.7:0)}}}
+      else if(o.step){const e=o.fly?o.fly(b.un):1;if(e===null)continue;const F=o.fly?1.7*e:1;let v=OFF[b.sp[0]]||[0,0,0];if(b.sp==='X')v=b.h<=s.t+1?[0,1,0]:b.x<0?[-1,0,0]:[1,0,0];p={...p,x:p.x+v[0]*D*F,y:p.y+v[1]*D*F,z:p.z+(v[2]*D+(b.sp==='D'?(b.slide||0)*.7:0))*F}}}
     if(o.gone?.has(b.un)){lay={color:mix(lay.color,'#d5d9e4',.8)};lab=false}
     if(o.pk===b.un&&o.pk)lay={color:'#ffd23f'};
     const mv=o.u?undefined:b.mv;L.push({...b,...lay,...p,mv,u:o.u,pc:lab&&b.k?o.ids.get(b.k):null});
@@ -463,19 +464,19 @@ const spin=(P,v)=>{if(!v)return P;const c=Math.cos(v.a),n=Math.sin(v.a);if(v.ax)
 let tagT=0;
 function tags3(){ // rótulos sobre el 3D
   const box=$('tags3');clearTimeout(tagT);if(!T||!is3||!inst()){box.replaceChildren();return}
-  const put=(L,c)=>box.replaceChildren(...L.map(m=>{const e=document.createElement('b');e.textContent=m.t;e.style.left=m.x+'px';e.style.top=m.y+'px';e.className=c+(m.on?' on':'');return e})),v=$('view'),W=v.clientWidth,H=v.clientHeight;
+  const put=(L,c)=>box.replaceChildren(...L.map(m=>{const e=document.createElement('b');e.textContent=m.t;e.style.left=m.x+'px';e.style.top=m.y+'px';e.className=c+(m.on?' on':'');return e})),v=gl,W=v.clientWidth,H=v.clientHeight;
   if(isSet()){put(onWall().map(u=>{const[x,y]=T.project([u.p.x+u.w/2,u.p.y+u.h/2,u.d],...view3());return{t:code(u.p),x:(x+1)/2*W,y:(1-y)/2*H,on:pkey(u.p)===mk}}),'');return}
   box.replaceChildren();tagT=setTimeout(()=>{if(is3&&inst()&&!isSet())put(marks3(T,solids,view3(),W,H,15).map(m=>({t:m.id,x:m.x,y:m.y,on:shown===m.id})),'pc')},90);
 }
 const pcText=p=>`N.º ${p.id}, ${p.name}: ${mm(p.cL)} × ${mm(p.cA)} mm, ${p.mat==='fondo'?'fondo':M(p.mat).name} ${p.th} mm, ${p.q} pieza${p.q>1?'s':''}`;
 function syncView(){
-  const cl=!inst();$('view').classList.toggle('cli',is3&&cl);$('cli').setAttribute('aria-pressed',cl);$('ins').setAttribute('aria-pressed',!cl);$('mode3').hidden=isArm();$('seqb').hidden=cl||isArm();$('full').hidden=!cl;$('open').hidden=isSet()||(isArm()&&stp>=0);
+  const cl=!inst();$('view').classList.toggle('cli',is3&&cl);$('cli').setAttribute('aria-pressed',cl);$('ins').setAttribute('aria-pressed',!cl);$('mode3').hidden=isArm();$('seqb').hidden=cl||isArm();$('full').hidden=!cl;$('open').hidden=isSet()||(isArm()&&stp>=0);syncPlay();
   $('front').setAttribute('aria-label',isSet()?'Dibujo de la pared con todos los muebles':'Dibujo de frente con medidas');if(is3)$('msg3').textContent=HINT();if(T)T.edge=cl?.16:.4;
 }
 function setVm(v){vm=v;shown=null;syncView();$('msg3').hidden=false;if(is3)build3()}
 function present(on){document.body.classList.toggle('show',on);$('full').textContent=on?'Salir':'Presentar';$('name').readOnly=on;$('msg3').hidden=on;if(!on){panel();if(fromHome){fromHome=false;location.hash='inicio';showHome(true)}}}
-function setStep(v){const A=stepsOf(J.cur);stp=clamp(v,[-1,A.length-1]);shown=null;cam.r=1;cam.t=[0,0,0];cam.a=A[stp]?.back?Math.PI-.6:.6;cam.p=A[stp]?.up?.7:.28;syncView();if(is3)build3();panel();$('panel').scrollTop=0}
-function setMs(v){ms=v;stp=-1;sed=false;pk=null;shown=null;cam={a:.6,p:.28,r:1,t:[0,0,0]};if(v==='a'&&!is3)go3();syncView();draw();if(is3)build3();panel()}
+function setStep(v){stopPlay();const A=stepsOf(J.cur);stp=clamp(v,[-1,A.length-1]);shown=null;cam.r=1;cam.t=[0,0,0];cam.a=A[stp]?.back?Math.PI-.6:.6;cam.p=A[stp]?.up?.7:.28;syncView();if(is3)build3();panel();$('panel').scrollTop=0}
+function setMs(v){stopPlay();ms=v;stp=-1;sed=false;pk=null;shown=null;cam={a:.6,p:.28,r:1,t:[0,0,0]};if(v==='a'&&!is3)go3();syncView();draw();if(is3)build3();panel()}
 const inS=(st,b)=>st.un.includes(b.un),numsOf=(u,ids)=>u.ks.map(k=>ids.get(k).id).join(', ');
 // ---------- Secuencia de instalación ----------
 let sed=false,noF=false,pk=null,sback=null; // sed: editando la propia; noF: sin puertas ni frentes; pk: unidad tocada en el 3D
@@ -508,9 +509,9 @@ function pFree(){ // sin orden: números y avance
 function pArm(){
   const A=stepsOf(J.cur),st=A[stp],ids=pids(J.cur),R_=RS[J.cur],use=st?[...new Set(R_.boxes.filter(b=>b.k&&inS(st,b)).map(b=>b.k))]:[...ids.keys()],cnt=k=>st?R_.boxes.filter(b=>b.k===k&&inS(st,b)).length:ids.get(k).q/S.q;
   const chips=`<div class="chips" role="group" aria-label="Muebles del proyecto">${J.items.map((s,i)=>btn('armI',esc(named(i)),i,`aria-pressed="${i===J.cur}"`)).join('')}</div>`;if(seqOf(S)!=='own')sed=false;if(sed)return chips+pOwn();
-  return chips+`${st||isFree()?'':pSeq()}${isFree()?pFree()+pSeq():`
+  return chips+`${st||isFree()?'':pSeq()}${isFree()&&!st?pFree()+pSeq():`
   <div class="row nav3">${btn('stepB','Anterior','',off(stp<0))}<b>${st?`Paso ${stp+1} de ${A.length}`:'Mueble completo'}</b>${btn('stepF',st?'Siguiente':'Empezar','',`class="big"${off(stp===A.length-1)}`)}</div>
-  <h2>${st?esc(st.t):`Armar ${esc(S.name)}`}</h2>${st?`<ul class="steps">${[...(st.w||[]),...st.tx].map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:`<p>${A.length} pasos${S.q>1?`. Hay que armar ${S.q} iguales`:''}. El número de cada pieza es el de la lista de cortes y el de su etiqueta. Toca una pieza en el 3D para ver cuál es.</p>`}
+  ${st&&recP?`<p class="mut">Orden recomendado, solo como guía: este mueble está en modo libre.</p><div class="row">${btn('stepG','Volver al modo libre',-1)}</div>`:''}<h2>${st?esc(st.t):`Armar ${esc(S.name)}`}</h2>${st?`<ul class="steps">${[...(st.w||[]),...st.tx].map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:`<p>${A.length} pasos${S.q>1?`. Hay que armar ${S.q} iguales`:''}. El número de cada pieza es el de la lista de cortes y el de su etiqueta. Toca una pieza en el 3D para ver cuál es.</p>`}
   ${use.length?`<h3>${st?'Piezas de este paso':'Todas las piezas'}</h3><table><thead><tr><th>N.º</th><th>Pieza</th><th class="n">Cant.</th><th class="n">Largo × ancho</th></tr></thead><tbody>${use.map(k=>{const p=ids.get(k);return`<tr><td><b class="num">${p.id}</b></td><td>${p.name}</td><td class="n">${cnt(k)}</td><td class="n">${mm(p.cL)} × ${mm(p.cA)}</td></tr>`}).join('')}</tbody></table>`:''}
   <h3>Pasos</h3><div class="list">${A.map((x,i)=>btn('stepG',`${i+1}. ${esc(x.t)}`,i,`aria-pressed="${i===stp}"`)).join('')}</div>`}
   <h2>Guía de armado</h2>${canSave()?`<p class="mut">Un dibujo por paso con los números, las instrucciones y las piezas. Si cambias el diseño, los números pueden cambiar: imprime otra vez la guía y las etiquetas.</p><div class="row">${btn('armPdf','Guía de este mueble (PDF)','1','class="big"')}${J.items.length>1?btn('armPdf','De todos los muebles (PDF)','*'):''}</div>`:noSave}${say()}`;
@@ -609,7 +610,7 @@ function cutPdf(){
 }
 // Dibujo 3D de un paso, en blanco y con números, para el PDF
 function shot(i,step,W,H,noF){
-  const s=J.items[i],r=RS[i],A=stepsOf(i),E=r.ext;P3??=new Vista3D(document.createElement('canvas'));P3.cv.width=W;P3.cv.height=H;P3.gl.viewport(0,0,W,H);P3.bg=[1,1,1];P3.edge=.55;
+  const s=J.items[i],r=RS[i],A=seqSteps(s,r),E=r.ext;P3??=new Vista3D(document.createElement('canvas'));P3.cv.width=W;P3.cv.height=H;P3.gl.viewport(0,0,W,H);P3.bg=[1,1,1];P3.edge=.55;
   const L=pieces(s,r,{put:b=>({x:b.x,y:b.y,z:b.z,piv:null}),inst:true,noF,ids:pids(i),steps:step<0?null:A,step}),v=[[(E.x0+E.x1)/2,E.y1/2,E.d/2],Math.hypot(E.x1-E.x0,E.y1,E.d)/2,{a:A[step]?.back?Math.PI-.6:.6,p:A[step]?.up?.7:.28,r:step>0?1.12:.95}];
   P3.build(L);P3.render(...v);return{url:P3.cv.toDataURL('image/jpeg',.82),W,H,m:marks3(P3,L,v,W,H,25)};
 }
@@ -617,7 +618,7 @@ function armadoPdf(list){
   const d=new Pdf(),gray='#565d78';let first=true;
   const pic=(g,x,y,w)=>{const k=w/g.W;d.image(g.url,g.W,g.H,x,y,w,g.H*k);d.rect(x,y,w,g.H*k,{stroke:'#c9cddd',lw:.2});for(const m of g.m){d.rect(x+(m.x-m.w/2)*k,y+(m.y-m.h/2)*k,m.w*k,m.h*k,{fill:'#ffd23f',stroke:'#141a33',lw:.15});d.text(x+m.x*k,y+m.y*k+25*k*.36,String(m.id),25*k*72/25.4,{b:true,align:'c'})}};
   for(const i of list){
-    const s=J.items[i],r=RS[i],A=stepsOf(i),ids=pids(i),E=r.ext,h=r.hw,foot=()=>d.text(105,290,`${named(i)}, ${J.name}. ${today()}`,8,{align:'c',color:gray});if(!first)d.page();first=false;
+    const s=J.items[i],r=RS[i],A=seqSteps(s,r),ids=pids(i),E=r.ext,h=r.hw,foot=()=>d.text(105,290,`${named(i)}, ${J.name}. ${today()}`,8,{align:'c',color:gray});if(!first)d.page();first=false;
     d.text(15,20,d.fit(`Guía de armado: ${s.name}`,18,true,180),18,{b:true});d.text(15,27,d.fit(`${J.mon.pl.length>1?codes(i).join(', ')+'. ':''}${E.x1-E.x0} × ${E.y1} × ${Math.round(E.d)} mm.${s.q>1?` Armar ${s.q} iguales.`:''} Secuencia: ${MODES[seqOf(s)][0].toLowerCase()}.`,11,false,180),11,{color:gray});
     pic(shot(i,-1,900,600),30,32,150);let y=139;const hs=[`unos ${h.screw} tornillos`,...Object.entries(h.ht).map(([k,n])=>{const[a,m]=k.split('|');return`${n} bisagras ${HG(a).name}, ${MOUNT[m][0]}s`}),...Object.entries(h.slide).map(([l,n])=>`${n} par${n>1?'es':''} de correderas de ${l} mm`),h.pin&&`${h.pin} soportes de repisa`,h.pull&&`${h.pull} tirador${h.pull>1?'es':''}`,h.push&&`${h.push} pulsador${h.push>1?'es':''}`,h.lift&&`${h.lift} pistón o elevador`,h.stay&&`${h.stay} compás con freno`,h.rod&&`${h.rod} barra con soportes`].filter(Boolean),hl=d.wrap(`Herrajes por mueble: ${hs.join(', ')}.`,10,180);
     for(const l of hl){d.text(15,y,l,10);y+=4.8}y+=4;
@@ -798,7 +799,7 @@ function home(){
 }
 const blank=n=>n==='Desde cero'?structuredClone({...BASE,name:'Mueble',cols:[{w:0,zones:[Z('open')]}]}):preset(n);
 function showHome(on){
-  if(on){if(document.body.classList.contains('show'))present(false);keep();store();hopen=hdel='';home()}
+  if(on){stopPlay();if(document.body.classList.contains('show'))present(false);keep();store();hopen=hdel='';home()}
   $('home').hidden=!on;$('stage').inert=$('side').inert=on;document.body.classList.toggle('athome',on);if(on)$('home').scrollTop=0;else{draw();if(is3)size3()}
 }
 const route=()=>showHome(location.hash!==HASH),edit=()=>{try{location.hash=HASH}catch{}if(!$('home').hidden)showHome(false)};
@@ -819,6 +820,43 @@ const H={
 };
 const hnote=()=>{if($('home').hidden)return;const p=document.createElement('p');p.className='tip';p.setAttribute('role','alert');p.textContent=note;$('home').querySelector('main').prepend(p);$('home').scrollTop=0},reList=()=>{$('hlist').innerHTML=listP()},sample=()=>({...newJ(preset('Ropero')),name:'Dormitorio',demo:true});
 $('panel').addEventListener('change',e=>{if(e.target.id!=='sqF'||!e.target.value)return;S.seq.o=orderOf(S,R,e.target.value);pk=null;act(true)});$('seqb').onclick=()=>B.goSeq();
+// ---------- Reproducir la secuencia ----------
+// play: paso en curso con t = segundos desde que empezó; recP: en modo libre se muestra el orden recomendado
+const FLY=.8;
+const stag=n=>n>1?Math.min(.5,5/n):0,playUn=st=>{if(!play.un){const o=orderOf(S,R,recP?'rec':seqOf(S),S.seq?.o);play.un=stp?st.un.slice().sort((a,b)=>o.indexOf(a)-o.indexOf(b)):[]}return play.un};
+// 1 = lejos, 0 = en su sitio, null = todavía no sale
+const flyOf=un=>{const i=play.un?.indexOf(un)??-1;if(i<0)return 0;const t=(play.t-i*stag(play.un.length))/FLY;return t<=0?null:t>=1?0:(1-t)**3};
+function syncPlay(){
+  const on=is3&&inst()&&!isSet();$('play').hidden=!on;if($('view').classList.contains('playing')!==on){$('view').classList.toggle('playing',on);if(is3)size3()}if(!on)return;const A=stepsOf(J.cur),go=!!play?.on;
+  $('pgo').firstElementChild.innerHTML=go?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4l13 8-13 8z"/>';$('pgo').lastElementChild.textContent=go?'Pausa':stp>=A.length-1?'Repetir':stp>=0?'Seguir':'Reproducir';
+  $('pbar').hidden=$('pspd').hidden=stp<0;$('pbar').max=A.length-1;$('pbar').value=Math.max(0,stp);$('pbar').setAttribute('aria-valuetext',stp<0?'Mueble completo':`Paso ${stp+1} de ${A.length}`);$('pspd').textContent=fmt(spd,spd%1?1:0)+'×';
+}
+function stopPlay(){cancelAnimationFrame(praf);praf=0;play=null}
+function playStep(i){
+  stp=i;shown=null;const st=stepsOf(J.cur)[i],free=play?.free;play={on:true,t:0,un:null,free,to:[st.back?Math.PI-.6:.6,st.up?.7:.28]};playUn(st);syncView();
+  $('msg3').textContent=`${i+1}. ${st.t}`;$('msg3').hidden=false;panel();$('panel').scrollTop=0;
+}
+function playTick(){
+  if(praf)return;let last=performance.now();const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const f=now=>{
+    praf=0;if(!play?.on)return;if(!isArm()||!is3||stp<0||!$('home').hidden){stopPlay();return}
+    const dt=Math.min(.1,Math.max(0,now-last)/1000)*spd;last=now;const n=play.un.length,end=n?(n-1)*stag(n)+FLY:0,was=play.t;play.t=calm&&!was?end:was+dt;
+    // Si la persona gira el mueble, la cámara se queda como la puso
+    let move=false;if(!play.free&&play.to){const k=1-Math.exp(-dt*5),a=play.to[0]-cam.a,p=play.to[1]-cam.p;move=Math.abs(a)+Math.abs(p)>.002;if(move){cam.a+=a*k;cam.p+=p*k}}
+    if(was===0||was<end)build3();else if(move)render3();
+    if(play.t>=end+(n?1.5:2.2)){const m=stepsOf(J.cur).length;if(stp>=m-1){play.on=false;build3();panel();syncPlay();return}playStep(stp+1)}
+    praf=requestAnimationFrame(f)};
+  praf=requestAnimationFrame(f);
+}
+function togglePlay(){
+  if(play?.on){play.on=false;syncPlay();return}
+  const last=()=>stp>=stepsOf(J.cur).length-1;sed=false;pk=null;noF=false;
+  if(!isArm()){const c=J.cur;if(tab!=='m')setTab('m');if(ms!=='a')setMs('a');J.cur=c;if(!is3)go3()}if(!is3)return;
+  if(stp<0||last()){stopPlay();recP=isFree();cam.r=1;cam.t=[0,0,0];playStep(0)}else if(play){play.on=true;syncPlay()}else playStep(stp);
+  playTick();
+}
+$('pgo').onclick=togglePlay;$('pspd').onclick=()=>{spd=spd===1?2:spd===2?.5:1;syncPlay()};$('pbar').addEventListener('input',e=>{const v=+e.target.value;setStep(v)});
+gl.addEventListener('pointermove',e=>{if(play&&e.buttons)play.free=true});gl.addEventListener('wheel',()=>{if(play)play.free=true},{passive:true});
 $('home').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)H[b.dataset.h](b.dataset.v)});
 $('home').addEventListener('input',e=>{if(e.target.id==='hq'){hq=e.target.value;reList()}});
 $('homeb').onclick=()=>{location.hash='inicio';showHome(true)};addEventListener('hashchange',()=>{if($('home').hidden!==(location.hash===HASH))route()});

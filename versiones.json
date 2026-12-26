@@ -1,5 +1,12 @@
 [
  {
+  "v": "1.14.0",
+  "f": "2026-12-26",
+  "c": [
+   "Reproducir la secuencia de instalación en 3D, con pausa, velocidad y salto de paso"
+  ]
+ },
+ {
   "v": "1.13.0",
   "f": "2026-12-26",
   "c": [
