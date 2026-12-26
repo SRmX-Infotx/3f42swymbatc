@@ -51,13 +51,13 @@ body.show{grid-template:minmax(0,1fr)/minmax(0,1fr)}.show #side,.show #undo,.sho
 <section id="stage" aria-label="Vista del mueble">
   <div id="bar">
     <h1>Taller de melamina</h1>
-    <input id="name" aria-label="Nombre del mueble" maxlength="50">
+    <button id="homeb" aria-label="Página principal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6"/></svg></button><input id="name" aria-label="Nombre del mueble" maxlength="50">
     <button id="undo" aria-label="Deshacer">↶</button>
     <button id="redo" aria-label="Rehacer">↷</button>
     <button id="open" aria-pressed="false">Abrir</button>
     <button id="v3" aria-pressed="false">3D</button>
   </div>
-  <div id="view"><svg id="front" role="img" aria-label="Dibujo de frente con medidas"></svg><canvas id="gl" hidden></canvas><div id="tags3" aria-hidden="true" hidden></div><div id="tools3" hidden><div id="mode3"><button id="cli" aria-pressed="true">Cliente</button><button id="ins" aria-pressed="false">Instalador</button></div><button id="move" aria-pressed="false">Mover</button><button id="center" disabled>Centrar</button><button id="full">Presentar</button></div><p id="msg3" hidden></p></div>
+  <div id="view"><svg id="front" role="img" aria-label="Dibujo de frente con medidas"></svg><canvas id="gl" hidden></canvas><div id="tags3" aria-hidden="true" hidden></div><div id="tools3" hidden><div id="mode3"><button id="cli" aria-pressed="true">Cliente</button><button id="ins" aria-pressed="false">Instalador</button></div><button id="seqb" hidden>Secuencia</button><button id="move" aria-pressed="false">Mover</button><button id="center" disabled>Centrar</button><button id="full">Presentar</button></div><p id="msg3" hidden></p></div>
 </section>
 <style>
 #side{display:grid;grid-template-rows:auto minmax(0,1fr)}
@@ -102,6 +102,24 @@ td,th{padding:8px 6px 8px 0;border-bottom:1px solid var(--line);vertical-align:t
 </section>
 <style>#upd{position:fixed;inset:auto 12px calc(12px + env(safe-area-inset-bottom));z-index:5;margin:auto;max-width:520px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:#141a33;color:#fff;border:2px solid var(--tape);border-radius:12px;padding:12px 14px}#upd p{flex:1 1 200px;margin:0}#upd button{background:#ffffff1f;color:#fff;border:0}#upd #updgo{background:var(--tape);color:#141a33}</style>
 <div id="upd" role="status" hidden><div style="flex:1 1 240px"><b id="updtxt">Hay una actualización lista.</b><ul id="updlist" style="margin:6px 0;padding-left:20px;font-size:15px"></ul><span style="font-size:14px">Tus diseños se conservan.</span></div><button id="updno">Después</button><button id="updgo">Actualizar</button></div>
+<style>
+#home{position:fixed;inset:0;z-index:4;overflow-y:auto;background:var(--bg);color:var(--ink)}#home .in{max-width:1080px;margin:auto;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+#home header{background:linear-gradient(var(--wall) 78%,var(--floor) 78%);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 0 26px}#home h1{font:700 19px "Barlow Semi Condensed",Barlow,sans-serif;margin:0 0 16px}
+.hero{display:grid;gap:18px}.hero .pic{height:210px;padding:0;border:0;background:none}.hero svg{width:100%;height:100%;display:block}.hero h2{font-size:34px;line-height:1.05;margin:2px 0 4px;overflow-wrap:anywhere}.hero p{margin:0;font-size:15px}
+.hero .go{background:var(--tape);color:#141a33;border:0;min-height:52px;font-size:18px;width:100%;margin:14px 0 8px}.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acts button{background:#14225acc;color:#fff;border:0;padding:0 8px;line-height:1.15}
+#home section{margin:30px 0}#home section h2{margin:0 0 12px}.hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}#home .hd h2{margin:0}
+.tpl{display:flex;gap:10px;overflow-x:auto;margin:0 -18px;padding:3px 18px 8px;scroll-snap-type:x proximity;scroll-padding:18px}.tpl button{flex:0 0 124px;scroll-snap-align:start;display:grid;gap:8px;padding:12px 6px 10px;font-size:15px}.tpl .th{height:84px}.tpl svg,.pj svg{width:100%;height:100%;display:block}
+.flt{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.flt button{padding:0 12px}.flt button[aria-pressed=true]{background:var(--wall);color:#fff;border-color:transparent}.flt input{flex:1 1 220px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px;font-size:16px}
+#hlist{display:grid;gap:10px}.pj{display:grid;grid-template-columns:minmax(0,1fr) 48px;background:var(--soft);border-radius:12px}.pj button{background:none;border:0}.pjm{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;align-items:center;text-align:left;padding:12px 0 12px 12px;font-weight:400}.pjm .th{height:76px}.pjm .tx{display:grid;gap:3px;justify-items:start}.pjm b{font:700 19px/1.15 "Barlow Semi Condensed",Barlow,sans-serif;overflow-wrap:anywhere}.pjm .tx span{font-size:14px;color:var(--mut)}.more{font-size:22px;align-self:stretch}
+.st{font-style:normal;font-size:13px;font-weight:600;border-radius:4px;padding:2px 8px;background:var(--bg)}.st.fin{background:#2f7d4f;color:#fff}.st.mon{background:var(--tape);color:#141a33}.st.cor{background:var(--wall);color:#fff}
+.ops{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px}.ops p{flex:1 1 100%;margin:0}.pj .ops button{background:var(--bg);border:1px solid var(--line)}.pj .ops .red{background:#b3261e;color:#fff}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}.shop button{display:grid;gap:2px;align-content:center;text-align:left;padding:12px 14px;min-height:72px}.shop span{font-weight:400;font-size:14px;color:var(--mut)}.shop .due{border:2px solid var(--tape)}
+.tip{background:var(--soft);border-radius:10px;padding:10px 14px;margin:18px 0 0}.none{margin:0;padding:18px;background:var(--soft);border-radius:12px;color:var(--mut)}#homeb{flex:none;width:44px;padding:0!important;display:grid;place-items:center}.show #homeb{display:none}
+@media(min-width:760px){.hero{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:end;gap:44px}.hero .pic{height:330px}.hero h2{font-size:46px}#hlist{grid-template-columns:1fr 1fr;align-items:start}}
+</style>
+<style>.seq button{display:grid;gap:2px;padding:10px 14px;line-height:1.25}.seq span{font-weight:400;font-size:14px;opacity:.85}.pick p{margin:0 0 8px}.wn{padding-left:10px;border-left:3px solid var(--tape)}.ord{list-style:none;margin:0;padding:0}.ord li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.ord li>span:first-child{display:flex;gap:10px}.ord i{font-style:normal;font-weight:700;min-width:22px;text-align:right;line-height:26px}.ord small,.list small{display:block;font-weight:400;color:var(--mut);font-size:14px}.ord em{display:block;font-style:normal;font-size:14px;padding-left:8px;border-left:3px solid var(--tape);margin-top:4px}.mv{display:flex;gap:4px}.mv button{width:44px;padding:0}
+.num{width:auto;padding:0 6px}.bar{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;background:#2f7d4f}.chk{margin-top:12px}.chk button{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px}.chk i{font-style:normal;font-size:14px}.chk .ok{opacity:.65}#panel button[data-a=noF][aria-pressed=true]{background:var(--wall);color:#fff}</style>
+<div id="home" hidden></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
 <input type="file" id="file" accept=".json,application/json" hidden><input type="file" id="img" accept="image/*" hidden>
 <script src="version.js"></script><script src="modelo.js"></script><script src="pdf.js"></script><script src="vista3d.js"></script><script src="app.js"></script>
