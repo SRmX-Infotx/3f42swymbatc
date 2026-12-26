@@ -93,6 +93,8 @@ td,th{padding:8px 6px 8px 0;border-bottom:1px solid var(--line);vertical-align:t
   <nav role="tablist"><button data-tab="d" role="tab">Diseño</button><button data-tab="c" role="tab">Cortes</button><button data-tab="t" role="tab">Tableros</button><button data-tab="p" role="tab">Precio</button><button data-tab="g" role="tab">Taller</button></nav>
   <div id="panel"></div>
 </section>
+<style>#upd{position:fixed;inset:auto 12px calc(12px + env(safe-area-inset-bottom));z-index:5;margin:auto;max-width:520px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:#141a33;color:#fff;border:2px solid var(--tape);border-radius:12px;padding:12px 14px}#upd p{flex:1 1 200px;margin:0}#upd button{background:#ffffff1f;color:#fff;border:0}#upd #updgo{background:var(--tape);color:#141a33}</style>
+<div id="upd" role="status" hidden><div style="flex:1 1 240px"><b id="updtxt">Hay una actualización lista.</b><ul id="updlist" style="margin:6px 0;padding-left:20px;font-size:15px"></ul><span style="font-size:14px">Tus diseños se conservan.</span></div><button id="updno">Después</button><button id="updgo">Actualizar</button></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
 <input type="file" id="file" accept=".json,application/json" hidden><input type="file" id="img" accept="image/*" hidden>
 <script src="version.js"></script><script src="modelo.js"></script><script src="pdf.js"></script><script src="vista3d.js"></script><script src="app.js"></script>

@@ -374,7 +374,9 @@ function pShop(){
   <div class="row">${btn('logo',G.biz.logo?'Cambiar logo':'Cargar logo')}${G.biz.logo?btn('nologo','Quitar logo'):''}</div>
   ${txt('G.biz.name','Nombre del taller')}${txt('G.biz.info','Dirección y contacto','',1)}${txt('G.biz.cur','Moneda','',0,'CHF, €, S/…')}${txt('G.biz.taxn','Nombre del impuesto')}${num('G.biz.tax','Impuesto (%)','0 = no aparece')}${num('G.biz.valid','Días de validez')}${txt('G.biz.terms','Condiciones','Forma de pago, plazo, garantía',1)}
   ${canSave()?`<h2>Copia de seguridad</h2><p class="mut">Guarda melaminas, texturas, herrajes, retazos y proyectos en un archivo.</p><div class="row">${btn('backup','Descargar copia')}${btn('imp','Restaurar copia')}</div>`:''}
-  <h2>Versión</h2><p class="mut">Última actualización: ${new Date(VERSION).toLocaleString('es',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}</p><div class="row">${btn('upd','Buscar actualizaciones')}</div><p class="mut" role="status" id="updmsg"></p>`;
+  <h2>Versión ${APP}</h2><p class="mut">Última actualización: ${new Date(VERSION).toLocaleString('es',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}</p><p>${navigator.serviceWorker?.controller?'Guardada en este dispositivo: funciona sin internet.':'Todavía no está guardada para usarla sin internet. Déjala abierta un momento con conexión.'}</p><div class="row">${newV?btn('apply','Aplicar actualización','','class="big"'):btn('upd','Buscar actualizaciones')}</div>${newV?`<p>${news[0]?`La versión ${esc(news[0].v)} está lista.`:'Hay una versión nueva lista.'} Se aplica solo cuando la confirmes.</p>${news.length?`<ul>${news.flatMap(x=>x.c).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}`:''}<p class="mut" role="status" id="updmsg"></p>
+  ${prevV?back?`<div class="box"><p>¿Volver a la versión ${esc(prevV.v)}? Tus diseños se conservan, pero lo que hayas usado de las funciones nuevas puede perderse. Descarga antes una copia.</p><div class="row">${btn('goback','Volver a esa versión')}${btn('noback','Cancelar')}</div></div>`:`<div class="row">${btn('askback',`Volver a la versión ${esc(prevV.v)}`)}</div>`:''}
+  ${HIST.length?`<details><summary style="padding:12px 0;font-weight:600;cursor:pointer">Historial de cambios</summary>${HIST.map(x=>`<p style="margin-bottom:0"><b>${esc(x.v)}</b> <span class="mut">${/^\d{4}-\d\d-\d\d$/.test(x.f)?new Date(x.f+'T12:00').toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'}):''}</span></p><ul style="margin:4px 0 12px">${x.c.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`).join('')}</details>`:''}`;
 }
 function panel(){
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
@@ -471,11 +473,18 @@ const names=()=>Object.keys(saved),top=i=>requestAnimationFrame(()=>$(i)?.scroll
 const wipe=()=>{hist=[];hi=-1};
 const B={ // no pasan por deshacer
   adding(){adding=!adding;panel()},
-  async upd(){const m=$('updmsg');m.textContent='Buscando…';try{const t=await(await fetch('version.js?'+Date.now(),{cache:'no-store'})).text();if(t.includes(VERSION)){m.textContent='Ya tienes la última versión.';return}
-    store();for(const r of await navigator.serviceWorker?.getRegistrations()||[])if(r.scope===new URL('./',location).href)await r.unregister();for(const k of await caches.keys())if(k.startsWith('taller-melamina-'))await caches.delete(k);location.reload()}catch{m.textContent='No se pudo comprobar. Revisa tu conexión.'}},lab(v){lab=v;panel()},goM(){tab='g';em=S.cf;note='';panel();top('mats')},goB(){tab='g';note='';panel();top('biz')},
+  async upd(){
+    const m=t=>{if($('updmsg'))$('updmsg').textContent=t};if(!reg){m('Este navegador no guarda la app; recarga la página para tener la última versión.');return}
+    if(!navigator.onLine){m('Sin conexión. Vuelve a intentarlo cuando tengas internet.');return}
+    m('Buscando…');
+    try{await reg.update();if(reg.installing||reg.waiting){m('Descargando la actualización…');return}
+      if(await pending())return;const t=await(await fetch('version.js?'+Date.now(),{cache:'no-store'})).text();
+      m(t.includes(VERSION)?`Ya tienes la última versión, la ${APP}.`:'Hay una versión nueva, pero todavía se está publicando. Prueba en unos minutos.')
+    }catch{m('No se pudo comprobar. Revisa tu conexión.')}},
+  apply(){applyUpd()},askback(){back=true;panel()},noback(){back=false;panel()},goback(){goBack()},lab(v){lab=v;panel()},goM(){tab='g';em=S.cf;note='';panel();top('mats')},goB(){tab='g';note='';panel();top('biz')},
   save(){saved[J.name]=structuredClone(J);store();note=`“${J.name}” guardado.`;panel()},load(v){J=cleanJ(saved[names()[v]],true)||J;sel={c:0,z:0};act()},del(v){delete saved[names()[v]];store();panel()},
-  imp(){$('file').click()},exp(){const ids=new Set(J.items.flatMap(s=>[s.cb,s.cf,s.cl]));give(fname(J.name)+'.json',JSON.stringify({v:2,J:{...J,frozen:null},mats:G.mats.filter(m=>ids.has(m.id)),hinges:G.hinges.filter(h=>J.items.some(s=>s.cols.some(c=>c.zones.some(q=>q.hg===h.id))))}))},
-  backup(){give('Copia del taller.json',JSON.stringify({v:2,J,G,saved}))},csv(){give(fname(J.name)+' cortes.csv','\ufeff'+list(';'))},
+  imp(){$('file').click()},exp(){const ids=new Set(J.items.flatMap(s=>[s.cb,s.cf,s.cl]));give(fname(J.name)+'.json',JSON.stringify({v:2,app:APP,J:{...J,frozen:null},mats:G.mats.filter(m=>ids.has(m.id)),hinges:G.hinges.filter(h=>J.items.some(s=>s.cols.some(c=>c.zones.some(q=>q.hg===h.id))))}))},
+  backup(){give('Copia del taller.json',JSON.stringify({v:2,app:APP,J,G,saved}))},csv(){give(fname(J.name)+' cortes.csv','\ufeff'+list(';'))},
   labels(){give(fname(J.name)+' etiquetas.pdf',labelsPdf())},pdfcut(){give(fname(J.name)+' plano de corte.pdf',cutPdf())},quote(){give(fname(J.name)+' presupuesto.pdf',quotePdf())},
   async copy(){try{await navigator.clipboard.writeText(list('\t'));note='Lista copiada. Puedes pegarla en una hoja de cálculo.'}catch{note='No se pudo copiar.'}panel()},
   ed(v){em=em===v?null:v;note='';panel()},addM(){const m=mat(uid(),'Melamina nueva','#d8d2c6',false),l=G.mats[G.mats.length-1];m.SL=l.SL;m.SA=l.SA;G.mats.push(m);em=m.id;note='';panel();store();const e=$(`i-M-${m.id}-name`);e.focus();e.select()},
@@ -523,6 +532,7 @@ $('open').onclick=()=>{opened=!opened;$('open').setAttribute('aria-pressed',open
 $('v3').onclick=go3;$('center').onclick=center3;$('move').onclick=()=>{moving=!moving;$('move').setAttribute('aria-pressed',moving)};
 $('file').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;let o=null;try{o=JSON.parse(await f.text())}catch{}
+  if(o?.v>2){note=`Ese archivo se hizo con una versión más nueva de la app${typeof o.app==='string'?` (${o.app.slice(0,12)})`:''}. Actualízala para abrirlo.`;panel();return}
   if(o?.cols){const m=migrate({cur:o});o={J:m.J}} // archivo de la primera versión
   const j=cleanJ(o?.J,!!o?.G);if(!j){note='Ese archivo no es un proyecto de esta app.';panel();return}
   if(o.G){G=cleanG(o.G);for(const n in o.saved||{}){const x=cleanJ(o.saved[n],true);if(x)saved[x.name]=x}}
@@ -544,10 +554,41 @@ function start(d){
   J=cleanJ(d?.J,true)||cleanJ(l?.J,true)||{...newJ(preset('Ropero')),name:'Dormitorio'};
   if('dctpg'.includes(d?.tab||'-'))tab=d.tab;if(d?.sel)sel=d.sel;refresh();panel();commit();
 }
+// Uso sin internet: sw.js guarda la app. Una versión nueva se descarga y espera hasta que la persona la confirme.
+// Cada versión tiene su almacén; el de nombre 'estado' dice cuál se usa. Cerrar la app no cambia de versión.
+const PRE='taller-melamina-',STATE=PRE+'estado';let reg=null,newV=null,news=[],HIST=[],prevV=null,back=false;
+const isList=l=>Array.isArray(l)?l.filter(x=>x&&typeof x.v==='string'&&Array.isArray(x.c)):[];
+const newer=(a,b)=>{const p=a.split('.').map(Number),q=b.split('.').map(Number);for(let i=0;i<3;i++)if((p[i]||0)!==(q[i]||0))return(p[i]||0)>(q[i]||0);return false};
+const listOf=async n=>{try{return isList(await(await(await caches.open(n)).match('versiones.json')).json())}catch{return[]}};
+const state=async(k,v)=>{const c=await caches.open(STATE);if(v!==undefined)return c.put(k,new Response(v));const x=await c.match(k);return x?x.text():null};
+fetch('versiones.json').then(x=>x.json()).then(l=>{HIST=isList(l);if(tab==='g'&&S)panel()}).catch(()=>{});
+// La versión anterior se conserva para poder volver a ella
+async function findPrev(){const n=await state('anterior');if(!n||n===PRE+VERSION||!await caches.has(n))return;const l=await listOf(n);prevV={n,v:l[0]?.v||'anterior'};if(tab==='g')panel()}
+async function goBack(){
+  if(!prevV)return;commit();try{await state('omitida',VERSION);await state('activa',prevV.n);await state('anterior',PRE+VERSION);location.reload()}catch{back=false;panel()}
+}
+async function pending(){
+  let best=null;for(const n of await caches.keys()){const v=n.slice(PRE.length);if(!n.startsWith(PRE+'2')||!(new Date(v)>new Date(best||VERSION)))continue;if(await(await caches.open(n)).match('version.js'))best=v}
+  if(best&&best!==newV){
+    newV=best;news=(await listOf(PRE+best)).filter(x=>newer(x.v,APP));
+    $('updtxt').textContent=news[0]?`Hay una actualización lista: versión ${news[0].v}.`:'Hay una actualización lista.';$('updlist').replaceChildren(...news.flatMap(x=>x.c).slice(0,4).map(t=>{const e=document.createElement('li');e.textContent=t;return e}));
+    if(await state('omitida')!==best)$('upd').hidden=false;if(tab==='g')panel()}return best;
+}
+async function applyUpd(){
+  if(!newV)return;document.activeElement?.blur();commit();$('updgo').disabled=true;$('updgo').textContent='Actualizando…';
+  try{await state('anterior',PRE+VERSION);await state('omitida','');await state('activa',PRE+newV);for(const n of await caches.keys())if(n.startsWith(PRE+'2')&&n!==PRE+newV&&n!==PRE+VERSION)await caches.delete(n);location.reload()}
+  catch{$('updgo').disabled=false;$('updgo').textContent='Actualizar'}
+}
+$('updgo').onclick=applyUpd;$('updno').onclick=()=>{$('upd').hidden=true};
 if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
-  // Si llega una versión nueva mientras la app está abierta, guarda y recarga una sola vez
-  let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){had=false;store();location.reload()}});
-  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+  const sw=navigator.serviceWorker;sw.addEventListener('controllerchange',()=>{if(tab==='g')panel()});
+  const watch=w=>w?.addEventListener('statechange',()=>{if(w.state==='activated')pending().catch(()=>{});if(w.state==='redundant'&&$('updmsg'))$('updmsg').textContent='No se pudo descargar completa. Vuelve a intentarlo.'});
+  pending().catch(()=>{});findPrev().catch(()=>{});
+  sw.register('sw.js',{updateViaCache:'none'}).then(x=>{
+    reg=x;watch(x.installing);x.addEventListener('updatefound',()=>watch(x.installing));
+    let last=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine&&Date.now()-last>18e5){last=Date.now();x.update().catch(()=>{})}});
+  }).catch(()=>{});
+  navigator.storage?.persist?.().catch(()=>{});
 }
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({J,tab,sel}));
 hot?.ready?hot.ready(start):start(hot?.data??{});
