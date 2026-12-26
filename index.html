@@ -42,8 +42,10 @@ p{margin:8px 0}.mut{color:var(--mut);font-size:14px}
 #front text{font:600 13px Barlow,sans-serif;fill:#fff;text-anchor:middle}
 #front .z{cursor:pointer}#front .g{cursor:ns-resize;touch-action:none}
 #msg3{position:absolute;inset:auto 0 12px;text-align:center;font-size:14px;margin:0;padding:0 16px;pointer-events:none}
-#tags3{position:absolute;inset:0;pointer-events:none;overflow:hidden}#tags3 b{position:absolute;transform:translate(-50%,-50%);background:#fff;color:#141a33;border-radius:6px;padding:2px 8px;font-size:17px}#tags3 b.on{background:var(--tape)}#front .u{cursor:move;touch-action:none}
-#tools3{position:absolute;top:4px;right:12px;display:flex;gap:6px}#tools3 button{background:#1b2c6bcc;color:#fff;border:0}#tools3 button[aria-pressed=true]{background:var(--tape);color:#141a33}
+#tags3{position:absolute;inset:0;pointer-events:none;overflow:hidden}#tags3 b{position:absolute;transform:translate(-50%,-50%);background:#fff;color:#141a33;border-radius:6px;padding:2px 8px;font-size:17px}#tags3 b.on{background:var(--tape)}#tags3 b.pc{font-size:15px;line-height:1.2;padding:1px 5px;border-radius:4px;background:#fffffff0;box-shadow:0 0 0 1px #141a3399}#tags3 b.pc.on{background:var(--tape)}#view.cli{background:linear-gradient(#f3efe8,#e3dbcf)}#view.cli #msg3{color:#3a3428}
+body.show{grid-template:minmax(0,1fr)/minmax(0,1fr)}.show #side,.show #undo,.show #redo,.show #v3,.show #mode3,.show #move,.show #upd{display:none!important}.show #name{border-color:transparent}
+.nav3{justify-content:space-between;align-items:center}.steps{padding-left:20px;margin:8px 0}.steps li{margin:6px 0}.num{display:inline-grid;place-items:center;min-width:30px;height:26px;border-radius:4px;background:var(--tape);color:#141a33}.list{display:grid;gap:6px}.list button{text-align:left}.list button[aria-pressed=true]{background:var(--wall);color:#fff}#front .u{cursor:move;touch-action:none}
+#tools3{position:absolute;top:4px;left:12px;right:12px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;pointer-events:none}#mode3{display:flex;margin-right:auto;gap:2px}#mode3[hidden]{display:none}#tools3 button{pointer-events:auto;padding:0 11px;background:#1b2c6bcc;color:#fff;border:0}#tools3 button[aria-pressed=true]{background:var(--tape);color:#141a33}
 [hidden]{display:none!important}
 </style>
 <section id="stage" aria-label="Vista del mueble">
@@ -55,7 +57,7 @@ p{margin:8px 0}.mut{color:var(--mut);font-size:14px}
     <button id="open" aria-pressed="false">Abrir</button>
     <button id="v3" aria-pressed="false">3D</button>
   </div>
-  <div id="view"><svg id="front" role="img" aria-label="Dibujo de frente con medidas"></svg><canvas id="gl" hidden></canvas><div id="tags3" aria-hidden="true" hidden></div><div id="tools3" hidden><button id="move" aria-pressed="false">Mover</button><button id="center" disabled>Centrar</button></div><p id="msg3" hidden></p></div>
+  <div id="view"><svg id="front" role="img" aria-label="Dibujo de frente con medidas"></svg><canvas id="gl" hidden></canvas><div id="tags3" aria-hidden="true" hidden></div><div id="tools3" hidden><div id="mode3"><button id="cli" aria-pressed="true">Cliente</button><button id="ins" aria-pressed="false">Instalador</button></div><button id="move" aria-pressed="false">Mover</button><button id="center" disabled>Centrar</button><button id="full">Presentar</button></div><p id="msg3" hidden></p></div>
 </section>
 <style>
 #side{display:grid;grid-template-rows:auto minmax(0,1fr)}

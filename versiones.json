@@ -1,5 +1,21 @@
 [
  {
+  "v": "1.12.0",
+  "f": "2026-12-26",
+  "c": [
+   "Luces separadas entre puertas, entre cajones y entre cajón y puerta, en general o por mueble"
+  ]
+ },
+ {
+  "v": "1.11.0",
+  "f": "2026-12-26",
+  "c": [
+   "Guía de armado paso a paso, en pantalla y en PDF",
+   "3D para instaladores con el número de cada pieza",
+   "3D para el cliente, limpio y con modo Presentar"
+  ]
+ },
+ {
   "v": "1.10.0",
   "f": "2026-12-26",
   "c": [

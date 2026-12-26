@@ -78,9 +78,9 @@ class Vista3D{
     const sa=Math.sin(cam.a),ca=Math.cos(cam.a),sp=Math.sin(cam.p),cp=Math.cos(cam.p),X=[ca,0,-sa],Y=[-sa*sp,cp,-ca*sp],Zz=[sa*cp,sp,ca*cp],dot=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2];
     const ne=Math.max(10,d-rad*3),fa=d+rad*6,A=(fa+ne)/(ne-fa),B=2*fa*ne/(ne-fa),tx=-dot(X,c),ty=-dot(Y,c),tz=-dot(Zz,c)-d,m=[];
     for(let i=0;i<3;i++)m.push(X[i]*f/as,Y[i]*f,Zz[i]*A,-Zz[i]);m.push(tx*f/as,ty*f,tz*A+B,-tz);
-    gl.uniformMatrix4fv(this.u('m'),false,new Float32Array(m));gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.uniformMatrix4fv(this.u('m'),false,new Float32Array(m));gl.clearColor(...(this.bg?[...this.bg,1]:[0,0,0,0]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.BLEND);gl.uniform1f(this.u('a'),1);
     for(const p of this.parts){gl.uniform1f(this.u('k'),p.img?1:0);if(p.img)gl.bindTexture(gl.TEXTURE_2D,this.texture(p.img));gl.drawArrays(gl.TRIANGLES,p.at,p.n)}
-    gl.enable(gl.BLEND);gl.uniform1f(this.u('k'),0);gl.uniform1f(this.u('a'),.32);gl.drawArrays(gl.LINES,this.ln.at,this.ln.n);
+    gl.enable(gl.BLEND);gl.uniform1f(this.u('k'),0);gl.uniform1f(this.u('a'),this.edge??.32);gl.drawArrays(gl.LINES,this.ln.at,this.ln.n);
   }
 }
