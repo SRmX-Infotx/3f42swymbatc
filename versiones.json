@@ -1,5 +1,16 @@
 [
  {
+  "v": "1.10.0",
+  "f": "2026-12-26",
+  "c": [
+   "Montaje: junta varios muebles por pared, con guía y rótulos para los instaladores",
+   "Traer muebles ya hechos de otros proyectos",
+   "Ajustes por categorías que se pliegan y muestran un resumen",
+   "Etiquetas y lista de cortes con el número de cada mueble",
+   "Nueva plantilla: Alacena"
+  ]
+ },
+ {
   "v": "1.9.0",
   "f": "2026-12-26",
   "c": [

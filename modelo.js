@@ -21,6 +21,7 @@ const PRESETS={
  'Cómoda':{W:1000,H:850,D:450,cols:[{w:0,zones:[Z('drawer',{n:4})]}]},
  'Estante':{W:800,H:1800,D:300,cb:'roble',cols:[{w:0,zones:[Z('open',{s:4})]}]},
  'Bajo de cocina':{W:800,H:860,D:560,z:100,cf:'grafito',cols:[{w:0,zones:[Z('drawer',{h:160,n:1}),Z('door',{d:2,s:1})]}]},
+ 'Alacena':{W:800,H:700,D:320,z:0,cf:'grafito',cols:[{w:0,zones:[Z('door',{d:2,s:1})]}]},
  'Mueble de TV':{W:1600,H:500,D:400,cols:[{w:400,zones:[Z('door')]},{w:0,zones:[Z('open',{s:1})]},{w:400,zones:[Z('door',{side:'r'})]}]},
  'Velador':{W:450,H:550,D:400,cols:[{w:0,zones:[Z('open'),Z('drawer',{h:320,n:2})]}]}
 };

@@ -68,6 +68,11 @@ class Vista3D{
     return true;
   }
   size(w,h){const r=Math.min(2,devicePixelRatio||1);this.cv.width=Math.max(1,w*r);this.cv.height=Math.max(1,h*r);this.gl.viewport(0,0,this.cv.width,this.cv.height)}
+  // Dónde cae en la pantalla el punto P del mundo: x,y de -1 a 1
+  project(P,c,rad,cam){
+    const as=this.cv.width/this.cv.height,f=1/Math.tan(Math.PI*17.5/180),d=rad*Math.hypot(1,f)/Math.min(1,as)*cam.r,sa=Math.sin(cam.a),ca=Math.cos(cam.a),sp=Math.sin(cam.p),cp=Math.cos(cam.p),v=P.map((x,i)=>x-c[i]);
+    const x=ca*v[0]-sa*v[2],y=-sa*sp*v[0]+cp*v[1]-ca*sp*v[2],z=d-(sa*cp*v[0]+sp*v[1]+ca*cp*v[2]);return z>1?[x*f/as/z,y*f/z]:[9,9];
+  }
   render(c,rad,cam){ // c = centro, rad = radio del mueble, cam = {a,p,r}
     const gl=this.gl;if(!this.parts)return;const as=this.cv.width/this.cv.height,f=1/Math.tan(Math.PI*17.5/180),d=rad*Math.hypot(1,f)/Math.min(1,as)*cam.r;
     const sa=Math.sin(cam.a),ca=Math.cos(cam.a),sp=Math.sin(cam.p),cp=Math.cos(cam.p),X=[ca,0,-sa],Y=[-sa*sp,cp,-ca*sp],Zz=[sa*cp,sp,ca*cp],dot=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2];
