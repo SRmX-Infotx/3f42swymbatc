@@ -1,4 +1,4 @@
-// Vista 3D con WebGL, sin bibliotecas. solids: {x,y,z,w,h,d,color,img,tw,th,g,piv:{x,z,a}}
+// Vista 3D con WebGL, sin bibliotecas. solids: {x,y,z,w,h,d,color,img,tw,th,g,piv:{x,z,a}} gira sobre un eje vertical; piv:{y,z,a,ax:'x'}, sobre uno horizontal
 class Vista3D{
   constructor(cv){
     const gl=this.gl=cv.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false});if(!gl)throw Error('sin WebGL');
@@ -24,7 +24,7 @@ class Vista3D{
     for(const s of solids){
       const o=[s.x,s.y,s.z],e=[s.w,s.h,s.d];if(!(e[0]>0&&e[1]>0&&e[2]>0))continue;
       const out=of(s.img||null),c=s.img?[1,1,1]:rgb(s.color),gi='xyz'.indexOf(s.g),ca=Math.cos(s.piv?.a||0),sa=Math.sin(s.piv?.a||0);
-      const rot=(v,d)=>{if(!s.piv)return v;const X=v[0]-(d?0:s.piv.x),Zz=v[2]-(d?0:s.piv.z);return[X*ca+Zz*sa+(d?0:s.piv.x),v[1],-X*sa+Zz*ca+(d?0:s.piv.z)]};
+      const rot=(v,d)=>{if(!s.piv)return v;if(s.piv.ax){const Y=v[1]-(d?0:s.piv.y),Zz=v[2]-(d?0:s.piv.z);return[v[0],Y*ca-Zz*sa+(d?0:s.piv.y),Y*sa+Zz*ca+(d?0:s.piv.z)]}const X=v[0]-(d?0:s.piv.x),Zz=v[2]-(d?0:s.piv.z);return[X*ca+Zz*sa+(d?0:s.piv.x),v[1],-X*sa+Zz*ca+(d?0:s.piv.z)]};
       for(let a=0;a<3;a++)for(const q of[0,1]){
         const u=(a+1)%3,v=(a+2)%3,n=[0,0,0];n[a]=q?1:-1;const N=rot(n,true);
         for(const[i,j]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const P=o.slice();P[a]+=q*e[a];P[u]+=i*e[u];P[v]+=j*e[v];
@@ -43,7 +43,7 @@ class Vista3D{
     const X=[ca,0,-sa],Y=[-sa*sp,cp,-ca*sp],Q=[sa*cp,sp,ca*cp],E=c.map((v,i)=>v+Q[i]*d),D=X.map((v,i)=>v*nx*as/f+Y[i]*ny/f-Q[i]);
     let best=null,bt=1/0;
     for(const s of solids){
-      let e=E,v=D;if(s.piv){const k=Math.cos(s.piv.a),n=Math.sin(s.piv.a),x=E[0]-s.piv.x,z=E[2]-s.piv.z;e=[x*k-z*n+s.piv.x,E[1],x*n+z*k+s.piv.z];v=[D[0]*k-D[2]*n,D[1],D[0]*n+D[2]*k]}
+      let e=E,v=D;if(s.piv?.ax){const k=Math.cos(s.piv.a),n=Math.sin(s.piv.a),y=E[1]-s.piv.y,z=E[2]-s.piv.z;e=[E[0],y*k+z*n+s.piv.y,-y*n+z*k+s.piv.z];v=[D[0],D[1]*k+D[2]*n,-D[1]*n+D[2]*k]}else if(s.piv){const k=Math.cos(s.piv.a),n=Math.sin(s.piv.a),x=E[0]-s.piv.x,z=E[2]-s.piv.z;e=[x*k-z*n+s.piv.x,E[1],x*n+z*k+s.piv.z];v=[D[0]*k-D[2]*n,D[1],D[0]*n+D[2]*k]}
       const o=[s.x,s.y,s.z],w=[s.w,s.h,s.d];let a=0,b=1/0;
       for(let i=0;i<3;i++){if(Math.abs(v[i])<1e-9){if(e[i]<o[i]||e[i]>o[i]+w[i]){a=1;b=0}continue}const p=(o[i]-e[i])/v[i],q=(o[i]+w[i]-e[i])/v[i];a=Math.max(a,Math.min(p,q));b=Math.min(b,Math.max(p,q))}
       if(a<=b&&a<bt){bt=a;best=s}
