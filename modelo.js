@@ -66,8 +66,11 @@ function calc(S,C,HL=newHinges()){
     box(x+t,y,zf-sl,bw-2*t,bh,t,'b','x',o);box(x+t,y,zf-t,bw-2*t,bh,t,'b','x',o);box(x,y-b,zf-sl,bw,b,sl,'k','x',o)};
   const drawerParts=(bw,bh,sl,n)=>{part('Lateral de cajón',sl,bh,S.cb,1,0,2*n);part('Frente y trasera de caja',bw-2*t,bh,S.cb,1,0,2*n);part('Base de cajón',bw,sl,'fondo',0,0,n);hw.slide[sl]=(hw.slide[sl]||0)+n;hw.screw+=12*n};
   const nc=S.cols.length,ws=share(W-2*t-(nc-1)*t,S.cols.map(c=>c.w));let x=t;
+  const hsAll=S.cols.map(c=>share(Hi-(c.zones.length-1)*t,c.zones.map(q=>q.h)));
+  // ¿Hay en la columna ci una puerta o cajón a la altura [lo,hi]? Abiertos llegan hasta la división y no dejan sitio a la hoja vecina
+  const frontAt=(ci,lo,hi)=>{let tp=y0+Hi;return!!S.cols[ci]?.zones.some((q,k)=>{const a=tp-hsAll[ci][k],b=tp;tp=a-t;return q.k!=='open'&&a<hi&&b>lo})};
   S.cols.forEach((c,ci)=>{
-    const w=ws[ci],nz=c.zones.length,hs=share(Hi-(nz-1)*t,c.zones.map(q=>q.h)),zs=[];
+    const w=ws[ci],nz=c.zones.length,hs=hsAll[ci],zs=[];
     if(w<100)err.push(`La columna ${ci+1} queda de ${w} mm. Reduce columnas o ensancha el mueble.`);
     let top=y0+Hi;
     c.zones.forEach((q,zi)=>{
@@ -77,10 +80,10 @@ function calc(S,C,HL=newHinges()){
       // Hueco que cubre el frente: por fuera del cuerpo, o dentro de él
       const gl=cov&&S.ll&&!ci?gap/2:0,gr=cov&&S.lr&&ci===nc-1?gap/2:0,gt=cov&&S.lt&&!zi?gap/2:0; // junto al forro se deja la luz completa
       const X0=inset?x+gap/2:x-(ci?t/2:t)+gl,X1=inset?x+w-gap/2:x+w+(ci<nc-1?t/2:t)-gr,Y0=inset?y+gap/2:y-(zi<nz-1?t/2:t),Y1=inset?top-gap/2:top+(zi?t/2:t)-gt,zf=inset?D-t:D+1;
-      const di=q.k==='door'?ins:0,hg=hingeIn(HL,q.hg,C.hinge),busy=[],rw=q.rw||C.rail; // rw: ancho del riel, por lado
+      const di=q.k==='door'?ins:0,hg=hingeIn(HL,q.hg,C.hinge),busy=[],zl=hg.zero&&!inset&&(!ci||!frontAt(ci-1,y,top)),zr=hg.zero&&!inset&&(ci===nc-1||!frontAt(ci+1,y,top)),rw=q.rw||C.rail; // zl, zr: de ese lado la puerta abierta despeja el hueco; // rw: ancho del riel, por lado
       let y1=y,h1=h; // hueco libre sobre los cajones interiores
       if(q.k==='door'&&q.i){
-        const n=q.i,ih=q.ih||Math.max(0,Math.min(180*n,h-t-100)),sup=hg.zero?0:C.sup,st=sup*t,L=q.d===2||q.side==='l'?st:0,Rr=q.d===2||q.side==='r'?st:0;
+        const n=q.i,ih=q.ih||Math.max(0,Math.min(180*n,h-t-100)),st=C.sup*t,L=(q.d===2||q.side==='l')&&!zl?st:0,Rr=(q.d===2||q.side==='r')&&!zr?st:0;
         const u=w-L-Rr,bw=Math.floor(u-2*rw),fw=Math.floor(u-2*gap),fh=Math.floor(ih/n-gap-30),bh=Math.min(250,fh-15),fz=D-20-t-ins,sl=lens.find(v=>v<=fz-b-C.rear);
         zs[zi].ih=ih;zs[zi].bw=bw;
         if(h-ih-t<60)err.push(`${at}: los cajones interiores (${ih} mm) no dejan espacio arriba. Baja su alto a ${Math.max(0,h-t-60)} mm o menos.`);
@@ -89,9 +92,9 @@ function calc(S,C,HL=newHinges()){
         else if(bw-2*t<60)err.push(`${at}: columna muy angosta para cajones interiores.`);
         else{
           part('Frente de cajón interior',fw,fh,S.cb,2,2,n);drawerParts(bw,bh,sl,n);
-          const sh=Math.min(80,bh),k=(L?1:0)+(Rr?1:0);part('Suplemento de corredera',sl,sh,S.cb,1,0,k*sup*n);hw.screw+=3*k*n;
+          const sh=Math.min(80,bh),k=(L?1:0)+(Rr?1:0);part('Suplemento de corredera',sl,sh,S.cb,1,0,k*C.sup*n);hw.screw+=3*k*n;
           for(let i=0;i<n;i++){
-            const fy=y+gap+i*ih/n,by=fy+10;busy.push([by,by+(st?sh:45)]);const o={slide:sl*Math.max(.2,.6-.1*i),mv:`n${ci}-${zi}-${i}`};
+            const fy=y+gap+i*ih/n,by=fy+10;busy.push([by,by+(L||Rr?sh:45)]);const o={slide:sl*Math.max(.2,.6-.1*i),mv:`n${ci}-${zi}-${i}`};
             if(L)box(x,by,fz-sl,st,sh,sl,'b','z');if(Rr)box(x+w-st,by,fz-sl,st,sh,sl,'b','z');
             box(x+L+gap,fy,fz,fw,fh,t,'b','x',{...o,inner:1});drawer(x+L+(u-bw)/2,by,fz,bw,bh,sl,n,o);
           }
@@ -122,7 +125,7 @@ function calc(S,C,HL=newHinges()){
         // Bisagras según alto y peso (tablero de unos 680 kg/m³), lo que pida más
         const kg=lw*lh*t*6.8e-7,au=flap?(lw>=1800||kg>=20?4:lw>=1200||kg>=12?3:2):Math.max(lh<=900?2:lh<=1600?3:lh<=2000?4:5,kg<=6?2:kg<=12?3:kg<=17?4:5),nh=q.hn||au,base=Y0+gap/2;
         const all=flap?hingePos(lw,nh,[]):hingePos(lh,nh,busy.map(([a,b])=>[a-base,b-base])),hp=all.filter(p=>p!==null).sort((a,b)=>a-b);
-        hw.hinge+=nh*q.d;if(hg.push)hw.push+=q.d;else hw.pull+=q.d;Object.assign(zs[zi],{hn:au,kg,hp,hg:hg.id,mt:[]});
+        hw.hinge+=nh*q.d;if(hg.push)hw.push+=q.d;else hw.pull+=q.d;Object.assign(zs[zi],{hn:au,kg,hp,hg:hg.id,mt:[],zn:hg.zero&&!flap?[(q.d===2||q.side==='l')&&!zl,(q.d===2||q.side==='r')&&!zr].filter(Boolean).length:0});
         if(flap){ // Pistones o elevadores hacia arriba, compases con freno hacia abajo: dos a partir de 600 mm de ancho o 12 kg
           const ns=lw>600||kg>=12?2:1;hw[up?'lift':'stay']+=ns;Object.assign(zs[zi],{q:q.dir,ns,lf:Math.round(lh*kg/10)*10});
           if(up&&lh>600)warn.push(`${at}: la puerta mide ${lh} mm de alto y muchos pistones admiten hasta 600. Confirma con la ficha del elevador.`);
@@ -134,19 +137,19 @@ function calc(S,C,HL=newHinges()){
         if(kg>22)warn.push(`${at}: cada hoja pesa unos ${Math.round(kg)} kg. Confirma con el fabricante cuántas bisagras necesita.`);
         if(t<hg.tmin||t>hg.tmax)warn.push(`${at}: la bisagra elegida es para puertas de ${hg.tmin} a ${hg.tmax} mm y la tuya es de ${t} mm.`);
         if(hg.cup<35&&kg>6)warn.push(`${at}: la cazoleta de ${hg.cup} mm es para puertas ligeras y esta pesa unos ${Math.round(kg)} kg.`);
-        if(q.i&&!C.sup&&!hg.zero)warn.push(`${at}: con esta bisagra y sin suplementos, los cajones interiores pueden chocar con la puerta. Usa una de protrusión cero o añade suplementos en Taller.`);
+        if(q.i&&!C.sup&&!((q.d===1&&q.side==='r'||zl)&&(q.d===1&&q.side==='l'||zr)))warn.push(`${at}: con esta bisagra y sin suplementos, los cajones interiores pueden chocar con la puerta. Usa una de protrusión cero o añade suplementos en Taller.`);
         if(hg.ang>125&&inset)warn.push(`${at}: confirma que tu bisagra de gran apertura exista para puerta interior.`);
         if(flap){
           const mt=inset?'interior':(up?zi===0:zi===nz-1)?'total':'medio',ty=hg.id+'|'+mt;hw.ht[ty]=(hw.ht[ty]||0)+nh;zs[zi].mt.push(mt);doors.push({L:lh,A:lw,pn,dir:q.dir,hg:hg.id,mt,left:false,pos:hp});
           for(const p of hp)box(X0+gap/2+p-20,up?y+h-10:y,D-ins-60,40,10,45,'m','x',{hinge:1});
-          box(X0+gap/2,base,zf,lw,lh,t,'f',S.fv?'y':'x',{sh:up&&gt?t:0,flap:up?1:-1,deg:up?Math.min(mt==='total'?105:90,hg.ang):90,nopull:hg.push,mv:`p${ci}-${zi}-0`});
+          box(X0+gap/2,base,zf,lw,lh,t,'f',S.fv?'y':'x',{sh:inset?0:t,ov:!inset,flap:up?1:-1,deg:up?Math.min(mt==='total'?105:90,hg.ang):90,nopull:hg.push,mv:`p${ci}-${zi}-0`});
         }else for(let i=0;i<q.d;i++){
           const hl=q.d===2?!i:q.side==='l',mt=inset?'interior':(hl?ci===0:ci===nc-1)?'total':'medio',ty=hg.id+'|'+mt;hw.ht[ty]=(hw.ht[ty]||0)+nh;
           if(!zs[zi].mt.includes(mt))zs[zi].mt.push(mt);doors.push({L:lh,A:lw,pn,dir:'side',hg:hg.id,mt,left:hl,pos:hp});
           // Junto a otro frente, una puerta no puede pasar de unos 110°
-          const by=hl?gl:gr,deg=by?Math.min(95,hg.ang):mt==='total'?hg.ang:Math.min(110,hg.ang),hw3=(hg.zero||!C.sup)&&q.i?1:10;
+          const by=hl?gl:gr,ed=X0+gap/2+i*(X1-X0)/q.d,ovl=hl?x-ed:ed+lw-x-w,deg=by?Math.min(95,hg.ang):mt==='total'?hg.ang:Math.min(110,hg.ang),zo=hl?zl:zr,hw3=(zo||!C.sup)&&q.i?1:10;
           for(const p of hp)box(hl?x:x+w-hw3,base+p-20,D-ins-60,hw3,40,45,'m','y',{hinge:1});
-          box(X0+gap/2+i*(X1-X0)/q.d,Y0+gap/2,zf,lw,lh,t,'f','y',{door:hl?1:-1,sh:by?t:0,deg,nopull:hg.push,mv:`p${ci}-${zi}-${i}`})}
+          box(X0+gap/2+i*(X1-X0)/q.d,Y0+gap/2,zf,lw,lh,t,'f','y',{door:hl?1:-1,sh:inset?0:zo?Math.max(0,Math.min(t,ovl)):t,thr:zo,ov:!inset,deg,nopull:hg.push,mv:`p${ci}-${zi}-${i}`})}
         if(!flap&&hg.ang>125&&(gl||gr))warn.push(`${at}: el forro llega hasta el frente y puede impedir que la puerta pase de unos 95°. Confirma con la ficha de tu bisagra de gran apertura.`);
         if(!flap&&lw>600)warn.push(`${at}: hoja de ${lw} mm de ancho. Por encima de 600 mm suele descolgarse; usa dos hojas.`);
         if(Math.min(lw,flap?lh:lw)<150)err.push(`${at}: puerta de solo ${flap?lh+' mm de alto':lw+' mm de ancho'}.`);

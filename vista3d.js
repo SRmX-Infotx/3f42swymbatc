@@ -55,6 +55,18 @@ class Vista3D{
     const as=this.cv.width/this.cv.height,f=1/Math.tan(Math.PI*17.5/180),h=rad*Math.hypot(1,f)/Math.min(1,as)*cam.r/f,sa=Math.sin(cam.a),ca=Math.cos(cam.a),sp=Math.sin(cam.p),cp=Math.cos(cam.p),x=nx*h*as,y=ny*h;
     return[ca*x-sa*sp*y,cp*y,-sa*x-ca*sp*y];
   }
+  // ¿Se encajan dos sólidos? (ejes separadores; hasta 0,5 mm cuenta como tocarse)
+  static hit(a,b){
+    const box=s=>{const c=Math.cos(s.piv?.a||0),n=Math.sin(s.piv?.a||0),h=[s.w/2,s.h/2,s.d/2],p=[s.x+h[0],s.y+h[1],s.z+h[2]];
+      if(!s.piv)return{p,h,e:[[1,0,0],[0,1,0],[0,0,1]]};const z=p[2]-s.piv.z;
+      if(s.piv.ax){const y=p[1]-s.piv.y;return{p:[p[0],y*c-z*n+s.piv.y,y*n+z*c+s.piv.z],h,e:[[1,0,0],[0,c,n],[0,-n,c]]}}
+      const x=p[0]-s.piv.x;return{p:[x*c+z*n+s.piv.x,p[1],-x*n+z*c+s.piv.z],h,e:[[c,0,-n],[0,1,0],[n,0,c]]}};
+    const A=box(a),B=box(b),T=A.p.map((v,i)=>B.p[i]-v),dot=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2],ax=[...A.e,...B.e];
+    if(Math.hypot(...T)>Math.hypot(...A.h)+Math.hypot(...B.h))return false;
+    for(const u of A.e)for(const v of B.e)ax.push([u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]);
+    for(const u of ax){const l=Math.hypot(...u);if(l<1e-6)continue;let r=0;for(let i=0;i<3;i++)r+=A.h[i]*Math.abs(dot(A.e[i],u))+B.h[i]*Math.abs(dot(B.e[i],u));if(Math.abs(dot(T,u))>=r-.5*l)return false}
+    return true;
+  }
   size(w,h){const r=Math.min(2,devicePixelRatio||1);this.cv.width=Math.max(1,w*r);this.cv.height=Math.max(1,h*r);this.gl.viewport(0,0,this.cv.width,this.cv.height)}
   render(c,rad,cam){ // c = centro, rad = radio del mueble, cam = {a,p,r}
     const gl=this.gl;if(!this.parts)return;const as=this.cv.width/this.cv.height,f=1/Math.tan(Math.PI*17.5/180),d=rad*Math.hypot(1,f)/Math.min(1,as)*cam.r;

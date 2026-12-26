@@ -15,7 +15,7 @@ const LIM={'S.W':[200,4000],'S.H':[200,3000],'S.D':[150,1200],'S.t':[12,36],'S.b
  'H.ang':[60,180],'H.tmin':[8,40],'H.tmax':[8,50],'H.price':[0,1e5],'G.biz.rate':[0,1e5],'G.biz.margin':[0,500],'G.biz.tax':[0,50],'G.biz.valid':[1,365],'J.extra':[0,1e7]};
 for(const k in newG().pr)LIM['G.pr.'+k]=[0,1e5];
 const INT=/^(S|H\.[^.]+\.(ang|tm)|M\.(tw|S)|G\.(fondo\.S|hw\.(sup|back|rear)|cut\.(trim|min)|biz\.valid))/;
-const numIn=(v,l,d)=>v!==null&&v!==''&&isFinite(v)?clamp(+v,l):d,str=(v,n,d='')=>typeof v==='string'?v.slice(0,n):d,isImg=v=>typeof v==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v),isId=v=>/^[a-z0-9]{1,24}$/i.test(v);
+const numIn=(v,l,d)=>v!==null&&v!==''&&isFinite(v)?clamp(+v,l):d,str=(v,n,d='')=>typeof v==='string'?v.slice(0,n):d,isImg=v=>typeof v==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v),isId=v=>typeof v==='string'&&v!=='undefined'&&/^[a-z0-9]{1,24}$/i.test(v);
 function cleanS(o){
   if(!o||!Array.isArray(o.cols)||!o.cols.length)return null;const r=structuredClone(BASE);r.name=str(o.name,50)||'Mueble';
   for(const k of['W','H','D','t','b','z','q'])r[k]=Math.round(numIn(o[k],LIM['S.'+k],r[k]));r.hrs=numIn(o.hrs,LIM['I.hrs'],0);
@@ -57,7 +57,7 @@ function commit(){const j=JSON.stringify(J);if(j!==hist[hi]){hist=hist.slice(Mat
 const btns=()=>{$('undo').disabled=hi<1;$('redo').disabled=hi>=hist.length-1};
 const cur=()=>{sel.c=clamp(sel.c,[0,S.cols.length-1]);const c=S.cols[sel.c];sel.z=clamp(sel.z,[0,c.zones.length-1]);return[c,c.zones[sel.z]]};
 const zone=()=>{cur();return R.cols[sel.c].zones[sel.z]};
-function refresh(){J.cur=clamp(J.cur,[0,J.items.length-1]);S=J.items[J.cur];R=calc(S,G.hw,G.hinges);draw();if(is3)build3();live()}
+function refresh(){J.cur=clamp(J.cur,[0,J.items.length-1]);S=J.items[J.cur];R=calc(S,G.hw,G.hinges);draw();if(is3){settle();build3()}live()}
 function act(){note='';refresh();panel();commit()}
 const plan=()=>{const Q=project(J,G),P=J.frozen?J.frozen.P:planAll(Q,G);return{Q,P,C:costs(J,G,Q,P)}};
 
@@ -133,15 +133,55 @@ const ro=new ResizeObserver(()=>{draw();if(is3)size3()});ro.observe($('view'));
 let T=null,cam={a:.6,p:.28,r:1,t:[0,0,0]},solids=[],moving=false;
 // Cuánto está abierta cada puerta o cajón: v = ahora, to = destino (0 cerrado, 1 abierto)
 let mov=new Map(),movOf=-1,raf=0;
-const amt=k=>{if(!mov.has(k))mov.set(k,{v:+opened,to:+opened});return mov.get(k)};
+const amt=k=>{if(!mov.has(k))mov.set(k,{v:0,to:+opened});return mov.get(k)},ez=v=>v*v*(3-2*v);
+// Posición de una pieza abierta en la proporción a. La bisagra mete la hoja hacia el hueco y, pasados 90°, la adelanta
+function pose(b,a){
+  if(!b.door&&!b.flap)return{x:b.x,y:b.y,z:b.z+(b.slide||0)*a,piv:null};
+  const th=b.deg*Math.PI/180*a,s=(b.sh||0)*Math.sin(Math.min(th,Math.PI/2)),z=b.z+(b.thr?b.d*(th<Math.PI/2?Math.min(1,4*Math.sin(th)):1):b.ov?b.d*Math.max(0,-Math.cos(th)):0),pz=z+(b.ov?0:b.d);
+  if(b.door){const x=b.x+b.door*s;return{x,y:b.y,z,piv:{x:b.door>0?x:x+b.w,z:pz,a:-b.door*th}}}
+  const y=b.y-b.flap*s;return{x:b.x,y,z,piv:{ax:'x',y:b.flap>0?y+b.h:y,z:pz,a:-b.flap*th}};
+}
+const knob=b=>{const h=handle(b);return{ox:h.x-b.x,oy:h.y-b.y,w:h.w,h:h.h}};
+// Piezas que se mueven juntas: hoja o frente con su tirador, y la caja del cajón como un solo bloque
+let units=[],fixed=[],frame=0;
+function makeUnits(){
+  const m=new Map();fixed=R.boxes.filter(b=>b.mat==='l');
+  for(const b of R.boxes){if(!b.mv)continue;let u=m.get(b.mv);if(!u)m.set(b.mv,u={id:b.mv,zone:b.mv.slice(1).replace(/-\d+$/,''),door:b.mv[0]==='p',main:null,box:null});
+    if(b.door||b.flap||b.front||b.inner)u.main=b;else if(!u.box)u.box={...b};else{const q=u.box;for(const[k,l]of[['x','w'],['y','h'],['z','d']]){const e=Math.max(q[k]+q[l],b[k]+b[l]);q[k]=Math.min(q[k],b[k]);q[l]=e-q[k]}}}
+  units=[...m.values()].sort((a,b)=>a.door-b.door);
+}
+function shapes(u,v){
+  const a=ez(v),b=u.main,p=pose(b,a),L=[{...b,...p}];
+  if(b.mat==='f'&&!b.nopull){const k=knob(b);L.push({x:p.x+k.ox,y:p.y+k.oy,z:p.z+b.d,w:k.w,h:k.h,d:22,piv:p.piv})}
+  if(u.box)L.push({...u.box,...pose(u.box,a)});return L;
+}
+function blocker(u,v){
+  const L=shapes(u,v);if(fixed.some(f=>L.some(s=>Vista3D.hit(s,f))))return true;
+  return units.find(o=>o!==u&&(o.cur??=shapes(o,amt(o.id).v)).some(f=>L.some(s=>Vista3D.hit(s,f))));
+}
+// Un paso de movimiento: cada pieza avanza hasta tocar algo. Un cajón empuja la puerta vecina que le estorba.
+function advance(dt){
+  let more=false;frame++;const put=(u,v)=>{amt(u.id).v=v;u.cur=null;more=true};
+  for(const u of units){const m=amt(u.id);if(m.v===m.to||m.hold===frame)continue;
+    let w=null;for(const k of[1,.5,.25,.1,.03]){const v=m.to>m.v?Math.min(m.to,m.v+dt*k):Math.max(m.to,m.v-dt*k);w=blocker(u,v);if(!w){put(u,v);break}}
+    if(w&&w!==true&&!u.door&&w.door&&w.zone!==u.zone&&amt(w.id).v>.4){const o=amt(w.id),v=Math.max(.4,o.v-dt*.5);if(!blocker(w,v)){put(w,v);o.hold=frame}}
+  }
+  return more;
+}
+// Al cambiar el diseño: vuelve a colocar todo desde cerrado, sin animación
+function settle(){
+  if(!T)return;if(movOf!==J.cur){mov.clear();movOf=J.cur;cam.r=1;cam.t=[0,0,0]}
+  makeUnits();const ids=new Set(units.map(u=>u.id));for(const k of[...mov.keys()])if(!ids.has(k))mov.delete(k);
+  for(const u of units)amt(u.id).v=0;for(let i=0;i<150&&advance(.04);i++);
+}
 function animate(){
-  if(raf)return;let last=performance.now();const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const f=now=>{raf=0;const dt=calm?1:Math.min(.05,(now-last)/1000)/.35;last=now;let more=false;
-    for(const m of mov.values())if(m.v!==m.to){m.v=m.to>m.v?Math.min(m.to,m.v+dt):Math.max(m.to,m.v-dt);if(m.v!==m.to)more=true}
-    if(is3)build3();if(more)raf=requestAnimationFrame(f)};
+  if(raf)return;const t0=performance.now();let last=t0;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const f=now=>{raf=0;const dt=Math.min(.05,Math.max(0,now-last)/1000)/.45;last=now;let more;
+    if(calm){for(let i=0;i<150&&advance(.04);i++);more=false}else{more=advance(Math.max(.01,dt));if(now-t0>4000)more=false}
+    if(is3)build3();if(more&&is3)raf=requestAnimationFrame(f)};
   raf=requestAnimationFrame(f);
 }
-function openAll(){for(const b of R.boxes)if(b.mv)amt(b.mv).to=+opened;if(is3)animate();else for(const m of mov.values())m.v=m.to}
+function openAll(){for(const b of R.boxes)if(b.mv)amt(b.mv).to=+opened;if(is3)animate()}
 function tap3(x,y){
   const s=T?.pick(...ndc(x,y),solids,...view3()).s;if(!s?.mv)return;
   const m=amt(s.mv);m.to=m.to?0:1;
@@ -152,15 +192,14 @@ function tap3(x,y){
 function go3(){
   is3=!is3;$('v3').setAttribute('aria-pressed',is3);$('front').toggleAttribute('hidden',is3);$('gl').hidden=!is3;$('msg3').hidden=$('tools3').hidden=!is3;
   if(!is3){draw();return}
-  try{T??=new Vista3D($('gl'));$('msg3').textContent='Toca una puerta o un cajón para abrirlo. Con dos dedos acercas y mueves.';build3();size3()}
+  try{T??=new Vista3D($('gl'));$('msg3').textContent='Toca una puerta o un cajón para abrirlo. Con dos dedos acercas y mueves.';settle();build3();size3()}
   catch{is3=false;$('v3').setAttribute('aria-pressed',false);$('front').removeAttribute('hidden');$('gl').hidden=$('tools3').hidden=true;$('msg3').textContent='Este dispositivo no pudo abrir la vista 3D.';draw()}
 }
 function build3(){
-  if(!T)return;if(movOf!==J.cur){mov.clear();movOf=J.cur;cam.r=1;cam.t=[0,0,0]}syncTex();const ez=v=>v*v*(3-2*v),L=solids=[],look=m=>{const i=IMG.get(m.id)?.img;return{color:m.color,img:i?.complete&&i.naturalWidth?i:null,tw:m.tw,th:m.th}},lk={b:look(M(S.cb)),f:look(M(S.cf)),l:look(M(S.cl||S.cf)),k:{color:FONDO},m:{color:'#dfe3ea'}};
+  if(!T)return;syncTex();const L=solids=[],look=m=>{const i=IMG.get(m.id)?.img;return{color:m.color,img:i?.complete&&i.naturalWidth?i:null,tw:m.tw,th:m.th}},lk={b:look(M(S.cb)),f:look(M(S.cf)),l:look(M(S.cl||S.cf)),k:{color:FONDO},m:{color:'#dfe3ea'}};
   for(const b of R.boxes){
-    const am=b.mv?ez(amt(b.mv).v):0,sx=b.door?b.door*(b.sh||0)*am:0,sy=b.flap?-b.flap*(b.sh||0)*am:0,piv=b.door?{x:(b.door>0?b.x:b.x+b.w)+sx,z:b.z+(G.hw.door==='inset'?b.d:0),a:-b.door*b.deg*Math.PI/180*am}:b.flap?{ax:'x',y:(b.flap>0?b.y+b.h:b.y)+sy,z:b.z+(G.hw.door==='inset'?b.d:0),a:-b.flap*b.deg*Math.PI/180*am}:null,z=b.z+(b.slide||0)*am;
-    L.push({...b,...lk[b.mat],x:b.x+sx,y:b.y+sy,z,piv});
-    if(b.mat==='f'&&!b.nopull){const h=handle(b);L.push({...h,x:h.x+sx,y:h.y+sy,z:z+b.d,d:22,color:dark(M(S.cf).color)?'#d9dade':'#22252e',g:'y',piv,mv:b.mv})}
+    const p=b.mv?pose(b,ez(amt(b.mv).v)):{piv:null};L.push({...b,...lk[b.mat],...p});
+    if(b.mat==='f'&&!b.nopull){const k=knob(b);L.push({x:p.x+k.ox,y:p.y+k.oy,z:p.z+b.d,w:k.w,h:k.h,d:22,color:dark(M(S.cf).color)?'#d9dade':'#22252e',g:'y',piv:p.piv,mv:b.mv})}
   }
   T.build(L,[S.W/2,S.D/2,Math.max(S.W,S.H)*1.1,'#1f3a99']);render3();
 }
@@ -220,7 +259,7 @@ const boxInfo=()=>{const g=zone();return g.bw>0?`La caja mide ${g.bw} mm de anch
 const linfo=()=>{const E=R.ext;return`Con forro, el mueble mide ${E.x1-E.x0} × ${E.y1} mm. Las hojas tienen ${Math.round(R.ld)} mm de fondo. Atorníllalas desde dentro del cuerpo con tornillos de ${Math.floor((2*S.t-5)/5)*5} mm como máximo, para que no asomen.`};
 const joinY=a=>a.length>1?a.slice(0,-1).join(', ')+' y '+a[a.length-1]:String(a[0]??'');
 const lift=g=>!g.ns?'':g.q==='up'?` Lleva ${g.ns} ${g.ns>1?'pistones o elevadores':'pistón o elevador'}. Factor de potencia (alto × peso): ${g.lf}. Con pistones, entre ${Math.ceil(g.lf/180)*10} y ${Math.ceil(g.lf/90)*10} N en total, según dónde se fijen; elige con la tabla del fabricante.`:` Lleva ${g.ns} ${g.ns>1?'compases':'compás'} con freno para sostenerla abierta a 90°.`;
-const hinfo=g=>g.hp?`Montaje: ${joinY(g.mt.map(m=>`${MOUNT[m][0]} (${MOUNT[m][1]})`))}. Cada hoja pesa unos ${Math.round(g.kg)} kg. ${g.ns?`Perforado desde el borde izquierdo: ${joinY(g.hp)} mm.`:`Alturas de perforado desde abajo: ${joinY(g.hp)} mm.`}${lift(g)}${HG(g.hg).push?' Se abre empujando, sin tirador.':''}${HG(g.hg).zero?' Los cajones interiores no necesitan suplemento de ese lado.':''}`:'';
+const hinfo=g=>g.hp?`Montaje: ${joinY(g.mt.map(m=>`${MOUNT[m][0]} (${MOUNT[m][1]})`))}. Cada hoja pesa unos ${Math.round(g.kg)} kg. ${g.ns?`Perforado desde el borde izquierdo: ${joinY(g.hp)} mm.`:`Alturas de perforado desde abajo: ${joinY(g.hp)} mm.`}${lift(g)}${HG(g.hg).push?' Se abre empujando, sin tirador.':''}${HG(g.hg).zero&&!g.ns?(g.zn?' Aquí la puerta no despeja del todo el hueco, por la puerta o el cajón de al lado, o por ir dentro del cuerpo: los cajones interiores sí llevan suplemento en ese lado.':' Los cajones interiores no necesitan suplemento.'):''}`:'';
 function pDesign(){
   const[c,q]=cur(),g=zone(),n=J.items.length;
   return`<div class="chips" role="group" aria-label="Muebles del proyecto">${J.items.map((s,i)=>btn('item',esc(s.name)+(s.q>1?` × ${s.q}`:''),i,`aria-pressed="${i===J.cur}"`)).join('')}${btn('adding','+ Mueble')}</div>
@@ -306,7 +345,7 @@ const matEd=m=>`<div class="box"><div class="sw big" id="swbig" ${sw(m)}></div>
 let eh=null;
 const usedH=i=>G.hw.hinge===i||[J,...Object.values(saved)].some(j=>j.items.some(s=>s.cols.some(c=>c.zones.some(q=>q.hg===i))));
 const hingeEd=h=>{const p='H.'+h.id;return`<div class="box">${txt(p+'.name','Nombre o modelo','Por ejemplo, la marca y la referencia')}${num(p+'.ang','Ángulo de apertura (grados)')}${pick(p+'.cup','Cazoleta',[[35,'35 mm'],[26,'26 mm']])}${num(p+'.tmin','Puerta desde (mm de espesor)')}${num(p+'.tmax','Puerta hasta (mm de espesor)')}
-  ${chk(p+'.soft','Cierre suave')}${chk(p+'.push','Se abre empujando','Quita los tiradores y suma un pulsador por hoja')}${chk(p+'.zero','Protrusión cero','Al abrirse, la puerta despeja el hueco: los cajones interiores van sin suplemento')}${num(p+'.price','Precio por unidad')}
+  ${chk(p+'.soft','Cierre suave')}${chk(p+'.push','Se abre empujando','Quita los tiradores y suma un pulsador por hoja')}${chk(p+'.zero','Protrusión cero','Al abrirse, la puerta despeja el hueco: los cajones interiores van sin suplemento, salvo junto a otra puerta o cajón')}${num(p+'.price','Precio por unidad')}
   <div class="row">${btn('delH','Quitar bisagra',h.id,off(G.hinges.length<2||usedH(h.id)))}${btn('eh','Listo',h.id)}</div>${usedH(h.id)?'<p class="mut">Está en uso, por eso no se puede quitar.</p>':''}</div>`};
 const hdesc=h=>`${h.ang}°, puertas de ${h.tmin} a ${h.tmax} mm${h.soft?', cierre suave':''}${h.push?', sin tirador':''}${h.zero?', protrusión cero':''}`;
 function pShop(){
