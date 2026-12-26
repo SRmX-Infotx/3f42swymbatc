@@ -1,5 +1,14 @@
 [
  {
+  "v": "1.17.0",
+  "f": "2026-12-27",
+  "c": [
+   "Vista de diseñador en el 3D, con cotas y números de pieza que se muestran u ocultan",
+   "Cajones con laterales por dentro o por fuera, y base interna o externa",
+   "El armado de los cajones aparece en la secuencia de instalación"
+  ]
+ },
+ {
   "v": "1.16.0",
   "f": "2026-12-27",
   "c": [

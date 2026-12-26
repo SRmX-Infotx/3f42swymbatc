@@ -15,7 +15,7 @@ const newG=()=>({
   biz:{name:'',info:'',logo:null,cur:'',rate:0,margin:30,taxn:'IVA',tax:0,valid:15,terms:''}
 });
 const Z=(k,o)=>({k,h:0,s:0,n:3,d:1,side:'l',rod:false,i:0,ih:0,sp:[],hg:'',hn:0,dir:'side',rw:0,to:'',tp:'',ty:0,tq:'',tx:0,...o});
-const BASE={name:'',q:1,hrs:0,W:900,H:900,D:450,t:18,b:3,z:70,cb:'blanco',cf:'roble',fv:false,gd:0,gc:0,gm:0,top:'in',bot:'in',pat:false,ph:100,pn:0,ps:4,ll:false,lr:false,lt:false,lc:true,cl:'',cols:[]};
+const BASE={name:'',q:1,hrs:0,W:900,H:900,D:450,t:18,b:3,z:70,cb:'blanco',cf:'roble',fv:false,gd:0,gc:0,gm:0,top:'in',bot:'in',dl:'out',db:'out',dr:8,pat:false,ph:100,pn:0,ps:4,ll:false,lr:false,lt:false,lc:true,cl:'',cols:[]};
 const PRESETS={
  'Ropero':{W:1800,H:2100,D:580,cols:[{w:0,zones:[Z('open',{h:300}),Z('door',{d:2,rod:true,i:2})]},{w:0,zones:[Z('open',{h:300}),Z('door',{d:2,s:3}),Z('drawer',{h:480,n:2})]}]},
  'Cómoda':{W:1000,H:850,D:450,cols:[{w:0,zones:[Z('drawer',{n:4})]}]},
@@ -78,10 +78,13 @@ function calc(S,C,HL=newHinges()){
   }else if(z>0){pk=part('Zócalo',W-2*t,z,S.cb,1,0);box(t,0,D-t-20,W-2*t,z,t,'b','x',{sp:'Z',k:pk});hw.screw+=4}
   pk=part('Fondo',H-z-4,W-4,'fondo');box(2,z+2,0,W-4,H-z-4,b,'k','y',{sp:'F',k:pk});
   // Caja de cajón: x,y = esquina exterior de la caja; zf = cara interior del frente
-  const drawer=(x,y,zf,bw,bh,sl,n,o,K)=>{const a={...o,sp:'D',k:K[0]},c={...o,sp:'D',k:K[1]};
-    box(x,y,zf-sl,t,bh,sl,'b','z',a);box(x+bw-t,y,zf-sl,t,bh,sl,'b','z',a);
-    box(x+t,y,zf-sl,bw-2*t,bh,t,'b','x',c);box(x+t,y,zf-t,bw-2*t,bh,t,'b','x',c);box(x,y-b,zf-sl,bw,b,sl,'k','x',{...o,sp:'D',k:K[2],base:1})};
-  const drawerParts=(bw,bh,sl,n)=>{const K=[part('Lateral de cajón',sl,bh,S.cb,1,0,2*n),part('Frente y trasera de caja',bw-2*t,bh,S.cb,1,0,2*n),part('Base de cajón',bw,sl,'fondo',0,0,n)];hw.slide[sl]=(hw.slide[sl]||0)+n;hw.screw+=12*n;return K};
+  // dp = pieza de la caja: L y R laterales, F frente, B trasera, K base, N frente de cajón interior
+  const dIn=S.dl==='in',bIn=S.db==='in',rn=bIn?Math.min(S.dr,Math.floor(t/2)):0,dT=[dIn?0:t,dIn?t:0]; // laterales por dentro: el frente y la trasera pasan de lado a lado. rn = ranura
+  const drawer=(x,y,zf,bw,bh,sl,n,o,K)=>{const a={...o,sp:'D',k:K[0]},c={...o,sp:'D',k:K[1]},[ix,iz]=dT;
+    box(x,y,zf-sl+iz,t,bh,sl-2*iz,'b','z',{...a,dp:'L'});box(x+bw-t,y,zf-sl+iz,t,bh,sl-2*iz,'b','z',{...a,dp:'R'});
+    box(x+ix,y,zf-sl,bw-2*ix,bh,t,'b','x',{...c,dp:'B'});box(x+ix,y,zf-t,bw-2*ix,bh,t,'b','x',{...c,dp:'F'});
+    if(bIn)box(x+t-rn,y+10,zf-sl+t-rn,bw-2*t+2*rn,b,sl-2*t+2*rn,'k','x',{...o,sp:'D',k:K[2],dp:'K'});else box(x,y-b,zf-sl,bw,b,sl,'k','x',{...o,sp:'D',k:K[2],dp:'K'})};
+  const drawerParts=(bw,bh,sl,n)=>{const[ix,iz]=dT,K=[part('Lateral de cajón',sl-2*iz,bh,S.cb,1,0,2*n),part('Frente y trasera de caja',bw-2*ix,bh,S.cb,1,0,2*n),bIn?part('Base de cajón',bw-2*t+2*rn,sl-2*t+2*rn,'fondo',0,0,n):part('Base de cajón',bw,sl,'fondo',0,0,n)];hw.slide[sl]=(hw.slide[sl]||0)+n;hw.screw+=12*n;return K};
   // Patas: levantan el cuerpo sin cambiar ninguna pieza. Dos filas, una pata cada 900 mm como máximo; y < 0 porque van por debajo
   const legs=[],lg=S.pat?S.ph:0;
   if(lg){const n=S.pn||2*(Math.ceil(W/900)+1),x0=t+15,x1=W-t-65,row=(m,zz)=>{for(let i=0;i<m;i++)legs.push({x:m>1?x0+i*(x1-x0)/(m-1):W/2-25,y:-lg,z:zz,w:50,h:lg,d:50,g:'y',mat:'p',sp:'Y'})};
@@ -120,7 +123,7 @@ function calc(S,C,HL=newHinges()){
           for(let i=0;i<n;i++){
             const fy=y+gc+i*ih/n,by=fy+10;busy.push([by,by+(L||Rr?sh:45)]);const o={slide:sl*Math.max(.2,.6-.1*i),mv:`n${ci}-${zi}-${i}`};
             if(L)box(x,by,fz-sl,st,sh,sl,'b','z',{sp:'U',k:ku});if(Rr)box(x+w-st,by,fz-sl,st,sh,sl,'b','z',{sp:'U',k:ku});
-            box(x+L+gc,fy,fz,fw,fh,t,'b','x',{...o,inner:1,sp:'D',k:kf});drawer(x+L+(u-bw)/2,by,fz,bw,bh,sl,n,o,KD);
+            box(x+L+gc,fy,fz,fw,fh,t,'b','x',{...o,inner:1,sp:'D',k:kf,dp:'N'});drawer(x+L+(u-bw)/2,by,fz,bw,bh,sl,n,o,KD);
           }
           pk=part('Repisa fija',w,dep-ins,S.cb,1,0);box(x,y+ih,b,w,t,dep-ins,'b','x',{sp:'S'+ci,k:pk});hw.screw+=4;
           y1=y+ih+t;h1=h-ih-t;busy.push([y+ih,y+ih+t]);
@@ -219,7 +222,7 @@ function buildSteps(S,R){
   // Peso de lo que ya está unido al levantarlo: sin puertas, cajones ni repisas móviles
   const kg=R.boxes.filter(b=>b.k&&!'DOQWU'.includes(b.sp[0])).reduce((a,b)=>a+b.w*b.h*b.d,0)*6.8e-7,two=kg>25||S.H>1500,divs=S.cols.slice(1).map((c,i)=>'V'+i),over=S.top==='over',under=S.bot==='under',frame=under&&S.z>0;
   const marks=R.cols.map((c,ci)=>{const L=[],B=R.boxes.filter(b=>b.x>c.x-1&&b.x+b.w<c.x+c.w+1),ys=f=>[...new Set(B.filter(f).map(b=>rd(b.y)))].sort((a,b)=>a-b);
-    const f=ys(b=>b.sp==='S'+ci),w=ys(b=>b.sp==='W'),d=ys(b=>b.sp==='D'&&b.base),r=ys(b=>b.sp==='B');
+    const f=ys(b=>b.sp==='S'+ci),w=ys(b=>b.sp==='W'),d=ys(b=>b.sp==='D'&&(S.db==='in'?b.dp==='L':b.dp==='K')),r=ys(b=>b.sp==='B');
     if(f.length)L.push(`repisas fijas a ${f.join(', ')}`);if(w.length)L.push(`repisas móviles a ${w.join(', ')}`);if(d.length)L.push(`base de los cajones a ${d.join(', ')}`);if(r.length)L.push(`barra a ${r.join(', ')}`);return L.length?`Columna ${ci+1}: ${L.join('; ')}.`:''}).filter(Boolean);
   add('Preparar y marcar',['L','R',...divs],['Separa las piezas por número y compáralas con la lista de cortes.','Marca y perfora los costados y divisiones acostados, antes de armar. Es más fácil y sale más parejo.',
     marks.length&&`Alturas en mm desde el piso hasta la cara de abajo de cada pieza${under||nc>1?`. En ${[under&&'los costados',nc>1&&'las divisiones'].filter(Boolean).join(' y ')}, resta ${y0}, porque se apoyan sobre el piso del mueble`:''}:`,...marks,R.doors.length&&'Haz las cazoletas de las puertas con la tabla Perforado de puertas.']);
@@ -231,7 +234,8 @@ function buildSteps(S,R){
   add('Escuadra y fondo',['F'],['Voltea el mueble boca abajo, con ayuda, sobre una manta o cartón para no rayarlo.','Mide las dos diagonales del mueble. Si no son iguales, empuja la esquina de la más larga hasta igualarlas.','Fija el fondo con el mueble a escuadra. Es lo que evita que se deforme.'],{back:true});
   if(has('X'))add('Forro exterior',['X'],[`Presenta el forro alineado con el frente y sujétalo con prensas. Atorníllalo desde dentro del mueble con tornillos de ${Math.floor((2*S.t-5)/5)*5} mm como máximo.`]);
   add('Levantar, nivelar y fijar',[],[`${kg>50?'Levántalo entre varias personas o ármalo ya en su sitio':two?'Levántalo entre dos personas':'Levántalo'}: así pesa unos ${rd(kg)} kg.`,S.H>1500&&`Para levantarlo acostado necesitas al menos ${Math.ceil(Math.hypot(S.H,R.ext.d)/10)*10+20} mm libres hasta el techo de la habitación. Si no los hay, ármalo de pie.`,S.pat&&`Lleva ${R.hw.leg} patas de ${S.ph} mm, con ${S.ps} tornillo${S.ps>1?'s':''} cada una. No cuentan como paso ni como pieza numerada.`,`Llévalo a su lugar, nivélalo con ${S.pat?'las patas':'cuñas'} y fíjalo a la pared antes de colgar puertas o llenar cajones, para que no se vuelque.`]);
-  if(has('D'))add('Rieles y cajones',['U','D'],[has('U')&&'Atornilla primero los suplementos en los lados que llevan bisagras.','En cada caja, el frente y la trasera van entre los dos laterales. La base se clava por debajo, con la caja a escuadra.','Atornilla los rieles al mueble y a la caja, a nivel y a la misma altura en los dos lados. Sigue la ficha del riel.',R.boxes.some(b=>b.inner)&&'En los cajones interiores, coloca también su frente.','Mete cada cajón y comprueba que corre sin rozar.'],{up:true});
+  A.push(...drawerSteps(S,R));
+  if(has('D'))add('Rieles y cajones',['U','D'],[has('U')&&'Atornilla primero los suplementos en los lados que llevan bisagras.','Atornilla los rieles al mueble y a la caja, a nivel y a la misma altura en los dos lados. Sigue la ficha del riel.','Mete cada cajón y comprueba que corre sin rozar.'],{up:true});
   if(has('O')){const fl=R.doors.filter(d=>d.dir!=='side').length;add('Puertas',['O','H'],['Coloca las bisagras en las cazoletas y las bases en el costado, a las alturas perforadas.',`Cuelga ${n('O')>1?`las ${n('O')} puertas`:'la puerta'}${two?' con ayuda':''} y ajusta las bisagras hasta que las luces queden iguales.`,fl&&'En las que abren hacia arriba o abajo, sujeta la puerta mientras montas los pistones o compases. No la sueltes antes de probarlos.'])}
   if(has('Q'))add('Frentes de cajón',['Q'],['Presenta cada frente con cuñas del grueso de la luz y fíjalo a la caja desde dentro.','Ajusta antes de apretar del todo.']);
   // Dónde va cada agarradera; las que quedan igual se juntan en una línea
@@ -297,17 +301,37 @@ function orderOf(S,R,m,own=[]){
   return out;
 }
 const seqOf=S=>S.seq?.m||'rec';
+// Pasos para armar cada tipo de cajón. box = {id: cajón que se dibuja, o: orden en que entran sus piezas}
+function drawerSteps(S,R){
+  const T=new Map(),dIn=S.dl==='in',bIn=S.db==='in',g=Math.min(S.dr,Math.floor(S.t/2));
+  for(const u of unitsOf(S,R))if(u.kind==='D'){const B=u.bx.filter(b=>b.dp),k=B.map(b=>b.k).join();if(!B.length)continue;const e=T.get(k);if(e)e.n++;else T.set(k,{u,B,n:1})}
+  return[...T.values()].map(({u,B,n})=>{const p=k=>B.find(b=>b.dp===k),L=p('L'),K=p('K'),N=p('N'),W=Math.round(p('R').x+p('R').w-L.x),D=Math.round(p('F').z+p('F').d-p('B').z);
+    const o=dIn?(bIn?['F','L','R','K','B']:['F','L','R','B','K']):bIn?['L','F','B','K','R']:['L','F','B','R','K'];if(N)o.push('N');
+    return{t:`Armar ${n>1?`los ${n} cajones`:'el cajón'}${N?` interior${n>1?'es':''}`:''} de ${W} × ${D} mm`,sp:[],un:[],up:true,box:{id:u.id,o},tx:[
+      bIn&&g>0&&`Antes de armar, haz en las cuatro piezas una ranura de ${g} mm de hondo, a 10 mm del borde de abajo y del grueso de la base (${S.b} mm).`,
+      dIn?'Los laterales van por dentro: atornilla el frente y la trasera sobre sus puntas, al ras por fuera.':'Los laterales van por fuera: el frente y la trasera se atornillan entre los dos.',
+      bIn?(g>0?`Desliza la base en la ranura antes de cerrar con ${dIn?'la trasera':'el último lateral'}.`:'La base va por dentro, entre las cuatro piezas: apóyala en listones atornillados a 10 mm del borde de abajo.'):'Clava la base por debajo, de borde a borde.',
+      'Antes de apretar del todo, mide las dos diagonales: si son iguales, la caja está a escuadra.',
+      dIn&&`El riel mide ${D} mm y el lateral ${Math.round(L.d)}: sus extremos quedan sobre las puntas del frente y la trasera.`,
+      N&&'Al final, fija el frente del cajón interior desde dentro de la caja.'].filter(Boolean)}});
+}
+// Posición y encuadre de un cajón suelto, con sus piezas separadas
+function boxView(R,st){
+  const B=R.boxes.filter(b=>b.un===st.box.id&&b.dp&&b.dp!=='N'),mn=(a)=>Math.min(...B.map(b=>b[a])),mx=(a,d)=>Math.max(...B.map(b=>b[a]+b[d])),x=mn('x'),y=mn('y'),z=mn('z'),w=mx('x','w')-x,h=mx('y','h')-y,d=mx('z','d')-z,ex=w*.22+40,ey=h*.5+50,ez=d*.22+40;
+  return{dy:ey+10-y,v:{L:[-ex,0,0],R:[ex,0,0],F:[0,0,ez],B:[0,0,-ez],K:[0,-ey,0],N:[0,0,ez*2]},c:[x+w/2,(ey+h)/2+10,z+d/2],r:Math.hypot(w+2*ex,h+ey,d+2*ez)/2};
+}
 // Pasos según la secuencia del mueble. un = unidades que se colocan en el paso
 function seqSteps(S,R){
-  const m=seqOf(S),U=unitsOf(S,R),B=buildSteps(S,R);for(const s of B)s.un=[...new Set(R.boxes.filter(b=>s.sp.includes(b.sp)).map(b=>b.un))];
+  const m=seqOf(S),U=unitsOf(S,R),B=buildSteps(S,R);for(const s of B)if(!s.box)s.un=[...new Set(R.boxes.filter(b=>s.sp.includes(b.sp)).map(b=>b.un))];
   if(m==='rec')return B;
   const at=t=>B.find(s=>s.t===t),prep=at('Preparar y marcar'),fix=at('Levantar, nivelar y fijar'),end=B[B.length-1],fin={t:'Agarraderas y revisión',un:[],sp:[],tx:end.tx.filter(t=>!/^(Pon los soportes|Monta la barra)/.test(t))},by=new Map(U.map(u=>[u.id,u]));
   const fx={...fix,t:m==='up'?'Nivelar y fijar':fix.t,tx:m==='up'?[`Pega el mueble a la pared y nivélalo con ${S.pat?'las patas':'cuñas'}.`,S.pat&&`Lleva ${R.hw.leg} patas de ${S.ph} mm, con ${S.ps} tornillo${S.ps>1?'s':''} cada una.`,'Fíjalo a la pared antes de colgar puertas o meter cajones, para que no se vuelque.'].filter(Boolean):fix.tx};
-  if(m==='free')return[{...prep,un:prep.un},{...fx,un:[]},fin];
+  if(m==='free')return[{...prep,un:prep.un},{...fx,un:[]},...B.filter(s=>s.box),fin];
   const on=new Set(),body=[],two=S.H>1500,st=B.find(s=>s.sp.includes('X')),low=n=>n[0].toLowerCase()+n.slice(1);
   for(const id of orderOf(S,R,m,S.seq?.o)){
     if(id===FIX){body.push({...fx,un:[],id});on.add(id);continue}
-    const u=by.get(id),k=u.kind,tx=[],J=U.filter(v=>v!==u&&on.has(v.id)&&CARC.includes(v.kind)&&touch(u,v)),n=J.map(v=>low(v.name)),nm=[...new Set(n)].map(x=>{const c=n.filter(y=>y===x).length;return c>1?`${c} × ${x}`:x}).join(', ');
+    const u=by.get(id),k=u.kind;if(k==='D'&&!body.some(s=>s.box))body.push(...B.filter(s=>s.box)); // las cajas se arman antes de meter la primera
+    const tx=[],J=U.filter(v=>v!==u&&on.has(v.id)&&CARC.includes(v.kind)&&touch(u,v)),n=J.map(v=>low(v.name)),nm=[...new Set(n)].map(x=>{const c=n.filter(y=>y===x).length;return c>1?`${c} × ${x}`:x}).join(', ');
     const first=!on.size;
     if(CARC.includes(k)){
       if(first)tx.push(m==='up'?'Es la primera pieza. Ponla en su sitio definitivo y a nivel, un poco separada de la pared.':'Es la primera pieza. Trabaja con el mueble acostado sobre su parte trasera, en un piso limpio.');
@@ -318,7 +342,7 @@ function seqSteps(S,R){
       if('LR'.includes(k)&&!first&&U.some(v=>v.kind==='S'&&v.ci===(k==='L'?0:S.cols.length-1)&&on.has(v.id)))tx.push('Atornilla también las repisas fijas ya puestas.');
     }else if(k==='F')tx.push(m==='up'?'Con el mueble separado de la pared, trabaja por detrás.':'Voltea el mueble boca abajo, con ayuda, sobre una manta o cartón.','Mide las dos diagonales. Si no son iguales, empuja la esquina de la más larga hasta igualarlas.','Fija el fondo con el mueble a escuadra.');
     else if(k==='X')tx.push(...(st?.tx||[]));
-    else if(k==='D')tx.push(u.bx.some(b=>b.sp==='U')&&'Atornilla primero los suplementos en el lado de las bisagras.','Arma la caja a escuadra: el frente y la trasera entre los dos laterales, y la base por debajo.','Atornilla los rieles a nivel, a la misma altura en los dos lados, y comprueba que corre sin rozar.');
+    else if(k==='D')tx.push(u.bx.some(b=>b.sp==='U')&&'Atornilla primero los suplementos en el lado de las bisagras.','Usa la caja ya armada. Atornilla los rieles a nivel, a la misma altura en los dos lados, y comprueba que corre sin rozar.');
     else if(k==='O'){const d=u.bx.find(b=>b.sp==='O');tx.push('Coloca las bisagras en las cazoletas y las bases en el costado.','Cuelga la puerta y ajusta hasta que las luces queden iguales.',d?.flap&&'Sujétala mientras montas los pistones o compases.')}
     else if(k==='Q')tx.push('Preséntalo con cuñas del grueso de la luz y fíjalo a la caja desde dentro. Ajusta antes de apretar del todo.');
     else if(k==='W')tx.push(`Pon los soportes y apóyala con la cara de abajo a ${Math.round(u.y)} mm del piso.`);
