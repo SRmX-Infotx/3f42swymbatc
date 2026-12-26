@@ -9,13 +9,13 @@ const hingeIn=(H,id,def)=>H.find(h=>h.id===id)||H.find(h=>h.id===def)||H[0];
 const newG=()=>({
   hinges:newHinges(),
   mats:newMats(),fondo:{SL:2440,SA:1830,price:0},
-  hw:{slide:26,rear:10,lens:'250, 300, 350, 400, 450, 500, 550',door:'over',gap:3,shelf:2,back:20,sup:1,hinge:'std'},
+  hw:{rail:12.7,rear:10,lens:'250, 300, 350, 400, 450, 500, 550',door:'over',gap:3,shelf:2,back:20,sup:1,hinge:'std'},
   cut:{kerf:4,trim:10,canto:0,minL:400,minA:200},off:[],
   pr:{c:0,s:0,j:0,e:0,l:0,b:0,r:0,x:0},
   biz:{name:'',info:'',logo:null,cur:'',rate:0,margin:30,taxn:'IVA',tax:0,valid:15,terms:''}
 });
-const Z=(k,o)=>({k,h:0,s:0,n:3,d:1,side:'l',rod:false,i:0,ih:0,sp:[],hg:'',hn:0,dir:'side',...o});
-const BASE={name:'',q:1,hrs:0,W:900,H:900,D:450,t:18,b:3,z:70,cb:'blanco',cf:'roble',fv:false,cols:[]};
+const Z=(k,o)=>({k,h:0,s:0,n:3,d:1,side:'l',rod:false,i:0,ih:0,sp:[],hg:'',hn:0,dir:'side',rw:0,...o});
+const BASE={name:'',q:1,hrs:0,W:900,H:900,D:450,t:18,b:3,z:70,cb:'blanco',cf:'roble',fv:false,top:'in',cols:[]};
 const PRESETS={
  'Ropero':{W:1800,H:2100,D:580,cols:[{w:0,zones:[Z('open',{h:300}),Z('door',{d:2,rod:true,i:2})]},{w:0,zones:[Z('open',{h:300}),Z('door',{d:2,s:3}),Z('drawer',{h:480,n:2})]}]},
  'Cómoda':{W:1000,H:850,D:450,cols:[{w:0,zones:[Z('drawer',{n:4})]}]},
@@ -49,8 +49,11 @@ function calc(S,C,HL=newHinges()){
   // el = cantos en los lados largos, ea = cantos en los lados anchos
   const part=(name,L,A,m,el=0,ea=0,q=1)=>{if(!q)return;L=Math.round(L);A=Math.round(A);const k=[name,L,A,m,el,ea].join('|');const p=parts.find(p=>p.k===k);p?p.q+=q:parts.push({k,name,L,A,mat:m,el,ea,q})};
   const box=(x,y,zz,w,h,d,m,g,o)=>boxes.push({x,y,z:zz,w,h,d,mat:m,g,...o});
-  part('Lateral',H,dep,S.cb,1,1,2);box(0,0,b,t,H,dep,'b','y');box(W-t,0,b,t,H,dep,'b','y');
-  part('Techo y piso',W-2*t,dep,S.cb,1,0,2);box(t,H-t,b,W-2*t,t,dep,'b','x');box(t,z,b,W-2*t,t,dep,'b','x');hw.screw+=8;
+  // Techo entre los costados, o encima de ellos: entonces los costados se acortan un espesor y la altura total no cambia
+  const over=S.top==='over',sH=over?H-t:H;
+  part('Lateral',sH,dep,S.cb,1,over?0:1,2);box(0,0,b,t,sH,dep,'b','y');box(W-t,0,b,t,sH,dep,'b','y');
+  if(over){part('Techo',W,dep,S.cb,1,2);part('Piso',W-2*t,dep,S.cb,1,0)}else part('Techo y piso',W-2*t,dep,S.cb,1,0,2);
+  box(over?0:t,H-t,b,over?W:W-2*t,t,dep,'b','x');box(t,z,b,W-2*t,t,dep,'b','x');hw.screw+=8;
   if(z>0){part('Zócalo',W-2*t,z,S.cb,1,0);box(t,0,D-t-20,W-2*t,z,t,'b','x');hw.screw+=4}
   part('Fondo',H-z-4,W-4,'fondo');box(2,z+2,0,W-4,H-z-4,b,'k','y');
   // Caja de cajón: x,y = esquina exterior de la caja; zf = cara interior del frente
@@ -69,12 +72,12 @@ function calc(S,C,HL=newHinges()){
       if(zi<nz-1){part('Repisa fija',w,dep,S.cb,1,0);box(x,y-t,b,w,t,dep,'b','x');hw.screw+=4}
       // Hueco que cubre el frente: por fuera del cuerpo, o dentro de él
       const X0=inset?x+gap/2:x-(ci?t/2:t),X1=inset?x+w-gap/2:x+w+(ci<nc-1?t/2:t),Y0=inset?y+gap/2:y-(zi<nz-1?t/2:t),Y1=inset?top-gap/2:top+(zi?t/2:t),zf=inset?D-t:D+1;
-      const di=q.k==='door'?ins:0,hg=hingeIn(HL,q.hg,C.hinge),busy=[];
+      const di=q.k==='door'?ins:0,hg=hingeIn(HL,q.hg,C.hinge),busy=[],rw=q.rw||C.rail; // rw: ancho del riel, por lado
       let y1=y,h1=h; // hueco libre sobre los cajones interiores
       if(q.k==='door'&&q.i){
         const n=q.i,ih=q.ih||Math.max(0,Math.min(180*n,h-t-100)),sup=hg.zero?0:C.sup,st=sup*t,L=q.d===2||q.side==='l'?st:0,Rr=q.d===2||q.side==='r'?st:0;
-        const u=w-L-Rr,bw=u-C.slide,fw=Math.floor(u-2*gap),fh=Math.floor(ih/n-gap-30),bh=Math.min(250,fh-15),fz=D-20-t-ins,sl=lens.find(v=>v<=fz-b-C.rear);
-        zs[zi].ih=ih;
+        const u=w-L-Rr,bw=Math.floor(u-2*rw),fw=Math.floor(u-2*gap),fh=Math.floor(ih/n-gap-30),bh=Math.min(250,fh-15),fz=D-20-t-ins,sl=lens.find(v=>v<=fz-b-C.rear);
+        zs[zi].ih=ih;zs[zi].bw=bw;
         if(h-ih-t<60)err.push(`${at}: los cajones interiores (${ih} mm) no dejan espacio arriba. Baja su alto a ${Math.max(0,h-t-60)} mm o menos.`);
         else if(!sl)err.push(`${at}: la profundidad no alcanza para cajones interiores. Usa al menos ${minLen+20+t+ins+b+C.rear} mm.`);
         else if(bh<60)err.push(`${at}: ${n} cajones interiores no caben en ${ih} mm de alto.`);
@@ -85,7 +88,7 @@ function calc(S,C,HL=newHinges()){
           for(let i=0;i<n;i++){
             const fy=y+gap+i*ih/n,by=fy+10;busy.push([by,by+(st?sh:45)]);const o={slide:sl*Math.max(.2,.6-.1*i),mv:`n${ci}-${zi}-${i}`};
             if(L)box(x,by,fz-sl,st,sh,sl,'b','z');if(Rr)box(x+w-st,by,fz-sl,st,sh,sl,'b','z');
-            box(x+L+gap,fy,fz,fw,fh,t,'b','x',{...o,inner:1});drawer(x+L+C.slide/2,by,fz,bw,bh,sl,n,o);
+            box(x+L+gap,fy,fz,fw,fh,t,'b','x',{...o,inner:1});drawer(x+L+(u-bw)/2,by,fz,bw,bh,sl,n,o);
           }
           part('Repisa fija',w,dep-ins,S.cb,1,0);box(x,y+ih,b,w,t,dep-ins,'b','x');hw.screw+=4;
           y1=y+ih+t;h1=h-ih-t;busy.push([y+ih,y+ih+t]);
@@ -143,9 +146,9 @@ function calc(S,C,HL=newHinges()){
         if(Math.min(lw,flap?lh:lw)<150)err.push(`${at}: puerta de solo ${flap?lh+' mm de alto':lw+' mm de ancho'}.`);
       }
       if(q.k==='drawer'){
-        const sl=lens.find(v=>v<=dep-ins-C.rear),fh=Math.floor((Y1-Y0)/q.n-gap),fw=Math.floor(X1-X0-gap),bw=w-C.slide,bh=Math.min(250,Math.floor(h/q.n-35));
+        const sl=lens.find(v=>v<=dep-ins-C.rear),fh=Math.floor((Y1-Y0)/q.n-gap),fw=Math.floor(X1-X0-gap),bw=Math.floor(w-2*rw),bh=Math.min(250,Math.floor(h/q.n-35));
         S.fv?part('Frente de cajón',fh,fw,S.cf,2,2,q.n):part('Frente de cajón',fw,fh,S.cf,2,2,q.n);hw.pull+=q.n;
-        const ok=sl&&bh>=60&&bw-2*t>=60;
+        zs[zi].bw=bw;const ok=sl&&bh>=60&&bw-2*t>=60;
         if(!sl)err.push(`${at}: la profundidad no alcanza para una corredera de ${minLen} mm. Usa al menos ${minLen+C.rear+ins+b} mm.`);
         else if(bh<60)err.push(`${at}: ${q.n} cajones no caben en ${h} mm de alto.`);
         else if(!ok)err.push(`${at}: columna muy angosta para cajones.`);
@@ -153,7 +156,7 @@ function calc(S,C,HL=newHinges()){
         for(let i=0;i<q.n;i++){
           const o={slide:(sl||0)*Math.max(.2,.65-.12*i),mv:`c${ci}-${zi}-${i}`};
           box(X0+gap/2,Y0+gap/2+i*(Y1-Y0)/q.n,zf,fw,fh,t,'f',S.fv?'y':'x',{...o,front:1});
-          if(ok)drawer(x+C.slide/2,y+i*h/q.n+18,D-ins,bw,bh,sl,q.n,o);
+          if(ok)drawer(x+(w-bw)/2,y+i*h/q.n+18,D-ins,bw,bh,sl,q.n,o);
         }
       }
       top=y-t;
