@@ -425,7 +425,11 @@ function start(d){
   J=cleanJ(d?.J,true)||cleanJ(l?.J,true)||{...newJ(preset('Ropero')),name:'Dormitorio'};
   if('dctpg'.includes(d?.tab||'-'))tab=d.tab;if(d?.sel)sel=d.sel;refresh();panel();commit();
 }
-if('serviceWorker'in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+  // Si llega una versión nueva mientras la app está abierta, guarda y recarga una sola vez
+  let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){had=false;store();location.reload()}});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({J,tab,sel}));
 hot?.ready?hot.ready(start):start(hot?.data??{});
 window.claude?.use?.('downloads').then(d=>{dl=d;if(d&&S&&!$('panel').contains(document.activeElement))panel()}).catch(()=>{});
