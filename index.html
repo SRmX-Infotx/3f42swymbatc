@@ -41,7 +41,8 @@ p{margin:8px 0}.mut{color:var(--mut);font-size:14px}
 #front{touch-action:manipulation}
 #front text{font:600 13px Barlow,sans-serif;fill:#fff;text-anchor:middle}
 #front .z{cursor:pointer}#front .g{cursor:ns-resize;touch-action:none}
-#msg3{position:absolute;inset:auto 0 12px;text-align:center;font-size:14px;margin:0;pointer-events:none}
+#msg3{position:absolute;inset:auto 0 12px;text-align:center;font-size:14px;margin:0;padding:0 16px;pointer-events:none}
+#tools3{position:absolute;top:4px;right:12px;display:flex;gap:6px}#tools3 button{background:#1b2c6bcc;color:#fff;border:0}#tools3 button[aria-pressed=true]{background:var(--tape);color:#141a33}
 [hidden]{display:none!important}
 </style>
 <section id="stage" aria-label="Vista del mueble">
@@ -53,7 +54,7 @@ p{margin:8px 0}.mut{color:var(--mut);font-size:14px}
     <button id="open" aria-pressed="false">Abrir</button>
     <button id="v3" aria-pressed="false">3D</button>
   </div>
-  <div id="view"><svg id="front" role="img" aria-label="Dibujo de frente con medidas"></svg><canvas id="gl" hidden></canvas><p id="msg3" hidden></p></div>
+  <div id="view"><svg id="front" role="img" aria-label="Dibujo de frente con medidas"></svg><canvas id="gl" hidden></canvas><div id="tools3" hidden><button id="move" aria-pressed="false">Mover</button><button id="center" disabled>Centrar</button></div><p id="msg3" hidden></p></div>
 </section>
 <style>
 #side{display:grid;grid-template-rows:auto minmax(0,1fr)}

@@ -37,6 +37,24 @@ class Vista3D{
     this.ln={at:all.length/11,n:lines.length/11};all=all.concat(lines);
     this.gl.bufferData(this.gl.ARRAY_BUFFER,new Float32Array(all),this.gl.STATIC_DRAW);
   }
+  // Primer sólido que toca el rayo que sale del punto (nx,ny), de -1 a 1 en cada eje: {s: sólido, p: punto}. Sin sólido, p queda a la distancia del centro
+  pick(nx,ny,solids,c,rad,cam){
+    const as=this.cv.width/this.cv.height,f=1/Math.tan(Math.PI*17.5/180),d=rad*Math.hypot(1,f)/Math.min(1,as)*cam.r,sa=Math.sin(cam.a),ca=Math.cos(cam.a),sp=Math.sin(cam.p),cp=Math.cos(cam.p);
+    const X=[ca,0,-sa],Y=[-sa*sp,cp,-ca*sp],Q=[sa*cp,sp,ca*cp],E=c.map((v,i)=>v+Q[i]*d),D=X.map((v,i)=>v*nx*as/f+Y[i]*ny/f-Q[i]);
+    let best=null,bt=1/0;
+    for(const s of solids){
+      let e=E,v=D;if(s.piv){const k=Math.cos(s.piv.a),n=Math.sin(s.piv.a),x=E[0]-s.piv.x,z=E[2]-s.piv.z;e=[x*k-z*n+s.piv.x,E[1],x*n+z*k+s.piv.z];v=[D[0]*k-D[2]*n,D[1],D[0]*n+D[2]*k]}
+      const o=[s.x,s.y,s.z],w=[s.w,s.h,s.d];let a=0,b=1/0;
+      for(let i=0;i<3;i++){if(Math.abs(v[i])<1e-9){if(e[i]<o[i]||e[i]>o[i]+w[i]){a=1;b=0}continue}const p=(o[i]-e[i])/v[i],q=(o[i]+w[i]-e[i])/v[i];a=Math.max(a,Math.min(p,q));b=Math.min(b,Math.max(p,q))}
+      if(a<=b&&a<bt){bt=a;best=s}
+    }
+    const u=best?bt:d;return{s:best,p:E.map((v,i)=>v+D[i]*u)};
+  }
+  // Desplazamiento del mundo que corresponde a mover (nx,ny) en la pantalla, a la distancia del centro
+  shift(nx,ny,rad,cam){
+    const as=this.cv.width/this.cv.height,f=1/Math.tan(Math.PI*17.5/180),h=rad*Math.hypot(1,f)/Math.min(1,as)*cam.r/f,sa=Math.sin(cam.a),ca=Math.cos(cam.a),sp=Math.sin(cam.p),cp=Math.cos(cam.p),x=nx*h*as,y=ny*h;
+    return[ca*x-sa*sp*y,cp*y,-sa*x-ca*sp*y];
+  }
   size(w,h){const r=Math.min(2,devicePixelRatio||1);this.cv.width=Math.max(1,w*r);this.cv.height=Math.max(1,h*r);this.gl.viewport(0,0,this.cv.width,this.cv.height)}
   render(c,rad,cam){ // c = centro, rad = radio del mueble, cam = {a,p,r}
     const gl=this.gl;if(!this.parts)return;const as=this.cv.width/this.cv.height,f=1/Math.tan(Math.PI*17.5/180),d=rad*Math.hypot(1,f)/Math.min(1,as)*cam.r;

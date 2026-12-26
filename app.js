@@ -121,34 +121,67 @@ for(const n of['pointerup','pointercancel'])$('front').addEventListener(n,e=>{if
 const ro=new ResizeObserver(()=>{draw();if(is3)size3()});ro.observe($('view'));
 
 // ---------- 3D ----------
-let T=null,cam={a:.6,p:.28,r:1};
+let T=null,cam={a:.6,p:.28,r:1,t:[0,0,0]},solids=[],moving=false;
+// Cuánto está abierta cada puerta o cajón: v = ahora, to = destino (0 cerrado, 1 abierto)
+let mov=new Map(),movOf=-1,raf=0;
+const amt=k=>{if(!mov.has(k))mov.set(k,{v:+opened,to:+opened});return mov.get(k)};
+function animate(){
+  if(raf)return;let last=performance.now();const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const f=now=>{raf=0;const dt=calm?1:Math.min(.05,(now-last)/1000)/.35;last=now;let more=false;
+    for(const m of mov.values())if(m.v!==m.to){m.v=m.to>m.v?Math.min(m.to,m.v+dt):Math.max(m.to,m.v-dt);if(m.v!==m.to)more=true}
+    if(is3)build3();if(more)raf=requestAnimationFrame(f)};
+  raf=requestAnimationFrame(f);
+}
+function openAll(){for(const b of R.boxes)if(b.mv)amt(b.mv).to=+opened;if(is3)animate();else for(const m of mov.values())m.v=m.to}
+function tap3(x,y){
+  const s=T?.pick(...ndc(x,y),solids,...view3()).s;if(!s?.mv)return;
+  const m=amt(s.mv);m.to=m.to?0:1;
+  // Al cerrar una puerta entran también los cajones que tiene detrás
+  if(s.mv[0]==='p'&&!m.to){const z='n'+s.mv.slice(1).replace(/-\d+$/,'-');for(const[k,o]of mov)if(k.startsWith(z))o.to=0}
+  $('msg3').hidden=true;animate();
+}
 function go3(){
-  is3=!is3;$('v3').setAttribute('aria-pressed',is3);$('front').toggleAttribute('hidden',is3);$('gl').hidden=!is3;$('msg3').hidden=!is3;
+  is3=!is3;$('v3').setAttribute('aria-pressed',is3);$('front').toggleAttribute('hidden',is3);$('gl').hidden=!is3;$('msg3').hidden=$('tools3').hidden=!is3;
   if(!is3){draw();return}
-  try{T??=new Vista3D($('gl'));$('msg3').textContent='Arrastra para girar, pellizca para acercar';build3();size3()}
-  catch{is3=false;$('v3').setAttribute('aria-pressed',false);$('front').removeAttribute('hidden');$('gl').hidden=true;$('msg3').textContent='Este dispositivo no pudo abrir la vista 3D.';draw()}
+  try{T??=new Vista3D($('gl'));$('msg3').textContent='Toca una puerta o un cajón para abrirlo. Con dos dedos acercas y mueves.';build3();size3()}
+  catch{is3=false;$('v3').setAttribute('aria-pressed',false);$('front').removeAttribute('hidden');$('gl').hidden=$('tools3').hidden=true;$('msg3').textContent='Este dispositivo no pudo abrir la vista 3D.';draw()}
 }
 function build3(){
-  if(!T)return;syncTex();const L=[],look=m=>{const i=IMG.get(m.id)?.img;return{color:m.color,img:i?.complete&&i.naturalWidth?i:null,tw:m.tw,th:m.th}},lk={b:look(M(S.cb)),f:look(M(S.cf)),k:{color:FONDO},m:{color:'#dfe3ea'}};
+  if(!T)return;if(movOf!==J.cur){mov.clear();movOf=J.cur;cam.r=1;cam.t=[0,0,0]}syncTex();const ez=v=>v*v*(3-2*v),L=solids=[],look=m=>{const i=IMG.get(m.id)?.img;return{color:m.color,img:i?.complete&&i.naturalWidth?i:null,tw:m.tw,th:m.th}},lk={b:look(M(S.cb)),f:look(M(S.cf)),k:{color:FONDO},m:{color:'#dfe3ea'}};
   for(const b of R.boxes){
-    const piv=b.door?{x:b.door>0?b.x:b.x+b.w,z:b.z+(G.hw.door==='inset'?b.d:0),a:opened?-b.door*1.75:0}:null,z=b.z+(opened&&b.slide?b.slide:0);
+    const am=b.mv?ez(amt(b.mv).v):0,piv=b.door?{x:b.door>0?b.x:b.x+b.w,z:b.z+(G.hw.door==='inset'?b.d:0),a:-b.door*1.75*am}:null,z=b.z+(b.slide||0)*am;
     L.push({...b,...lk[b.mat],z,piv});
-    if(b.mat==='f'){const h=handle(b);L.push({...h,z:z+b.d,d:22,color:dark(M(S.cf).color)?'#d9dade':'#22252e',g:'y',piv})}
+    if(b.mat==='f'){const h=handle(b);L.push({...h,z:z+b.d,d:22,color:dark(M(S.cf).color)?'#d9dade':'#22252e',g:'y',piv,mv:b.mv})}
   }
   T.build(L,[S.W/2,S.D/2,Math.max(S.W,S.H)*1.1,'#1f3a99']);render3();
 }
-const render3=()=>T?.render([S.W/2,S.H/2,S.D/2],Math.hypot(S.W,S.H,S.D)/2,cam);
+const view3=()=>[[S.W/2+cam.t[0],S.H/2+cam.t[1],S.D/2+cam.t[2]],Math.hypot(S.W,S.H,S.D)/2,cam],render3=()=>{T?.render(...view3());$('center').disabled=cam.r===1&&cam.t.every(v=>!v)};
+const ndc=(x,y)=>{const r=gl.getBoundingClientRect();return[(x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2]};
+// El centro de la vista nunca sale del mueble, para no perderlo de vista
+const hold=()=>[S.W,S.H,S.D].forEach((v,i)=>cam.t[i]=clamp(cam.t[i],[-v/2,v/2]));
+function pan3(dx,dy){const r=gl.getBoundingClientRect(),s=T.shift(dx/r.width*2,-dy/r.height*2,view3()[1],cam);cam.t=cam.t.map((v,i)=>v-s[i]);hold()}
+// Acerca hacia el punto del mueble que está bajo los dedos o el ratón; al alejar, vuelve poco a poco al centro
+function zoom3(x,y,k){
+  const r=clamp(cam.r*k,[.08,2.5]),f=r/cam.r;if(f===1)return;
+  if(f<1){const[c]=view3(),p=T.pick(...ndc(x,y),solids,...view3()).p;cam.t=cam.t.map((v,i)=>v+(p[i]-c[i])*(1-f))}
+  else{const g=clamp((1.1-r)/(1.1-cam.r),[0,1]);cam.t=cam.t.map(v=>cam.r>=1.1?0:v*g)}
+  cam.r=r;hold();
+}
+const center3=()=>{cam.r=1;cam.t=[0,0,0];render3()};
 function size3(){if(!T)return;const v=$('view');T.size(v.clientWidth,v.clientHeight);render3()}
-const pts=new Map(),gl=$('gl');
+const pts=new Map(),gl=$('gl');let tap=null;
 gl.addEventListener('webglcontextlost',e=>{e.preventDefault();T=null;if(is3)go3()});
-gl.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);gl.setPointerCapture(e.pointerId)});
+gl.addEventListener('contextmenu',e=>e.preventDefault());
+gl.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);tap=pts.size===1?{x:e.clientX,y:e.clientY,t:e.timeStamp}:null;gl.setPointerCapture(e.pointerId)});
 gl.addEventListener('pointermove',e=>{
-  const p=pts.get(e.pointerId);if(!p||!T)return;$('msg3').hidden=true;const gapOf=()=>{const[a,b]=[...pts.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
-  if(pts.size===2){const a=gapOf();pts.set(e.pointerId,[e.clientX,e.clientY]);cam.r=clamp(cam.r*a/Math.max(1,gapOf()),[.35,2.5])}
+  const p=pts.get(e.pointerId);if(!p||!T)return;if(tap){if(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<8)return;tap=null;pts.set(e.pointerId,[e.clientX,e.clientY]);return}$('msg3').hidden=true;const two=()=>{const[a,b]=[...pts.values()];return[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))]};
+  if(pts.size===2){const a=two();pts.set(e.pointerId,[e.clientX,e.clientY]);const b=two();pan3(b[0]-a[0],b[1]-a[1]);zoom3(b[0],b[1],a[2]/b[2])}
+  else if(pts.size>2)pts.set(e.pointerId,[e.clientX,e.clientY]);
+  else if(moving||e.shiftKey||e.buttons&6){pan3(e.clientX-p[0],e.clientY-p[1]);pts.set(e.pointerId,[e.clientX,e.clientY])}
   else{cam.a-=(e.clientX-p[0])*.01;cam.p=clamp(cam.p+(e.clientY-p[1])*.01,[-.1,1.5]);pts.set(e.pointerId,[e.clientX,e.clientY])}
   render3()});
-for(const n of['pointerup','pointercancel'])gl.addEventListener(n,e=>pts.delete(e.pointerId));
-gl.addEventListener('wheel',e=>{e.preventDefault();cam.r=clamp(cam.r*(1+e.deltaY*.001),[.35,2.5]);render3()},{passive:false});
+for(const n of['pointerup','pointercancel'])gl.addEventListener(n,e=>{pts.delete(e.pointerId);const t=tap;tap=null;if(n==='pointerup'&&t&&!e.button&&e.timeStamp-t.t<700)tap3(t.x,t.y)});
+gl.addEventListener('wheel',e=>{e.preventDefault();if(!T)return;zoom3(e.clientX,e.clientY,Math.exp(clamp(e.deltaY,[-200,200])*.0015));render3()},{passive:false});
 
 // ---------- Campos: data-p dice qué dato cambia ----------
 // S = mueble actual, I.n = mueble n, M.id = melamina, G = taller, J = proyecto, q/c = espacio y columna elegidos
@@ -407,8 +440,8 @@ document.querySelector('nav').addEventListener('click',e=>{const t=e.target.data
 $('name').maxLength=50;$('name').addEventListener('input',e=>{S.name=e.target.value});$('name').addEventListener('change',()=>{S.name=S.name.trim()||'Mueble';$('name').value=S.name;commit();const b=document.querySelector(`.chips [data-v="${J.cur}"]`);if(b)b.textContent=S.name+(S.q>1?` × ${S.q}`:'')});
 const jump=d=>{if(!hist[hi+d])return;hi+=d;J=JSON.parse(hist[hi]);refresh();panel();store()};
 $('undo').onclick=()=>jump(-1);$('redo').onclick=()=>jump(1);
-$('open').onclick=()=>{opened=!opened;$('open').setAttribute('aria-pressed',opened);$('open').textContent=opened?'Cerrar':'Abrir';draw();if(tab==='d')panel();if(is3)build3()};
-$('v3').onclick=go3;
+$('open').onclick=()=>{opened=!opened;$('open').setAttribute('aria-pressed',opened);$('open').textContent=opened?'Cerrar':'Abrir';draw();if(tab==='d')panel();openAll()};
+$('v3').onclick=go3;$('center').onclick=center3;$('move').onclick=()=>{moving=!moving;$('move').setAttribute('aria-pressed',moving)};
 $('file').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;let o=null;try{o=JSON.parse(await f.text())}catch{}
   if(o?.cols){const m=migrate({cur:o});o={J:m.J}} // archivo de la primera versión

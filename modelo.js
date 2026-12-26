@@ -70,7 +70,7 @@ function calc(S,C){
           part('Frente de cajón interior',fw,fh,S.cb,2,2,n);drawerParts(bw,bh,sl,n);
           const sh=Math.min(80,bh),k=(L?1:0)+(Rr?1:0);part('Suplemento de corredera',sl,sh,S.cb,1,0,k*C.sup*n);hw.screw+=3*k*n;
           for(let i=0;i<n;i++){
-            const fy=y+gap+i*ih/n,by=fy+10,o={slide:sl*(.6-.1*i)};
+            const fy=y+gap+i*ih/n,by=fy+10,o={slide:sl*Math.max(.2,.6-.1*i),mv:`n${ci}-${zi}-${i}`};
             if(L)box(x,by,fz-sl,st,sh,sl,'b','z');if(Rr)box(x+w-st,by,fz-sl,st,sh,sl,'b','z');
             box(x+L+gap,fy,fz,fw,fh,t,'b','x',{...o,inner:1});drawer(x+L+C.slide/2,by,fz,bw,bh,sl,n,o);
           }
@@ -100,7 +100,7 @@ function calc(S,C){
         const nh=lh<=900?2:lh<=1600?3:lh<=2000?4:5;hw.hinge+=nh*q.d;hw.pull+=q.d;
         for(let i=0;i<q.d;i++){
           const hl=q.d===2?!i:q.side==='l',ty=inset?'interior':(hl?ci===0:ci===nc-1)?'recubrimiento total':'recubrimiento medio';hw.ht[ty]=(hw.ht[ty]||0)+nh;
-          box(X0+gap/2+i*(X1-X0)/q.d,Y0+gap/2,zf,lw,lh,t,'f','y',{door:hl?1:-1})}
+          box(X0+gap/2+i*(X1-X0)/q.d,Y0+gap/2,zf,lw,lh,t,'f','y',{door:hl?1:-1,mv:`p${ci}-${zi}-${i}`})}
         if(lw>600)warn.push(`${at}: hoja de ${lw} mm de ancho. Por encima de 600 mm suele descolgarse; usa dos hojas.`);
         if(lw<150)err.push(`${at}: hoja de solo ${lw} mm de ancho.`);
       }
@@ -113,7 +113,7 @@ function calc(S,C){
         else if(!ok)err.push(`${at}: columna muy angosta para cajones.`);
         else drawerParts(bw,bh,sl,q.n);
         for(let i=0;i<q.n;i++){
-          const o={slide:(sl||0)*(.65-.12*i)};
+          const o={slide:(sl||0)*Math.max(.2,.65-.12*i),mv:`c${ci}-${zi}-${i}`};
           box(X0+gap/2,Y0+gap/2+i*(Y1-Y0)/q.n,zf,fw,fh,t,'f',S.fv?'y':'x',{...o,front:1});
           if(ok)drawer(x+C.slide/2,y+i*h/q.n+18,D-ins,bw,bh,sl,q.n,o);
         }
