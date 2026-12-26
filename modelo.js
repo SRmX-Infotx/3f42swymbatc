@@ -1,0 +1,188 @@
+// Modelo del mueble, plano de corte y costos. Medidas en mm. No toca la página.
+const mat=(id,name,color,veta)=>({id,name,color,veta,tex:'',tw:600,th:600,SL:2440,SA:1830,price:0});
+const newMats=()=>[mat('blanco','Blanco','#f7f6f2',false),mat('roble','Roble','#d3a870',true),mat('nogal','Nogal','#80543a',true),mat('grafito','Grafito','#4a4d55',false),mat('gris','Gris claro','#c5c7ca',false),mat('arena','Arena','#dfcfb4',false),mat('salvia','Salvia','#9db09a',false)];
+const newG=()=>({
+  mats:newMats(),fondo:{SL:2440,SA:1830,price:0},
+  hw:{slide:26,rear:10,lens:'250, 300, 350, 400, 450, 500, 550',door:'over',gap:3,shelf:2,back:20,sup:1},
+  cut:{kerf:4,trim:10,canto:0,minL:400,minA:200},off:[],
+  pr:{c:0,h:0,s:0,j:0,r:0,x:0},
+  biz:{name:'',info:'',logo:null,cur:'',rate:0,margin:30,taxn:'IVA',tax:0,valid:15,terms:''}
+});
+const Z=(k,o)=>({k,h:0,s:0,n:3,d:1,side:'l',rod:false,i:0,ih:0,sp:[],...o});
+const BASE={name:'',q:1,hrs:0,W:900,H:900,D:450,t:18,b:3,z:70,cb:'blanco',cf:'roble',fv:false,cols:[]};
+const PRESETS={
+ 'Ropero':{W:1800,H:2100,D:580,cols:[{w:0,zones:[Z('open',{h:300}),Z('door',{d:2,rod:true,i:2})]},{w:0,zones:[Z('open',{h:300}),Z('door',{d:2,s:3}),Z('drawer',{h:480,n:2})]}]},
+ 'Cómoda':{W:1000,H:850,D:450,cols:[{w:0,zones:[Z('drawer',{n:4})]}]},
+ 'Estante':{W:800,H:1800,D:300,cb:'roble',cols:[{w:0,zones:[Z('open',{s:4})]}]},
+ 'Bajo de cocina':{W:800,H:860,D:560,z:100,cf:'grafito',cols:[{w:0,zones:[Z('drawer',{h:160,n:1}),Z('door',{d:2,s:1})]}]},
+ 'Mueble de TV':{W:1600,H:500,D:400,cols:[{w:400,zones:[Z('door')]},{w:0,zones:[Z('open',{s:1})]},{w:400,zones:[Z('door',{side:'r'})]}]},
+ 'Velador':{W:450,H:550,D:400,cols:[{w:0,zones:[Z('open'),Z('drawer',{h:320,n:2})]}]}
+};
+const preset=n=>structuredClone({...BASE,name:n,...PRESETS[n]});
+const lensOf=C=>String(C.lens).split(/[^\d]+/).map(Number).filter(v=>v>=100&&v<=1200).sort((a,b)=>b-a);
+
+// Reparte un total entre partes fijas (>0) y automáticas (0); si todas son fijas, la última absorbe la diferencia.
+function share(total,vals){
+  const v=vals.slice();let auto=v.map((x,i)=>x>0?-1:i).filter(i=>i>=0);
+  if(!auto.length){auto=[v.length-1];v[v.length-1]=0}
+  let rest=total-v.reduce((a,x)=>a+x,0);const each=Math.floor(rest/auto.length);
+  auto.forEach((i,j)=>{v[i]=j===auto.length-1?rest:each;rest-=each});
+  return v;
+}
+// S = mueble, C = herrajes del taller. g en cada caja = eje de la veta.
+function calc(S,C){
+  const {W,H,D,t,b,z}=S,gap=C.gap,parts=[],boxes=[],cols=[],warn=[],err=[],lens=lensOf(C),inset=C.door==='inset',ins=inset?t:0;
+  const dep=D-b,Hi=H-z-2*t,y0=z+t,hw={hinge:0,ht:{},slide:{},pin:0,screw:0,pull:0,rod:0},minLen=lens[lens.length-1]||250;
+  // el = cantos en los lados largos, ea = cantos en los lados anchos
+  const part=(name,L,A,m,el=0,ea=0,q=1)=>{if(!q)return;L=Math.round(L);A=Math.round(A);const k=[name,L,A,m,el,ea].join('|');const p=parts.find(p=>p.k===k);p?p.q+=q:parts.push({k,name,L,A,mat:m,el,ea,q})};
+  const box=(x,y,zz,w,h,d,m,g,o)=>boxes.push({x,y,z:zz,w,h,d,mat:m,g,...o});
+  part('Lateral',H,dep,S.cb,1,1,2);box(0,0,b,t,H,dep,'b','y');box(W-t,0,b,t,H,dep,'b','y');
+  part('Techo y piso',W-2*t,dep,S.cb,1,0,2);box(t,H-t,b,W-2*t,t,dep,'b','x');box(t,z,b,W-2*t,t,dep,'b','x');hw.screw+=8;
+  if(z>0){part('Zócalo',W-2*t,z,S.cb,1,0);box(t,0,D-t-20,W-2*t,z,t,'b','x');hw.screw+=4}
+  part('Fondo',H-z-4,W-4,'fondo');box(2,z+2,0,W-4,H-z-4,b,'k','y');
+  // Caja de cajón: x,y = esquina exterior de la caja; zf = cara interior del frente
+  const drawer=(x,y,zf,bw,bh,sl,n,o)=>{
+    box(x,y,zf-sl,t,bh,sl,'b','z',o);box(x+bw-t,y,zf-sl,t,bh,sl,'b','z',o);
+    box(x+t,y,zf-sl,bw-2*t,bh,t,'b','x',o);box(x+t,y,zf-t,bw-2*t,bh,t,'b','x',o);box(x,y-b,zf-sl,bw,b,sl,'k','x',o)};
+  const drawerParts=(bw,bh,sl,n)=>{part('Lateral de cajón',sl,bh,S.cb,1,0,2*n);part('Frente y trasera de caja',bw-2*t,bh,S.cb,1,0,2*n);part('Base de cajón',bw,sl,'fondo',0,0,n);hw.slide[sl]=(hw.slide[sl]||0)+n;hw.screw+=12*n};
+  const nc=S.cols.length,ws=share(W-2*t-(nc-1)*t,S.cols.map(c=>c.w));let x=t;
+  S.cols.forEach((c,ci)=>{
+    const w=ws[ci],nz=c.zones.length,hs=share(Hi-(nz-1)*t,c.zones.map(q=>q.h)),zs=[];
+    if(w<100)err.push(`La columna ${ci+1} queda de ${w} mm. Reduce columnas o ensancha el mueble.`);
+    let top=y0+Hi;
+    c.zones.forEach((q,zi)=>{
+      const h=hs[zi],y=top-h,at=`Columna ${ci+1}, espacio ${zi+1}`;zs.push({x,y,w,h});
+      if(h<60)err.push(`${at}: queda de ${h} mm de alto. Baja la altura de los otros espacios.`);
+      if(zi<nz-1){part('Repisa fija',w,dep,S.cb,1,0);box(x,y-t,b,w,t,dep,'b','x');hw.screw+=4}
+      // Hueco que cubre el frente: por fuera del cuerpo, o dentro de él
+      const X0=inset?x+gap/2:x-(ci?t/2:t),X1=inset?x+w-gap/2:x+w+(ci<nc-1?t/2:t),Y0=inset?y+gap/2:y-(zi<nz-1?t/2:t),Y1=inset?top-gap/2:top+(zi?t/2:t),zf=inset?D-t:D+1;
+      const di=q.k==='door'?ins:0;
+      let y1=y,h1=h; // hueco libre sobre los cajones interiores
+      if(q.k==='door'&&q.i){
+        const n=q.i,ih=q.ih||Math.max(0,Math.min(180*n,h-t-100)),st=C.sup*t,L=q.d===2||q.side==='l'?st:0,Rr=q.d===2||q.side==='r'?st:0;
+        const u=w-L-Rr,bw=u-C.slide,fw=Math.floor(u-2*gap),fh=Math.floor(ih/n-gap-30),bh=Math.min(250,fh-15),fz=D-20-t-ins,sl=lens.find(v=>v<=fz-b-C.rear);
+        zs[zi].ih=ih;
+        if(h-ih-t<60)err.push(`${at}: los cajones interiores (${ih} mm) no dejan espacio arriba. Baja su alto a ${Math.max(0,h-t-60)} mm o menos.`);
+        else if(!sl)err.push(`${at}: la profundidad no alcanza para cajones interiores. Usa al menos ${minLen+20+t+ins+b+C.rear} mm.`);
+        else if(bh<60)err.push(`${at}: ${n} cajones interiores no caben en ${ih} mm de alto.`);
+        else if(bw-2*t<60)err.push(`${at}: columna muy angosta para cajones interiores.`);
+        else{
+          part('Frente de cajón interior',fw,fh,S.cb,2,2,n);drawerParts(bw,bh,sl,n);
+          const sh=Math.min(80,bh),k=(L?1:0)+(Rr?1:0);part('Suplemento de corredera',sl,sh,S.cb,1,0,k*C.sup*n);hw.screw+=3*k*n;
+          for(let i=0;i<n;i++){
+            const fy=y+gap+i*ih/n,by=fy+10,o={slide:sl*(.6-.1*i)};
+            if(L)box(x,by,fz-sl,st,sh,sl,'b','z');if(Rr)box(x+w-st,by,fz-sl,st,sh,sl,'b','z');
+            box(x+L+gap,fy,fz,fw,fh,t,'b','x',{...o,inner:1});drawer(x+L+C.slide/2,by,fz,bw,bh,sl,n,o);
+          }
+          part('Repisa fija',w,dep-ins,S.cb,1,0);box(x,y+ih,b,w,t,dep-ins,'b','x');hw.screw+=4;
+          y1=y+ih+t;h1=h-ih-t;
+          if(q.rod&&h1<1000)warn.push(`${at}: sobre los cajones quedan ${Math.round(h1)} mm; para camisas colgadas conviene al menos 1000.`);
+        }
+      }
+      if(q.k!=='drawer'){
+        // sp: alto libre desde la base del hueco hasta cada repisa, de abajo arriba; vacío = reparto igual
+        const cl=(h1-q.s*t)/(q.s+1),own=q.s>0&&q.sp.length===q.s,mx=Math.max(0,h1-t),raw=own?q.sp:Array.from({length:q.s},(_,i)=>cl*(i+1)+t*i),pos=raw.map(p=>Math.min(p,mx));
+        Object.assign(zs[zi],{y1,h1,pos,own});
+        raw.forEach((p,i)=>{if(own&&p>mx+.5)err.push(`${at}: la repisa ${i+1} está a ${Math.round(p)} mm y el hueco solo admite ${Math.round(mx)}. Muévela más abajo.`)});
+        const so=pos.slice().sort((a,b)=>a-b),gs=so.map((p,i)=>p-(i?so[i-1]+t:0));if(q.s)gs.push(h1-so[q.s-1]-t);
+        const mg=q.s?Math.min(...gs):999;
+        if(q.s&&own&&mg<0)err.push(`${at}: hay repisas encimadas. Sepáralas.`);
+        else if(q.s&&own&&mg<60)warn.push(`${at}: hay un hueco de solo ${Math.round(mg)} mm junto a una repisa.`);
+        if(q.rod&&q.s&&so[q.s-1]+t>h1-70&&so[q.s-1]<h1-45)err.push(`${at}: la repisa ${q.s} choca con la barra para colgar.`);
+        const sd=dep-C.back-di;
+        for(let i=0;i<q.s;i++){part('Repisa móvil',w-C.shelf,sd,S.cb,1,0);box(x+C.shelf/2,y1+pos[i],b,w-C.shelf,t,sd,'b','x');hw.pin+=4}
+        if(q.s&&!own&&cl<60)err.push(`${at}: las repisas quedan a ${Math.round(cl)} mm entre sí.`);
+        if(q.rod){hw.rod++;box(x,top-70,b+dep/2-12,w,25,25,'m','x');if(dep<500)warn.push(`${at}: para colgar ropa de frente conviene una profundidad interior de unos 550 mm; tienes ${dep}.`)}
+      }
+      if(q.k==='door'){
+        const lw=Math.floor((X1-X0)/q.d-gap),lh=Math.floor(Y1-Y0-gap);
+        part('Puerta',lh,lw,S.cf,2,2,q.d);
+        const nh=lh<=900?2:lh<=1600?3:lh<=2000?4:5;hw.hinge+=nh*q.d;hw.pull+=q.d;
+        for(let i=0;i<q.d;i++){
+          const hl=q.d===2?!i:q.side==='l',ty=inset?'interior':(hl?ci===0:ci===nc-1)?'recubrimiento total':'recubrimiento medio';hw.ht[ty]=(hw.ht[ty]||0)+nh;
+          box(X0+gap/2+i*(X1-X0)/q.d,Y0+gap/2,zf,lw,lh,t,'f','y',{door:hl?1:-1})}
+        if(lw>600)warn.push(`${at}: hoja de ${lw} mm de ancho. Por encima de 600 mm suele descolgarse; usa dos hojas.`);
+        if(lw<150)err.push(`${at}: hoja de solo ${lw} mm de ancho.`);
+      }
+      if(q.k==='drawer'){
+        const sl=lens.find(v=>v<=dep-ins-C.rear),fh=Math.floor((Y1-Y0)/q.n-gap),fw=Math.floor(X1-X0-gap),bw=w-C.slide,bh=Math.min(250,Math.floor(h/q.n-35));
+        S.fv?part('Frente de cajón',fh,fw,S.cf,2,2,q.n):part('Frente de cajón',fw,fh,S.cf,2,2,q.n);hw.pull+=q.n;
+        const ok=sl&&bh>=60&&bw-2*t>=60;
+        if(!sl)err.push(`${at}: la profundidad no alcanza para una corredera de ${minLen} mm. Usa al menos ${minLen+C.rear+ins+b} mm.`);
+        else if(bh<60)err.push(`${at}: ${q.n} cajones no caben en ${h} mm de alto.`);
+        else if(!ok)err.push(`${at}: columna muy angosta para cajones.`);
+        else drawerParts(bw,bh,sl,q.n);
+        for(let i=0;i<q.n;i++){
+          const o={slide:(sl||0)*(.65-.12*i)};
+          box(X0+gap/2,Y0+gap/2+i*(Y1-Y0)/q.n,zf,fw,fh,t,'f',S.fv?'y':'x',{...o,front:1});
+          if(ok)drawer(x+C.slide/2,y+i*h/q.n+18,D-ins,bw,bh,sl,q.n,o);
+        }
+      }
+      top=y-t;
+    });
+    if(w>(t>=18?900:700)&&(nz>1||c.zones.some(q=>q.s||(q.k==='door'&&q.i))))warn.push(`Columna ${ci+1}: repisas de ${w} mm en ${t} mm de espesor pueden pandearse con peso. Añade una división.`);
+    cols.push({x,w,zones:zs});
+    if(ci<nc-1){part('División vertical',Hi,dep,S.cb,1,0);box(x+w,y0,b,t,Hi,dep,'b','y');hw.screw+=4}
+    x+=w+t;
+  });
+  if(H>1200||(H>600&&S.cols.some(c=>c.zones.some(q=>q.k==='drawer'||(q.k==='door'&&q.i)))))warn.push('Fija este mueble a la pared: puede volcarse, sobre todo con cajones abiertos.');
+  const edge=parts.reduce((a,p)=>a+p.q*(p.el*p.L+p.ea*p.A),0)/1000*1.1;
+  return{cols,parts,boxes,warn,err,hw,edge};
+}
+
+// Todos los muebles del proyecto, con piezas numeradas de corrido.
+const matIn=(G,id)=>G.mats.find(m=>m.id===id)||G.mats[0];
+function project(J,G){
+  const items=J.items.map(S=>calc(S,G.hw)),parts=[];
+  items.forEach((R,it)=>R.parts.forEach(p=>{const S=J.items[it],m=p.mat==='fondo'?'fondo':matIn(G,p.mat).id;
+    parts.push({id:parts.length+1,it,name:p.name,L:p.L,A:p.A,el:p.el,ea:p.ea,q:p.q*S.q,mat:m,th:m==='fondo'?S.b:S.t,cL:p.L-G.cut.canto*p.ea,cA:p.A-G.cut.canto*p.el})}));
+  return{items,parts,sig:JSON.stringify(parts)};
+}
+// Corte guillotina con tableros enteros (M) y retazos (stock). Prueba varios órdenes y usa los menos tableros posibles.
+function pack(parts,M,cut,rot,stock){
+  const K=cut.kerf,tr=cut.trim,L=M.SL-2*tr+K,A=M.SA-2*tr+K,items=[],bad=new Set();
+  const offs=stock.flatMap(o=>Array.from({length:o.q},()=>o)).sort((p,q)=>p.l*p.a-q.l*q.a);
+  const fits=(l,a,X,Y)=>(l<=X&&a<=Y)||(rot&&a<=X&&l<=Y);
+  for(const p of parts)for(let i=0;i<p.q;i++){const l=p.cL+K,a=p.cA+K;fits(l,a,L,A)?items.push({id:p.id,l,a}):bad.add(p.id)}
+  const sorts=[(p,q)=>q.l*q.a-p.l*p.a,(p,q)=>q.a-p.a||q.l-p.l,(p,q)=>q.l-p.l||q.a-p.a,(p,q)=>Math.max(q.l,q.a)-Math.max(p.l,p.a)];
+  let best=null;
+  for(const s of sorts)for(const split of[0,1,2]){
+    const bins=[],left=offs.slice();
+    const open=(l,a,t,off)=>bins.push({L:l,A:a,tr:t,off,free:[{x:0,y:0,l:l-2*t+K,a:a-2*t+K}],put:[]});
+    for(const it of items.slice().sort(s)){
+      const find=()=>{let r=null;for(const sh of bins){sh.free.forEach((f,fi)=>{for(const o of rot?[0,1]:[0]){const l=o?it.a:it.l,a=o?it.l:it.a;if(l<=f.l&&a<=f.a){const sc=Math.min(f.l-l,f.a-a);if(!r||sc<r.sc)r={sc,sh,f,fi,l,a}}}});if(r)break}return r};
+      let r=find();
+      if(!r){const i=left.findIndex(o=>fits(it.l,it.a,o.l+K,o.a+K));if(i>=0){const o=left.splice(i,1)[0];open(o.l,o.a,0,o.id)}else open(M.SL,M.SA,tr,'');r=find()}
+      const{sh,f,fi,l,a}=r;sh.free.splice(fi,1);sh.put.push({id:it.id,x:f.x+sh.tr,y:f.y+sh.tr,l:l-K,a:a-K});
+      const h=split===0?f.l-l<f.a-a:split===1;
+      sh.free.push(...(h?[{x:f.x+l,y:f.y,l:f.l-l,a},{x:f.x,y:f.y+a,l:f.l,a:f.a-a}]:[{x:f.x+l,y:f.y,l:f.l-l,a:f.a},{x:f.x,y:f.y+a,l,a:f.a-a}]).filter(q=>q.l>K&&q.a>K));
+    }
+    const nw=bins.filter(b=>!b.off),last=nw.length?nw[nw.length-1].put.reduce((m,p)=>m+p.l*p.a,0):0,sc=nw.length*1e9+last;
+    if(!best||sc<best.sc)best={sc,bins};
+  }
+  const big=f=>Math.max(f.l,f.a)>=cut.minL&&Math.min(f.l,f.a)>=cut.minA;
+  return{bad:[...bad],sheets:best.bins.sort((p,q)=>!!q.off-!!p.off).map(s=>({L:s.L,A:s.A,off:s.off,put:s.put,rest:s.free.map(f=>({x:f.x+s.tr,y:f.y+s.tr,l:Math.floor(f.l-K),a:Math.floor(f.a-K)})).filter(big)}))};
+}
+function planAll(Q,G){
+  const keys=[...new Set(Q.parts.map(p=>p.mat+'|'+p.th))].sort((a,b)=>a.startsWith('fondo')-b.startsWith('fondo'));
+  return keys.map(key=>{const[m,th]=key.split('|'),M=m==='fondo'?G.fondo:matIn(G,m);
+    return{key,mat:m,th:+th,...pack(Q.parts.filter(p=>p.mat===m&&p.th===+th),M,G.cut,m==='fondo'||!M.veta,G.off.filter(o=>o.mat===m&&o.t===+th))}});
+}
+const r2=v=>Math.round((v+1e-9)*100)/100;
+// Los tableros nuevos se reparten entre los muebles según la superficie que usa cada uno.
+function costs(J,G,Q,P){
+  const pr=G.pr,sum=o=>Object.values(o).reduce((a,b)=>a+b,0),rows=J.items.map(()=>({mat:0,hw:0,lab:0})),boards=[];
+  for(const g of P){
+    const M=g.mat==='fondo'?G.fondo:matIn(G,g.mat),n=g.sheets.filter(s=>!s.off).length,c=n*M.price,ps=Q.parts.filter(p=>p.mat===g.mat&&p.th===g.th),ar=ps.reduce((a,p)=>a+p.q*p.L*p.A,0)||1;
+    boards.push({key:g.key,mat:g.mat,th:g.th,n,off:g.sheets.length-n,price:M.price,c});
+    ps.forEach(p=>rows[p.it].mat+=c*p.q*p.L*p.A/ar);
+  }
+  const tot={edge:0,hinge:0,slide:{},pull:0,rod:0,pin:0,screw:0,ht:{}};
+  J.items.forEach((S,i)=>{const R=Q.items[i],h=R.hw,q=S.q;
+    rows[i].hw=q*(R.edge*pr.c+h.hinge*pr.h+sum(h.slide)*pr.s+h.pull*pr.j+h.rod*pr.r+pr.x);rows[i].lab=q*S.hrs*G.biz.rate;
+    tot.edge+=q*R.edge;for(const k of['hinge','pull','rod','pin','screw'])tot[k]+=q*h[k];
+    for(const k of['slide','ht'])for(const l in h[k])tot[k][l]=(tot[k][l]||0)+q*h[k][l]});
+  rows.forEach(r=>{r.cost=r.mat+r.hw+r.lab;r.sale=r2(r.cost*(1+G.biz.margin/100))});
+  const s=k=>r2(rows.reduce((a,r)=>a+r[k],0)),sub=r2(s('sale')+J.extra),tax=r2(sub*G.biz.tax/100);
+  return{rows,boards,tot,nslide:sum(tot.slide),mat:s('mat'),hw:s('hw'),lab:s('lab'),cost:s('cost'),sale:s('sale'),profit:r2(s('sale')-s('cost')),sub,tax,total:r2(sub+tax)};
+}
