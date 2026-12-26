@@ -1,5 +1,21 @@
 [
  {
+  "v": "1.16.0",
+  "f": "2026-12-27",
+  "c": [
+   "Base debajo o entre los costados",
+   "Agarraderas que se mueven: arrastrando, con posiciones listas o con medida exacta",
+   "Patas en lugar de zócalo, con su altura, cantidad y tornillos"
+  ]
+ },
+ {
+  "v": "1.15.0",
+  "f": "2026-12-26",
+  "c": [
+   "Visor de PDF dentro de la app: guías, etiquetas, plano de corte, presupuesto y rótulos"
+  ]
+ },
+ {
   "v": "1.14.0",
   "f": "2026-12-26",
   "c": [
