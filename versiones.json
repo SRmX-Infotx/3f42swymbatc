@@ -1,5 +1,16 @@
 [
  {
+  "v": "1.26.0",
+  "f": "2026-12-27",
+  "c": [
+   "En el 3D de Diseñador, al tocar un mueble del lugar se abren sus detalles; al tocar fuera, los del lugar",
+   "Los ajustes del taller salen del diseño y quedan en su propia pantalla, desde el inicio",
+   "Dentro del proyecto queda solo lo que cambia de un trabajo a otro",
+   "Cada proyecto puede llevar su propio precio por hora y ganancia",
+   "Todos los precios de materiales en un solo lugar, con aviso de los que faltan"
+  ]
+ },
+ {
   "v": "1.25.0",
   "f": "2026-12-27",
   "c": [

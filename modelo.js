@@ -395,6 +395,8 @@ function planAll(Q,G){
 }
 const r2=v=>Math.round((v+1e-9)*100)/100;
 // Los tableros nuevos se reparten entre los muebles según la superficie que usa cada uno.
+// Precio por hora y ganancia: los del proyecto o, si no tiene, los del taller
+const rtOf=(J,G)=>J.rt??G.biz.rate,mgOf=(J,G)=>J.mg??G.biz.margin;
 function costs(J,G,Q,P){
   const pr=G.pr,sum=o=>Object.values(o).reduce((a,b)=>a+b,0),rows=J.items.map(()=>({mat:0,hw:0,lab:0})),boards=[];
   for(const g of P){
@@ -404,11 +406,11 @@ function costs(J,G,Q,P){
   }
   const tot={leg:{},ls:0,edge:0,hinge:0,push:0,lift:0,stay:0,slide:{},pull:0,rod:0,pin:0,screw:0,ht:{}};
   J.items.forEach((S,i)=>{const R=Q.items[i],h=R.hw,q=S.q;
-    rows[i].hw=q*(R.edge*pr.c+Object.entries(h.ht).reduce((a,[k,n])=>a+n*hingeIn(G.hinges,k.split('|')[0],G.hw.hinge).price,0)+h.push*pr.e+h.lift*pr.l+h.stay*pr.b+sum(h.slide)*pr.s+h.pull*pr.j+h.rod*pr.r+h.leg*pr.p+pr.x);rows[i].lab=q*S.hrs*G.biz.rate;
+    rows[i].hw=q*(R.edge*pr.c+Object.entries(h.ht).reduce((a,[k,n])=>a+n*hingeIn(G.hinges,k.split('|')[0],G.hw.hinge).price,0)+h.push*pr.e+h.lift*pr.l+h.stay*pr.b+sum(h.slide)*pr.s+h.pull*pr.j+h.rod*pr.r+h.leg*pr.p+pr.x);rows[i].lab=q*S.hrs*rtOf(J,G);
     tot.edge+=q*R.edge;tot.ls+=q*h.ls;if(h.leg)tot.leg[S.ph]=(tot.leg[S.ph]||0)+q*h.leg;for(const k of['hinge','push','lift','stay','pull','rod','pin','screw'])tot[k]+=q*h[k];
     for(const k of['slide','ht'])for(const l in h[k])tot[k][l]=(tot[k][l]||0)+q*h[k][l]});
   for(const p of Q.parts)if(p.cd){const e=2*p.L/1000*1.1;tot.edge+=e;rows[p.it].hw+=e*pr.c}
-  rows.forEach(r=>{r.cost=r.mat+r.hw+r.lab;r.sale=r2(r.cost*(1+G.biz.margin/100))});
+  rows.forEach(r=>{r.cost=r.mat+r.hw+r.lab;r.sale=r2(r.cost*(1+mgOf(J,G)/100))});
   const s=k=>r2(rows.reduce((a,r)=>a+r[k],0)),sub=r2(s('sale')+J.extra),tax=r2(sub*G.biz.tax/100);
   return{rows,boards,tot,nslide:sum(tot.slide),mat:s('mat'),hw:s('hw'),lab:s('lab'),cost:s('cost'),sale:s('sale'),profit:r2(s('sale')-s('cost')),sub,tax,total:r2(sub+tax)};
 }
