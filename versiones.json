@@ -1,5 +1,15 @@
 [
  {
+  "v": "1.21.0",
+  "f": "2026-12-27",
+  "c": [
+   "Menús nuevos, en el orden del trabajo: Diseño, Precio, Cortes y Armado",
+   "Diseño en cuatro partes: Medidas, Espacios, Materiales y Detalles",
+   "Buscador que te lleva a cualquier opción",
+   "Pasos para empezar y para preparar tu taller"
+  ]
+ },
+ {
   "v": "1.20.0",
   "f": "2026-12-27",
   "c": [
