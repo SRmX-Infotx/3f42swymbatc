@@ -15,7 +15,7 @@ const newG=()=>({
   biz:{name:'',info:'',logo:null,cur:'',rate:0,margin:30,taxn:'IVA',tax:0,valid:15,terms:''}
 });
 const Z=(k,o)=>({k,h:0,s:0,n:3,d:1,side:'l',rod:false,i:0,ih:0,sp:[],hg:'',hn:0,dir:'side',rw:0,to:'',tp:'',ty:0,tq:'',tx:0,...o});
-const BASE={name:'',q:1,hrs:0,W:900,H:900,D:450,t:18,b:3,z:70,cb:'blanco',cf:'roble',fv:false,gd:0,gc:0,gm:0,top:'in',bot:'in',dl:'out',db:'out',dr:8,fo:true,bk:'out',pat:false,ph:100,tot:0,pn:0,ps:4,ll:false,lr:false,lt:false,lc:true,cl:'',cols:[]};
+const BASE={name:'',q:1,hrs:0,W:900,H:900,D:450,t:18,b:3,z:70,cb:'blanco',cf:'roble',fv:false,gd:0,gc:0,gm:0,top:'in',bot:'in',dl:'out',db:'out',dr:8,fo:true,bk:'out',dpos:'',pat:false,ph:100,tot:0,pn:0,ps:4,ll:false,lr:false,lt:false,lc:true,cl:'',cols:[]};
 const PRESETS={
  'Ropero':{W:1800,H:2100,D:580,cols:[{w:0,zones:[Z('open',{h:300}),Z('door',{d:2,rod:true,i:2})]},{w:0,zones:[Z('open',{h:300}),Z('door',{d:2,s:3}),Z('drawer',{h:480,n:2})]}]},
  'Cómoda':{W:1000,H:850,D:450,cols:[{w:0,zones:[Z('drawer',{n:4})]}]},
@@ -55,7 +55,7 @@ function handle(b,H){
 }
 const handleAt=(b,H)=>{const h=handle(b,H);return`centro a ${Math.round(h.cx)} mm del ${b.door?'canto que se abre':'borde izquierdo'} y ${Math.round(h.cy)} mm del borde de abajo`};
 function calc(S,C,HL=newHinges()){
-  const {W,H,D,t}=S,bt=S.b,fo=S.fo!==false,bkIn=fo&&S.bk==='in',b=fo?bt:0,zo=bkIn?0:b,z=S.pat?0:S.z,gd=S.gd||C.gap,gc=S.gc||C.gapc,gm=S.gm||C.gapm,parts=[],boxes=[],cols=[],warn=[],err=[],doors=[],lens=lensOf(C),inset=C.door==='inset',ins=inset?t:0;
+  const {W,H,D,t}=S,bt=S.b,fo=S.fo!==false,bkIn=fo&&S.bk==='in',b=fo?bt:0,zo=bkIn?0:b,z=S.pat?0:S.z,gd=S.gd||C.gap,gc=S.gc||C.gapc,gm=S.gm||C.gapm,parts=[],boxes=[],cols=[],warn=[],err=[],doors=[],lens=lensOf(C),inset=(S.dpos||C.door)==='inset',ins=inset?t:0;
   // b = lo que ocupa el fondo del mueble: ahí empiezan repisas y divisiones. zo = donde empiezan costados, techo y piso: detrás del todo si el fondo va por dentro
   const dep=D-b,dpo=D-zo,Hi=H-z-2*t,y0=z+t,hw={leg:0,ls:0,hinge:0,ht:{},slide:{},pin:0,screw:0,pull:0,push:0,lift:0,stay:0,rod:0},minLen=lens[lens.length-1]||250;
   // el = cantos en los lados largos, ea = cantos en los lados anchos
