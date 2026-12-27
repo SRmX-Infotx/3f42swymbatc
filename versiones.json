@@ -1,5 +1,28 @@
 [
  {
+  "v": "1.24.0",
+  "f": "2026-12-27",
+  "c": [
+   "Ventanas, puertas, apagadores, tomas, centro de carga y tubos: se añaden con un toque y se arrastran en el dibujo",
+   "Lugar para estufa, refrigerador y columnas",
+   "Un botón reparte los muebles alrededor de lo que hay en la pared",
+   "Las propuestas de cocina y clóset ya respetan todo eso",
+   "Recortes en los fondos para tomas y tubos, con medidas en los cortes y en el armado"
+  ]
+ },
+ {
+  "v": "1.23.0",
+  "f": "2026-12-27",
+  "c": [
+   "Empezar por el lugar: una pared, en L o en U, con sus medidas",
+   "La app dice cuánto espacio queda y qué ancho puede tener cada mueble",
+   "Proponer una cocina o un clóset completo a la medida de tus paredes",
+   "Esquinas con mueble ciego, cerradas o reservadas para un esquinero, con su relleno en los cortes",
+   "Avisos si algo choca en la esquina, no abre, no cabe o deja poco paso",
+   "Todas las paredes juntas en el 3D y planta en la guía de montaje"
+  ]
+ },
+ {
   "v": "1.22.0",
   "f": "2026-12-27",
   "c": [
