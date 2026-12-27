@@ -12,7 +12,7 @@ const M=id=>matIn(G,id),HG=id=>hingeIn(G.hinges,id,G.hw.hinge),dark=c=>parseInt(
 const nameOf=g=>(g.mat==='fondo'?'Fondo':M(g.mat).name)+` ${g.th} mm`,uid=()=>'m'+Math.random().toString(36).slice(2,9);
 
 // ---------- Lectura segura de lo guardado y de archivos ----------
-const LIM={'U.x':[0,20000],'U.y':[0,4000],'W.w':[0,20000],'S.W':[200,4000],'S.H':[200,3000],'S.D':[150,1200],'S.t':[12,36],'S.b':[3,18],'S.z':[0,300],'S.ph':[20,400],'S.pn':[0,24],'S.dr':[0,12],'S.ps':[1,12],'S.q':[1,99],'I.hrs':[0,999],
+const LIM={'U.x':[0,20000],'U.y':[0,4000],'W.w':[0,20000],'S.W':[200,4000],'S.H':[200,3000],'S.D':[150,1200],'S.t':[12,36],'S.b':[3,18],'S.z':[0,300],'S.ph':[20,400],'S.pn':[0,24],'S.tot':[220,3400],'S.dr':[0,12],'S.ps':[1,12],'S.q':[1,99],'I.hrs':[0,999],
  'M.tw':[50,3000],'M.SL':[600,4000],'M.SA':[600,3000],'M.price':[0,1e6],'G.fondo.SL':[600,4000],'G.fondo.SA':[600,3000],'G.fondo.price':[0,1e6],
  'G.hw.rail':[0,40],'G.hw.rear':[0,100],'G.hw.gap':[1,12],'G.hw.gapc':[1,12],'G.hw.gapm':[1,12],'S.gd':[0,12],'S.gc':[0,12],'S.gm':[0,12],'G.hw.shelf':[0,10],'G.hw.back':[0,100],'G.hw.sup':[0,3],
  'G.cut.kerf':[0,10],'G.cut.trim':[0,50],'G.cut.canto':[0,3],'G.cut.minL':[50,2000],'G.cut.minA':[50,2000],
@@ -20,10 +20,12 @@ const LIM={'U.x':[0,20000],'U.y':[0,4000],'W.w':[0,20000],'S.W':[200,4000],'S.H'
 for(const k in newG().pr)LIM['G.pr.'+k]=[0,1e5];
 const INT=/^(S\.(?!g)|U|W|H\.[^.]+\.(ang|tm)|M\.(tw|S)|G\.(fondo\.S|hw\.(sup|back|rear)|cut\.(trim|min)|biz\.valid))/;
 const numIn=(v,l,d)=>v!==null&&v!==''&&isFinite(v)?clamp(+v,l):d,str=(v,n,d='')=>typeof v==='string'?v.slice(0,n):d,isImg=v=>typeof v==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v),isId=v=>typeof v==='string'&&v!=='undefined'&&/^[a-z0-9]{1,24}$/i.test(v);
+// tot > 0: el alto que se conserva es el total con patas, y el cuerpo (H) se ajusta a lo que queda. Sin tot, se conserva el del cuerpo
+const fixH=s=>{if(s.pat&&s.tot)s.H=clamp(s.tot-s.ph,LIM['S.H'])};
 function cleanS(o){
   if(!o||!Array.isArray(o.cols)||!o.cols.length)return null;const r=structuredClone(BASE);r.name=str(o.name,50)||'Mueble';
   for(const k of['W','H','D','t','b','z','q'])r[k]=Math.round(numIn(o[k],LIM['S.'+k],r[k]));r.hrs=numIn(o.hrs,LIM['I.hrs'],0);
-  for(const k of['cb','cf'])if(isId(o[k]))r[k]=String(o[k]);r.fv=!!o.fv;for(const k of['gd','gc','gm'])r[k]=r2(numIn(o[k],LIM['S.'+k],0));r.top=o.top==='over'?'over':'in';r.bot=o.bot==='under'?'under':'in';r.dl=o.dl==='in'?'in':'out';r.db=o.db==='in'?'in':'out';r.dr=Math.round(numIn(o.dr,LIM['S.dr'],8));r.pat=!!o.pat;if(+o.zp>0)r.zp=Math.round(clamp(+o.zp,[0,300]));for(const k of['ph','pn','ps'])r[k]=Math.round(numIn(o[k],LIM['S.'+k],r[k]));if(r.pat)r.z=0;for(const k of['ll','lr','lt'])r[k]=!!o[k];r.lc=o.lc!==false;if(isId(o.cl))r.cl=String(o.cl);
+  for(const k of['cb','cf'])if(isId(o[k]))r[k]=String(o[k]);r.fv=!!o.fv;for(const k of['gd','gc','gm'])r[k]=r2(numIn(o[k],LIM['S.'+k],0));r.top=o.top==='over'?'over':'in';r.bot=o.bot==='under'?'under':'in';r.dl=o.dl==='in'?'in':'out';r.db=o.db==='in'?'in':'out';r.dr=Math.round(numIn(o.dr,LIM['S.dr'],8));r.pat=!!o.pat;if(+o.zp>0)r.zp=Math.round(clamp(+o.zp,[0,300]));for(const k of['ph','pn','ps'])r[k]=Math.round(numIn(o[k],LIM['S.'+k],r[k]));if(r.pat){r.z=0;r.tot=+o.tot>0?Math.round(numIn(o.tot,LIM['S.tot'],0)):0;fixH(r)}for(const k of['ll','lr','lt'])r[k]=!!o[k];r.lc=o.lc!==false;if(isId(o.cl))r.cl=String(o.cl);
   if(isId(o.id))r.id=o.id;
   if(o.seq&&Object.hasOwn(MODES,o.seq.m)){const l=a=>(Array.isArray(a)?a:[]).filter(k=>typeof k==='string'&&/^[\w:-]{1,24}$/.test(k)).slice(0,300);r.seq={m:o.seq.m,o:l(o.seq.o),ok:l(o.seq.ok)}}
   r.cols=o.cols.slice(0,8).map(c=>({w:Math.max(0,+c?.w||0),zones:(Array.isArray(c?.zones)&&c.zones.length?c.zones:[{}]).slice(0,10).map(q=>{const s=Math.round(clamp(+q.s||0,[0,12]));return Z(['open','door','drawer'].includes(q.k)?q.k:'open',{h:Math.max(0,+q.h||0),s,n:Math.round(clamp(+q.n||1,[1,10])),d:q.d===2?2:1,side:q.side==='r'?'r':'l',rod:!!q.rod,i:Math.round(clamp(+q.i||0,[0,8])),ih:clamp(+q.ih||0,[0,3000]),dir:['up','down'].includes(q.dir)?q.dir:'side',to:['v','h'].includes(q.to)?q.to:'',tp:['t','m','b'].includes(q.tp)?q.tp:'',tq:['l','c','r'].includes(q.tq)?q.tq:'',tx:Math.round(clamp(+q.tx||0,[0,4000])),ty:Math.round(clamp(+q.ty||0,[0,4000])),rw:r2(clamp(+q.rw||0,[0,40])),hg:isId(q.hg)?String(q.hg):'',hn:Math.round(clamp(+q.hn||0,[0,8])),sp:Array.isArray(q.sp)&&q.sp.length===s&&q.sp.every(v=>v!==null&&isFinite(v))?q.sp.map(v=>clamp(+v,[0,3000])):[]})})}));
@@ -274,7 +276,7 @@ const plus=a=>a.filter(Boolean).join(', ');
 const mil=v=>fmt(v,v%1?1:0),lights=(a,b,c)=>a===b&&b===c?`${mil(a)} mm`:`${mil(a)}, ${mil(b)} y ${mil(c)} mm`;
 const SUM={
   luz:()=>lights(S.gd||G.hw.gap,S.gc||G.hw.gapc,S.gm||G.hw.gapm),
-  med:()=>`${S.W} × ${S.H} × ${S.D} mm${S.q>1?`, ${S.q} iguales`:''}`,mel:()=>`${M(S.cb).name}${S.cf!==S.cb?` y ${M(S.cf).name}`:''}, ${S.t} mm`,for:()=>plus([S.ll&&'izquierdo',S.lr&&'derecho',S.lt&&'arriba'])||'Sin forro',
+  med:()=>`${S.W} × ${S.pat&&S.tot?S.H+S.ph:S.H} × ${S.D} mm${S.q>1?`, ${S.q} iguales`:''}`,mel:()=>`${M(S.cb).name}${S.cf!==S.cb?` y ${M(S.cf).name}`:''}, ${S.t} mm`,for:()=>plus([S.ll&&'izquierdo',S.lr&&'derecho',S.lt&&'arriba'])||'Sin forro',
   cjs:()=>`Laterales por ${S.dl==='in'?'dentro':'fuera'}, base ${S.db==='in'?'interna':'externa'}`,
   tir:()=>{const q=cur()[1];return hasTr(q)?'A tu medida':'Automática'},
   bis:()=>`${HG(cur()[1].hg).name}, ${zone().hp?.length||0} por hoja`,pro:()=>J.name,
@@ -294,7 +296,7 @@ function shelves(q,g){
   `<div class="row">${btn('even','Repartir por igual')}</div>`;
 }
 const boxInfo=()=>{const g=zone();return g.bw>0?`La caja mide ${g.bw} mm de ancho por fuera, y la trasera ${Math.max(0,g.bw-(S.dl==='in'?0:2*S.t))} mm.`:''},rails=()=>num('q.rw','Ancho del riel (mm)','Por lado. Vacío = el del taller',G.hw.rail)+`<p class="mut" id="binfo">${boxInfo()}</p>`;
-const pinfo=()=>`Lleva ${R.hw.leg} pata${R.hw.leg>1?'s':''} y ${R.hw.ls} tornillo${R.hw.ls>1?'s':''} para fijarlas. Elige tornillos más cortos que el tablero de ${S.t} mm. Con las patas, el mueble mide ${R.ext.y1+R.lg} mm de alto.`;
+const pinfo=()=>`Lleva ${R.hw.leg} pata${R.hw.leg>1?'s':''} y ${R.hw.ls} tornillo${R.hw.ls>1?'s':''} para fijarlas. Elige tornillos más cortos que el tablero de ${S.t} mm. El cuerpo mide ${R.ext.y1} mm de alto; con las patas, ${R.ext.y1+R.lg} mm.`;
 const linfo=()=>{const E=R.ext;return`Con forro, el mueble mide ${E.x1-E.x0} × ${E.y1} mm. Las hojas tienen ${Math.round(R.ld)} mm de fondo. Atorníllalas desde dentro del cuerpo con tornillos de ${Math.floor((2*S.t-5)/5)*5} mm como máximo, para que no asomen.`};
 const joinY=a=>a.length>1?a.slice(0,-1).join(', ')+' y '+a[a.length-1]:String(a[0]??'');
 const lift=g=>!g.ns?'':g.q==='up'?` Lleva ${g.ns} ${g.ns>1?'pistones o elevadores':'pistón o elevador'}. Factor de potencia (alto × peso): ${g.lf}. Con pistones, entre ${Math.ceil(g.lf/180)*10} y ${Math.ceil(g.lf/90)*10} N en total, según dónde se fijen; elige con la tabla del fabricante.`:` Lleva ${g.ns} ${g.ns>1?'compases':'compás'} con freno para sostenerla abierta a 90°.`;
@@ -316,7 +318,7 @@ function pDesign(){
   const[c,q]=cur(),g=zone(),n=J.items.length;
   return`<div class="chips" role="group" aria-label="Muebles del proyecto">${J.items.map((s,i)=>btn('item',esc(s.name)+(s.q>1?` × ${s.q}`:''),i,`aria-pressed="${i===J.cur}"`)).join('')}${btn('adding','+ Mueble')}</div>
   ${adding?`<div class="box"><p>Elige con qué empezar. Se suma al proyecto.</p><div class="row">${Object.keys(PRESETS).map(x=>btn('addI',x,x)).join('')}</div></div>`:''}
-  ${sec('med','Medidas del mueble',`${num('S.W','Ancho (mm)')}${num('S.H','Alto (mm)',S.pat?'Sin contar las patas':'')}${num('S.D','Profundidad (mm)',G.hw.door==='inset'?'Con las puertas, que van dentro del cuerpo':'Sin contar el espesor de las puertas')}<div class="f w"><span>Apoyo en el piso</span>${seg('sup',[['z','Zócalo'],['p','Patas'],['n','Sin nada']],S.pat?'p':S.z?'z':'n')}</div>${S.pat?num('S.ph','Alto de las patas (mm)','No cambia los cortes: se suma por debajo del mueble')+num('S.pn','Cuántas patas','Vacío = automático',R.hw.leg)+num('S.ps','Tornillos por pata')+`<p class="mut" id="pinfo">${pinfo()}</p>`:S.z?num('S.z','Alto del zócalo (mm)','Va incluido en el alto del mueble'):''}<div class="f w">${lbl('Techo','La altura total no cambia')}${seg('top',[['in','Entre los costados'],['over','Encima de los costados']],S.top)}</div><div class="f w">${lbl('Base',S.bot==='under'&&S.z?'Los costados se apoyan en ella y el zócalo pasa a ser un marco':'El piso del mueble. La altura total no cambia')}${seg('bot',[['in','Entre los costados'],['under','Debajo de los costados']],S.bot)}</div>${num('S.q','Cuántos muebles iguales')}
+  ${sec('med','Medidas del mueble',`${num('S.W','Ancho (mm)')}${(S.pat&&S.tot?num('S.tot','Alto total (mm)','Contando las patas'):num('S.H','Alto (mm)',S.pat?'Sin contar las patas':''))}${num('S.D','Profundidad (mm)',G.hw.door==='inset'?'Con las puertas, que van dentro del cuerpo':'Sin contar el espesor de las puertas')}<div class="f w"><span>Apoyo en el piso</span>${seg('sup',[['z','Zócalo'],['p','Patas'],['n','Sin nada']],S.pat?'p':S.z?'z':'n')}</div>${S.pat?`<div class="f w">${lbl('Al cambiar las patas, mantener el alto',S.tot?'El cuerpo se ajusta y sus cortes cambian':'El cuerpo no cambia, ni sus cortes; sube el alto total')}${seg('hm',[['m','Del mueble'],['t','Total, con patas']],S.tot?'t':'m')}</div>`+num('S.ph','Alto de las patas (mm)')+num('S.pn','Cuántas patas','Vacío = automático',R.hw.leg)+num('S.ps','Tornillos por pata')+`<p class="mut" id="pinfo">${pinfo()}</p>`:S.z?num('S.z','Alto del zócalo (mm)','Va incluido en el alto del mueble'):''}<div class="f w">${lbl('Techo','La altura total no cambia')}${seg('top',[['in','Entre los costados'],['over','Encima de los costados']],S.top)}</div><div class="f w">${lbl('Base',S.bot==='under'&&S.z?'Los costados se apoyan en ella y el zócalo pasa a ser un marco':'El piso del mueble. La altura total no cambia')}${seg('bot',[['in','Entre los costados'],['under','Debajo de los costados']],S.bot)}</div>${num('S.q','Cuántos muebles iguales')}
   <div class="row">${btn('dupI','Duplicar mueble')}${btn('delI','Quitar mueble','',off(n<2))}</div>`)}
   ${sec('mel','Melaminas y tableros',`${pick('S.cb','Cuerpo',mats())}${pick('S.cf','Puertas y frentes',mats())}${num('S.t','Espesor del tablero (mm)','Lo habitual es 15 o 18')}${num('S.b','Espesor del fondo (mm)')}${chk('S.fv','Veta vertical en frentes de cajón y puertas abatibles')}
   <div class="row">${btn('goM','Editar o añadir melaminas')}</div>`)}
@@ -783,7 +785,7 @@ const A={ // cambian el diseño: se pueden deshacer
   sup(c,q,v){ // entre zócalo y patas se conserva el alto total: el cuerpo gana o pierde lo que medía el apoyo
     const was=S.pat?'p':S.z?'z':'n';if(v===was)return;if(was==='z')S.zp=S.z;
     if(v==='p'){if(was==='z'){S.ph=clamp(S.z,LIM['S.ph']);S.H=clamp(S.H-S.ph,LIM['S.H'])}S.z=0;S.pat=true}
-    else{if(was==='p'&&v==='z'){S.z=clamp(S.ph,LIM['S.z']);S.H=clamp(S.H+S.z,LIM['S.H'])}else S.z=v==='z'?S.zp||70:0;S.pat=false}},tp(c,q,v){q.tp=v;q.ty=0},tq(c,q,v){q.tq=v;q.tx=0},to(c,q,v){q.to=v},trNo(c,q){noTr(q)},trAll(c,q){for(const z of likeTr(q))for(const k of TR)z[k]=q[k];note='Agarraderas cambiadas en todo el mueble.'},item(c,q,v){goto(+v)},
+    else{if(was==='p'&&v==='z'){S.z=clamp(S.ph,LIM['S.z']);S.H=clamp(S.H+S.z,LIM['S.H'])}else S.z=v==='z'?S.zp||70:0;S.pat=false;S.tot=0}},hm(c,q,v){S.tot=v==='t'?S.H+S.ph:0},tp(c,q,v){q.tp=v;q.ty=0},tq(c,q,v){q.tq=v;q.tx=0},to(c,q,v){q.to=v},trNo(c,q){noTr(q)},trAll(c,q){for(const z of likeTr(q))for(const k of TR)z[k]=q[k];note='Agarraderas cambiadas en todo el mueble.'},item(c,q,v){goto(+v)},
   addW(){J.mon.walls.push({name:`Pared ${J.mon.walls.length+1}`,w:0});mw=J.mon.walls.length-1;OPEN.par=true},
   delW(){J.mon.walls.splice(mw,1);let x=Math.max(0,...onWall(0).map(u=>u.p.x+u.w));for(const p of J.mon.pl)if(p.w===mw){const u=unit(p);p.w=0;if(mw){p.x=x;x+=u.w}}else if(p.w>mw)p.w--;mw=0},
   mto(c,q,v){const u=unit(curU());u.p.x=Math.max(0,...onWall(+v).filter(o=>(o.p.y<1)===(u.p.y<1)).map(o=>o.p.x+o.w));u.p.w=mw=+v},
@@ -989,6 +991,7 @@ function setP(el,final){
   if(/^(q\.|c\.)/.test(p)){o[k]=v>0?Math.min(k==='hn'?8:4000,Math.round(v)):0;return}
   const L=lim(p),n=INT.test(p)&&!/price/.test(p)?Math.round(v):r2(v);
   const was=o[k];if(n>=L[0]&&n<=L[1])o[k]=n;else if(final&&isFinite(n))o[k]=clamp(n,L);else if(!isFinite(n)&&L[0]===0)o[k]=0;
+  if(k==='tot'||k==='ph'){fixH(o);if(final&&o.tot)o.tot=o.H+o.ph}
   if(k==='tw'&&was)o.th=o.th*o[k]/was;
   if(final&&el.value!=='')el.value=o[k];if(final&&el.value===''&&L[0]>0)el.value=o[k];
 }
