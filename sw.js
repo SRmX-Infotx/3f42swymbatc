@@ -1,5 +1,5 @@
 // Guarda la app para usarla sin internet. Al cambiar un archivo, cambia también V, version.js y versiones.json.
-const V='taller-melamina-2026-12-27T12:38:37+01:00',FONTS='taller-melamina-fuentes',STATE='taller-melamina-estado',F=['./', 'app.js', 'index.html', 'logo-m-167.png', 'logo-m-180.png', 'logo-m-192.png', 'logo-m-512.png', 'logo-m-maskable.png', 'manifest.webmanifest', 'modelo.js', 'pdf.js', 'version.js', 'versiones.json', 'vista3d.js'];
+const V='taller-melamina-2026-12-27T16:36:24+01:00',FONTS='taller-melamina-fuentes',STATE='taller-melamina-estado',F=['./', 'app.js', 'index.html', 'logo-m-167.png', 'logo-m-180.png', 'logo-m-192.png', 'logo-m-512.png', 'logo-m-maskable.png', 'manifest.webmanifest', 'modelo.js', 'pdf.js', 'version.js', 'versiones.json', 'vista3d.js'];
 // Letras de Google: se guardan una vez. Si no se pueden bajar, la app usa las del dispositivo.
 async function fonts(){
   try{

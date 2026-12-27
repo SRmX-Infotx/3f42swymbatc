@@ -1,5 +1,15 @@
 [
  {
+  "v": "1.22.0",
+  "f": "2026-12-27",
+  "c": [
+   "Mover los muebles arrastrándolos en el 3D, con imán y distancias",
+   "Orden de instalación de todo el conjunto, paso a paso y con Reproducir",
+   "Cómo unir cada mueble con su vecino, con sus tornillos",
+   "Menú de colocación más corto"
+  ]
+ },
+ {
   "v": "1.21.0",
   "f": "2026-12-27",
   "c": [

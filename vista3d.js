@@ -50,6 +50,11 @@ class Vista3D{
     }
     const u=best?bt:d;return{s:best,p:E.map((v,i)=>v+D[i]*u)};
   }
+  // Punto donde el rayo de (nx,ny) corta el plano vertical z = z0, o null si va casi paralelo
+  onPlane(nx,ny,z0,c,rad,cam){
+    const as=this.cv.width/this.cv.height,f=1/Math.tan(Math.PI*17.5/180),d=rad*Math.hypot(1,f)/Math.min(1,as)*cam.r,sa=Math.sin(cam.a),ca=Math.cos(cam.a),sp=Math.sin(cam.p),cp=Math.cos(cam.p);
+    const X=[ca,0,-sa],Y=[-sa*sp,cp,-ca*sp],Q=[sa*cp,sp,ca*cp],E=c.map((v,i)=>v+Q[i]*d),D=X.map((v,i)=>v*nx*as/f+Y[i]*ny/f-Q[i]),t=Math.abs(D[2])<.05?0:(z0-E[2])/D[2];return t>0?E.map((v,i)=>v+D[i]*t):null;
+  }
   // Desplazamiento del mundo que corresponde a mover (nx,ny) en la pantalla, a la distancia del centro
   shift(nx,ny,rad,cam){
     const as=this.cv.width/this.cv.height,f=1/Math.tan(Math.PI*17.5/180),h=rad*Math.hypot(1,f)/Math.min(1,as)*cam.r/f,sa=Math.sin(cam.a),ca=Math.cos(cam.a),sp=Math.sin(cam.p),cp=Math.cos(cam.p),x=nx*h*as,y=ny*h;
