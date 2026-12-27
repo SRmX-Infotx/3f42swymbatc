@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.25.0",
+  "f": "2026-12-27",
+  "c": [
+   "En L, la esquina puede ir a la izquierda o a la derecha",
+   "Al cambiar de lado, los muebles, ventanas y tomas se acomodan como en un espejo"
+  ]
+ },
+ {
   "v": "1.24.0",
   "f": "2026-12-27",
   "c": [
