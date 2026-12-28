@@ -1,5 +1,14 @@
 [
  {
+  "v": "1.34.0",
+  "f": "2026-12-28",
+  "c": [
+   "Vista desde arriba: se distinguen los muebles de piso y los colgados, y todos llevan su número",
+   "Botones para ver todo, solo los de piso o solo los colgados",
+   "Ajustar muebles a la pared: reparte lo que sobra o falta entre los muebles que elijas"
+  ]
+ },
+ {
   "v": "1.33.0",
   "f": "2026-12-28",
   "c": [
