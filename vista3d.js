@@ -32,7 +32,7 @@ class Vista3D{
         if(!q)for(const[i,j]of[[0,0],[1,0],[0,1],[1,1]])for(const k of[0,1]){const P=o.slice();P[a]+=k*e[a];P[u]+=i*e[u];P[v]+=j*e[v];lines.push(...rot(P),0,0,0,0,0,0,0,0)}
       }
     }
-    if(floor){const[x,z,r,c]=floor,f=of(null),k=rgb(c);for(let i=0;i<48;i++)for(const v of[[0,0],[Math.cos(i*Math.PI/24)*r,Math.sin(i*Math.PI/24)*r],[Math.cos((i+1)*Math.PI/24)*r,Math.sin((i+1)*Math.PI/24)*r]])f.push(x+v[0],-3,z+v[1],0,0,0,0,0,...k)}
+    if(floor){const[x,z,r,c,y=0]=floor,f=of(null),k=rgb(c);for(let i=0;i<48;i++)for(const v of[[0,0],[Math.cos(i*Math.PI/24)*r,Math.sin(i*Math.PI/24)*r],[Math.cos((i+1)*Math.PI/24)*r,Math.sin((i+1)*Math.PI/24)*r]])f.push(x+v[0],y-3,z+v[1],0,0,0,0,0,...k)}
     this.parts=[];let all=[];for(const{img,a,v}of groups.sort((p,q)=>q.a-p.a)){this.parts.push({img,a,at:all.length/11,n:v.length/11});all=all.concat(v)}
     this.ln={at:all.length/11,n:lines.length/11};all=all.concat(lines);
     this.gl.bufferData(this.gl.ARRAY_BUFFER,new Float32Array(all),this.gl.STATIC_DRAW);
