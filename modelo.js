@@ -78,7 +78,7 @@ function calc(S,C,HL=newHinges()){
   if(S.lt){pk=part('Forro superior',W,ld,cl,1,+!S.ll+ +!S.lr);box(0,H,0,W,t,ld,'l','x',{sp:'X',k:pk});hw.screw+=2*(Math.ceil(W/600)+1)}
   // Frente ciego: hoja fija que tapa bw mm de un lado. La puerta de esa columna empieza después
   const bl=S.bs?Math.max(0,Math.min(S.bw,W-2*t-150)):0,blL=S.bs==='l'?bl:0,blR=S.bs==='r'?bl:0;
-  if(bl>t+20){const g=gd/2,w=inset?bl-t-g-1:bl-g,h=inset?Hi-2:H-z,yy=inset?y0+1:z;pk=part('Frente ciego',h,w,cl,1,0);box(blL?(inset?t+1:0):W-bl+g,yy,inset?D-t:D+1,w,h,t,'l','y',{sp:'X',k:pk,bf:1});hw.screw+=6;ext.d=Math.max(ext.d,inset?D:D+1+t)}
+  if(bl>t+20){const g=gd/2,w=inset?bl-t-g-1:bl-g,h=inset?Hi-2:H-z,yy=inset?y0+1:z;pk=part('Frente ciego',h,w,S.cf,1,0);box(blL?(inset?t+1:0):W-bl+g,yy,inset?D-t:D+1,w,h,t,'l','y',{sp:'X',k:pk,bf:1});hw.screw+=6;ext.d=Math.max(ext.d,inset?D:D+1+t)}
   if(lb){pk=part('Forro inferior',W,ld,cl,1,+!S.ll+ +!S.lr);box(0,-t,0,W,t,ld,'l','x',{sp:'X',k:pk});hw.screw+=2*(Math.ceil(W/600)+1)}
   const zd=D-2*t-20-zo; // largo de los travesaños, entre el zócalo de delante y el de atrás
   if(z>0&&under){
