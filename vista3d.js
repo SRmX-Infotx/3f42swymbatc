@@ -1,4 +1,4 @@
-// Vista 3D con WebGL, sin bibliotecas. solids: {x,y,z,w,h,d,color,img,tw,th,g,piv:{x,z,a}} gira sobre un eje vertical; piv:{y,z,a,ax:'x'}, sobre uno horizontal
+// Vista 3D con WebGL, sin bibliotecas. solids: {x,y,z,w,h,d,color,img,tw,th,g,gh, (gh: opacidad, si deja ver lo de atrás)piv:{x,z,a}} gira sobre un eje vertical; piv:{y,z,a,ax:'x'}, sobre uno horizontal
 class Vista3D{
   constructor(cv){
     const gl=this.gl=cv.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false});if(!gl)throw Error('sin WebGL');
@@ -19,11 +19,11 @@ class Vista3D{
     this.tex.set(img,t);return t;
   }
   build(solids,floor){
-    const groups=new Map(),lines=[],rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255);
-    const of=i=>{if(!groups.has(i))groups.set(i,[]);return groups.get(i)};
+    const groups=[],lines=[],rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255);
+    const of=(img,a=1)=>{let q=groups.find(q=>q.img===img&&q.a===a);if(!q)groups.push(q={img,a,v:[]});return q.v};
     for(const s of solids){
       const o=[s.x,s.y,s.z],e=[s.w,s.h,s.d];if(!(e[0]>0&&e[1]>0&&e[2]>0))continue;
-      const out=of(s.img||null),c=s.img?[1,1,1]:rgb(s.color),gi='xyz'.indexOf(s.g),ca=Math.cos(s.piv?.a||0),sa=Math.sin(s.piv?.a||0);
+      const out=of(s.img||null,s.gh),c=s.img?[1,1,1]:rgb(s.color),gi='xyz'.indexOf(s.g),ca=Math.cos(s.piv?.a||0),sa=Math.sin(s.piv?.a||0);
       const rot=(v,d)=>{if(!s.piv)return v;if(s.piv.ax){const Y=v[1]-(d?0:s.piv.y),Zz=v[2]-(d?0:s.piv.z);return[v[0],Y*ca-Zz*sa+(d?0:s.piv.y),Y*sa+Zz*ca+(d?0:s.piv.z)]}const X=v[0]-(d?0:s.piv.x),Zz=v[2]-(d?0:s.piv.z);return[X*ca+Zz*sa+(d?0:s.piv.x),v[1],-X*sa+Zz*ca+(d?0:s.piv.z)]};
       for(let a=0;a<3;a++)for(const q of[0,1]){
         const u=(a+1)%3,v=(a+2)%3,n=[0,0,0];n[a]=q?1:-1;const N=rot(n,true);
@@ -33,7 +33,7 @@ class Vista3D{
       }
     }
     if(floor){const[x,z,r,c]=floor,f=of(null),k=rgb(c);for(let i=0;i<48;i++)for(const v of[[0,0],[Math.cos(i*Math.PI/24)*r,Math.sin(i*Math.PI/24)*r],[Math.cos((i+1)*Math.PI/24)*r,Math.sin((i+1)*Math.PI/24)*r]])f.push(x+v[0],-3,z+v[1],0,0,0,0,0,...k)}
-    this.parts=[];let all=[];for(const[img,v]of groups){this.parts.push({img,at:all.length/11,n:v.length/11});all=all.concat(v)}
+    this.parts=[];let all=[];for(const{img,a,v}of groups.sort((p,q)=>q.a-p.a)){this.parts.push({img,a,at:all.length/11,n:v.length/11});all=all.concat(v)}
     this.ln={at:all.length/11,n:lines.length/11};all=all.concat(lines);
     this.gl.bufferData(this.gl.ARRAY_BUFFER,new Float32Array(all),this.gl.STATIC_DRAW);
   }
@@ -85,7 +85,7 @@ class Vista3D{
     for(let i=0;i<3;i++)m.push(X[i]*f/as,Y[i]*f,Zz[i]*A,-Zz[i]);m.push(tx*f/as,ty*f,tz*A+B,-tz);
     gl.uniformMatrix4fv(this.u('m'),false,new Float32Array(m));gl.clearColor(...(this.bg?[...this.bg,1]:[0,0,0,0]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.BLEND);gl.uniform1f(this.u('a'),1);
-    for(const p of this.parts){gl.uniform1f(this.u('k'),p.img?1:0);if(p.img)gl.bindTexture(gl.TEXTURE_2D,this.texture(p.img));gl.drawArrays(gl.TRIANGLES,p.at,p.n)}
-    gl.enable(gl.BLEND);gl.uniform1f(this.u('k'),0);gl.uniform1f(this.u('a'),this.edge??.32);gl.drawArrays(gl.LINES,this.ln.at,this.ln.n);
+    for(const p of this.parts){if(p.a<1){gl.enable(gl.BLEND);gl.depthMask(false);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(this.u('a'),p.a)}gl.uniform1f(this.u('k'),p.img?1:0);if(p.img)gl.bindTexture(gl.TEXTURE_2D,this.texture(p.img));gl.drawArrays(gl.TRIANGLES,p.at,p.n)}
+    gl.depthMask(true);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.BLEND);gl.uniform1f(this.u('k'),0);gl.uniform1f(this.u('a'),this.edge??.32);gl.drawArrays(gl.LINES,this.ln.at,this.ln.n);
   }
 }

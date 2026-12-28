@@ -1,5 +1,19 @@
 [
  {
+  "v": "1.29.0",
+  "f": "2026-12-28",
+  "c": [
+   "Vista Diseñador: Ver interior deja las puertas y los frentes transparentes"
+  ]
+ },
+ {
+  "v": "1.28.1",
+  "f": "2026-12-28",
+  "c": [
+   "El espacio o hueco que estás cambiando se marca en amarillo también en el 3D"
+  ]
+ },
+ {
   "v": "1.28.0",
   "f": "2026-12-28",
   "c": [
