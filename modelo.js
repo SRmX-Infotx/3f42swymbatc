@@ -10,7 +10,7 @@ const newG=()=>({
   hinges:newHinges(),
   mats:newMats(),fondo:{SL:2440,SA:1830,price:0},
   hw:{rail:12.7,rear:10,lens:'250, 300, 350, 400, 450, 500, 550',door:'over',gap:3,gapc:3,gapm:3,shelf:2,back:20,sup:1,hinge:'std'},
-  cut:{kerf:4,trim:10,canto:0,minL:400,minA:200},off:[],
+  cut:{kerf:4,trim:10,canto:0,minL:400,minA:200},off:[],emp:[],
   pr:{c:0,s:0,j:0,e:0,l:0,b:0,r:0,p:0,x:0},
   biz:{name:'',info:'',logo:null,cur:'',rate:0,margin:30,taxn:'IVA',tax:0,valid:15,terms:''}
 });
@@ -54,6 +54,8 @@ function handle(b,H){
   const a=b.door>0?b.w-cx:cx;return{x:b.x+a-w/2,y:b.y+cy-h/2,w,h,cx,cy,X,Y,o};
 }
 const handleAt=(b,H)=>{const h=handle(b,H);return`centro a ${Math.round(h.cx)} mm del ${b.door?'canto que se abre':'borde izquierdo'} y ${Math.round(h.cy)} mm del borde de abajo`};
+// El techo tapa el costado d (l o r): S.top = in, ninguno; over, los dos; l o r, solo ese
+const topOn=(S,d)=>S.top==='over'||S.top===d;
 function calc(S,C,HL=newHinges()){
   const {W,H,D,t}=S,bt=S.b,fo=S.fo!==false,bkIn=fo&&S.bk==='in',b=fo?bt:0,zo=bkIn?0:b,z=S.pat?0:S.z,gd=S.gd||C.gap,gc=S.gc||C.gapc,gm=S.gm||C.gapm,parts=[],boxes=[],cols=[],warn=[],err=[],doors=[],lens=lensOf(C),inset=(S.dpos||C.door)==='inset',ins=inset?t:0;
   // b = lo que ocupa el fondo del mueble: ahí empiezan repisas y divisiones. zo = donde empiezan costados, techo y piso: detrás del todo si el fondo va por dentro
@@ -62,12 +64,12 @@ function calc(S,C,HL=newHinges()){
   const part=(name,L,A,m,el=0,ea=0,q=1)=>{if(!q)return;L=Math.round(L);A=Math.round(A);const k=[name,L,A,m,el,ea].join('|');const p=parts.find(p=>p.k===k);p?p.q+=q:parts.push({k,name,L,A,mat:m,el,ea,q});return k};let pk,pk2;
   const box=(x,y,zz,w,h,d,m,g,o)=>boxes.push({x,y,z:zz,w,h,d,mat:m,g,...o});
   // Techo entre los costados, o encima de ellos: entonces los costados se acortan un espesor y la altura total no cambia
-  const over=S.top==='over',under=S.bot==='under',sy=under?z+t:0,sH=H-sy-(over?t:0);
+  const oL=topOn(S,'l'),oR=topOn(S,'r'),nT=+oL+ +oR,under=S.bot==='under',sy=under?z+t:0,sL=H-sy-(oL?t:0),sR=H-sy-(oR?t:0);
   // Base debajo de los costados: pasa de lado a lado, los costados se apoyan en ella y el zócalo se vuelve un marco
   // sp = grupo para los pasos de armado; k = pieza de la lista de cortes
-  pk=part('Lateral',sH,dpo,S.cb,1,over?0:1,2);box(0,sy,zo,t,sH,dpo,'b','y',{sp:'L',k:pk});box(W-t,sy,zo,t,sH,dpo,'b','y',{sp:'R',k:pk});
-  const wT=over?W:W-2*t,wP=under?W:W-2*t;if(over!==under){pk=part('Techo',wT,dpo,S.cb,1,over?2:0);pk2=part('Piso',wP,dpo,S.cb,1,under?2:0)}else pk=pk2=part('Techo y piso',wT,dpo,S.cb,1,over?2:0,2);
-  box(over?0:t,H-t,zo,over?W:W-2*t,t,dpo,'b','x',{sp:'T',k:pk});box(under?0:t,z,zo,wP,t,dpo,'b','x',{sp:'P',k:pk2});hw.screw+=8;
+  if(oL===oR)pk=pk2=part('Lateral',sL,dpo,S.cb,1,oL?0:1,2);else{pk=part('Lateral izquierdo',sL,dpo,S.cb,1,oL?0:1);pk2=part('Lateral derecho',sR,dpo,S.cb,1,oR?0:1)}box(0,sy,zo,t,sL,dpo,'b','y',{sp:'L',k:pk});box(W-t,sy,zo,t,sR,dpo,'b','y',{sp:'R',k:pk2});
+  const wT=W-(2-nT)*t,wP=under?W:W-2*t;if(nT!==(under?2:0)){pk=part('Techo',wT,dpo,S.cb,1,nT);pk2=part('Piso',wP,dpo,S.cb,1,under?2:0)}else pk=pk2=part('Techo y piso',wT,dpo,S.cb,1,nT,2);
+  box(oL?0:t,H-t,zo,wT,t,dpo,'b','x',{sp:'T',k:pk});box(under?0:t,z,zo,wP,t,dpo,'b','x',{sp:'P',k:pk2});hw.screw+=8;
   // Forro: hojas aparte, atornilladas por fuera del cuerpo. Con lc llegan hasta la cara de las puertas y tapan su canto
   const cov=S.lc&&!inset&&S.cols.some(c=>c.zones.some(q=>q.k!=='open')),ld=cov?D+1+t:D,cl=S.cl||S.cf,ext={x0:S.ll?-t:0,x1:W+(S.lr?t:0),y1:H+(S.lt?t:0),d:Math.max(ld,D)};
   for(const[on,x]of[[S.ll,-t],[S.lr,W]])if(on){pk=part('Forro lateral',ext.y1,ld,cl,1,1);box(x,0,0,t,ext.y1,ld,'l','y',{sp:'X',k:pk});hw.screw+=2*(Math.ceil(H/600)+1)}
@@ -237,10 +239,11 @@ function buildSteps(S,R){
     if(f.length)L.push(`repisas fijas a ${f.join(', ')}`);if(w.length)L.push(`repisas móviles a ${w.join(', ')}`);if(d.length)L.push(`base de los cajones a ${d.join(', ')}`);if(r.length)L.push(`barra a ${r.join(', ')}`);return L.length?`Columna ${ci+1}: ${L.join('; ')}.`:''}).filter(Boolean);
   add('Preparar y marcar',['L','R',...divs],['Separa las piezas por número y compáralas con la lista de cortes.','Marca y perfora los costados y divisiones acostados, antes de armar. Es más fácil y sale más parejo.',
     marks.length&&`Alturas en mm desde el piso hasta la cara de abajo de cada pieza${under||nc>1?`. En ${[under&&'los costados',nc>1&&'las divisiones'].filter(Boolean).join(' y ')}, resta ${y0}, porque se apoyan sobre el piso del mueble`:''}:`,...marks,R.doors.length&&'Haz las cazoletas de las puertas con la tabla Perforado de puertas.']);
-  add('Unir la base',['L','P','Z',...(over?[]:['T'])],['Trabaja con el mueble acostado sobre su parte trasera, en un piso limpio.',frame&&'Arma primero el marco del zócalo, con los travesaños entre la pieza de delante y la de atrás, y atornilla el piso encima.',`${under?`Atornilla el piso por debajo del costado izquierdo, al ras por fuera${over?'':', y el techo al costado'}`:`Atornilla al costado izquierdo el piso${S.z?', el zócalo':''}${over?'':' y el techo'}`}. Perfora antes de cada tornillo para no reventar el canto.`,'Los cantos ya pegados van hacia el frente.']);
+  add('Unir la base',['L','P','Z',...(over?[]:['T'])],['Trabaja con el mueble acostado sobre su parte trasera, en un piso limpio.',frame&&'Arma primero el marco del zócalo, con los travesaños entre la pieza de delante y la de atrás, y atornilla el piso encima.',`${under?`Atornilla el piso por debajo del costado izquierdo, al ras por fuera${over?'':S.top==='l'?', y el techo encima del costado, desde arriba':', y el techo al costado'}`:`Atornilla al costado izquierdo el piso${S.z?over||S.top==='l'?' y el zócalo':', el zócalo':''}${over||S.top==='l'?'':' y el techo'}${S.top==='l'?'. El techo va encima de ese costado: atorníllalo desde arriba':''}`}. Perfora antes de cada tornillo para no reventar el canto.`,'Los cantos ya pegados van hacia el frente.']);
   S.cols.forEach((c,ci)=>{const last=ci===nc-1,s=has('S'+ci);
     add(last?(s?`Repisas fijas${nc>1?` de la columna ${ci+1}`:''} y costado derecho`:'Costado derecho'):`Columna ${ci+1}: ${s?'repisas fijas y ':''}división`,['S'+ci,last?'R':'V'+ci],[s&&'Coloca las repisas fijas a las alturas marcadas y atorníllalas desde el costado o la división.',last?'Cierra con el costado derecho y atornilla piso, techo y repisas.':'Coloca la división entre el piso y el techo y atorníllala por arriba y por abajo.',
       s&&ci>0&&'Si por el otro lado de la división ya hay una repisa a la misma altura y no puedes atornillar, usa tarugos o uniones excéntricas.'])});
+  if(S.top==='r'){const s=A.find(s=>s.sp.includes('R')&&s.t!=='Preparar y marcar');s?.tx.unshift('Este costado entra debajo del techo: atorníllalo también desde arriba, a través del techo.')}
   if(over)add('Techo',['T'],['Apoya el techo encima de los costados y atorníllalo desde arriba, al ras por los lados.']);
   if(has('F'))add('Escuadra y fondo',['F'],['Voltea el mueble boca abajo, con ayuda, sobre una manta o cartón para no rayarlo.','Mide las dos diagonales del mueble. Si no son iguales, empuja la esquina de la más larga hasta igualarlas.',...backTx(S)],{back:true});
   const bf=R.boxes.some(b=>b.bf),fr=S.ll||S.lr||S.lt;

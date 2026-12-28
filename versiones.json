@@ -1,5 +1,16 @@
 [
  {
+  "v": "1.27.0",
+  "f": "2026-12-27",
+  "c": [
+   "Empleados: lista del personal, qué hace cada uno y si está libre u ocupado",
+   "Asignar proyectos con fechas y aviso si se cruzan",
+   "Enviar el trabajo por enlace: el empleado ve los pasos en 3D, sin precios, y marca lo que termina",
+   "Recibir el avance y verlo por mueble: armado y colocado",
+   "Cada costado puede ir por fuera o por dentro del techo"
+  ]
+ },
+ {
   "v": "1.26.0",
   "f": "2026-12-27",
   "c": [

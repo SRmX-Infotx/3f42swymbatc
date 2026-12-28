@@ -25,7 +25,7 @@ const fixH=s=>{if(s.pat&&s.tot)s.H=clamp(s.tot-s.ph,LIM['S.H'])};
 function cleanS(o){
   if(!o||!Array.isArray(o.cols)||!o.cols.length)return null;const r=structuredClone(BASE);r.name=str(o.name,50)||'Mueble';
   for(const k of['W','H','D','t','b','z','q'])r[k]=Math.round(numIn(o[k],LIM['S.'+k],r[k]));r.hrs=numIn(o.hrs,LIM['I.hrs'],0);
-  for(const k of['cb','cf'])if(isId(o[k]))r[k]=String(o[k]);r.fv=!!o.fv;for(const k of['gd','gc','gm'])r[k]=r2(numIn(o[k],LIM['S.'+k],0));r.top=o.top==='over'?'over':'in';r.bot=o.bot==='under'?'under':'in';r.dpos=['over','inset'].includes(o.dpos)?o.dpos:'';r.fo=o.fo!==false;r.bk=o.bk==='in'?'in':'out';r.dl=o.dl==='in'?'in':'out';r.db=o.db==='in'?'in':'out';r.dr=Math.round(numIn(o.dr,LIM['S.dr'],8));r.pat=!!o.pat;if(+o.zp>0)r.zp=Math.round(clamp(+o.zp,[0,300]));for(const k of['ph','pn','ps'])r[k]=Math.round(numIn(o[k],LIM['S.'+k],r[k]));if(r.pat){r.z=0;r.tot=+o.tot>0?Math.round(numIn(o.tot,LIM['S.tot'],0)):0;fixH(r)}for(const k of['ll','lr','lt'])r[k]=!!o[k];r.lc=o.lc!==false;if(isId(o.cl))r.cl=String(o.cl);
+  for(const k of['cb','cf'])if(isId(o[k]))r[k]=String(o[k]);r.fv=!!o.fv;for(const k of['gd','gc','gm'])r[k]=r2(numIn(o[k],LIM['S.'+k],0));r.top=['over','l','r'].includes(o.top)?o.top:'in';r.bot=o.bot==='under'?'under':'in';r.dpos=['over','inset'].includes(o.dpos)?o.dpos:'';r.fo=o.fo!==false;r.bk=o.bk==='in'?'in':'out';r.dl=o.dl==='in'?'in':'out';r.db=o.db==='in'?'in':'out';r.dr=Math.round(numIn(o.dr,LIM['S.dr'],8));r.pat=!!o.pat;if(+o.zp>0)r.zp=Math.round(clamp(+o.zp,[0,300]));for(const k of['ph','pn','ps'])r[k]=Math.round(numIn(o[k],LIM['S.'+k],r[k]));if(r.pat){r.z=0;r.tot=+o.tot>0?Math.round(numIn(o.tot,LIM['S.tot'],0)):0;fixH(r)}for(const k of['ll','lr','lt'])r[k]=!!o[k];r.lc=o.lc!==false;if(isId(o.cl))r.cl=String(o.cl);
   if(isId(o.id))r.id=o.id;r.bs=['l','r'].includes(o.bs)?o.bs:'';r.bw=Math.round(numIn(o.bw,LIM['S.bw'],0));if(r.bs&&!r.bw)r.bw=650;
   if(o.seq&&Object.hasOwn(MODES,o.seq.m)){const l=a=>(Array.isArray(a)?a:[]).filter(k=>typeof k==='string'&&/^[\w:-]{1,24}$/.test(k)).slice(0,300);r.seq={m:o.seq.m,o:l(o.seq.o),ok:l(o.seq.ok)}}
   r.cols=o.cols.slice(0,8).map(c=>({w:Math.max(0,+c?.w||0),zones:(Array.isArray(c?.zones)&&c.zones.length?c.zones:[{}]).slice(0,10).map(q=>{const s=Math.round(clamp(+q.s||0,[0,12]));return Z(['open','door','drawer'].includes(q.k)?q.k:'open',{h:Math.max(0,+q.h||0),s,n:Math.round(clamp(+q.n||1,[1,10])),d:q.d===2?2:1,side:q.side==='r'?'r':'l',rod:!!q.rod,i:Math.round(clamp(+q.i||0,[0,8])),ih:clamp(+q.ih||0,[0,3000]),dir:['up','down'].includes(q.dir)?q.dir:'side',to:['v','h'].includes(q.to)?q.to:'',tp:['t','m','b'].includes(q.tp)?q.tp:'',tq:['l','c','r'].includes(q.tq)?q.tq:'',tx:Math.round(clamp(+q.tx||0,[0,4000])),ty:Math.round(clamp(+q.ty||0,[0,4000])),rw:r2(clamp(+q.rw||0,[0,40])),hg:isId(q.hg)?String(q.hg):'',hn:Math.round(clamp(+q.hn||0,[0,8])),sp:Array.isArray(q.sp)&&q.sp.length===s&&q.sp.every(v=>v!==null&&isFinite(v))?q.sp.map(v=>clamp(+v,[0,3000])):[]})})}));
@@ -41,11 +41,11 @@ function cleanRoom(o){
 function cleanMon(o){
   const walls=(Array.isArray(o?.walls)?o.walls:[]).slice(0,6).map((w,i)=>({name:str(w?.name,30)||`Pared ${i+1}`,w:Math.round(numIn(w?.w,LIM['W.w'],0)),o:cleanO(w?.o)}));if(!walls.length)return undefined;const cs=new Set();
   const K=a=>(Array.isArray(a)?a:[]).filter(k=>typeof k==='string'&&k.length<90).slice(0,400);
-  return{room:cleanRoom(o.room),fix:!!o.fix,seq:o.seq&&Object.hasOwn(EMODES,o.seq.m)?{m:o.seq.m,o:K(o.seq.o)}:undefined,nj:K(o.nj),walls,pl:(Array.isArray(o.pl)?o.pl:[]).slice(0,400).filter(p=>p&&isId(p.id)&&p.n>0&&p.c>0&&p.c<1e4&&!cs.has(+p.c)&&cs.add(+p.c)).map(p=>({id:p.id,n:Math.round(+p.n),c:Math.round(+p.c),w:clamp(Math.round(+p.w||0),[0,walls.length-1]),x:Math.round(numIn(p.x,LIM['U.x'],0)),y:Math.round(numIn(p.y,LIM['U.y'],0)),ok:!!p.ok}))};
+  return{room:cleanRoom(o.room),fix:!!o.fix,seq:o.seq&&Object.hasOwn(EMODES,o.seq.m)?{m:o.seq.m,o:K(o.seq.o)}:undefined,nj:K(o.nj),walls,pl:(Array.isArray(o.pl)?o.pl:[]).slice(0,400).filter(p=>p&&isId(p.id)&&p.n>0&&p.c>0&&p.c<1e4&&!cs.has(+p.c)&&cs.add(+p.c)).map(p=>({id:p.id,n:Math.round(+p.n),c:Math.round(+p.c),w:clamp(Math.round(+p.w||0),[0,walls.length-1]),x:Math.round(numIn(p.x,LIM['U.x'],0)),y:Math.round(numIn(p.y,LIM['U.y'],0)),ok:!!p.ok,arm:!!p.arm}))};
 }
 function cleanJ(o,keep){
   const items=(Array.isArray(o?.items)?o.items:[]).slice(0,40).map(cleanS).filter(Boolean);if(!items.length)return null;
-  return{name:str(o.name,60)||'Proyecto',client:str(o.client,200),num:str(o.num,30),extra:numIn(o.extra,LIM['J.extra'],0),rt:o.rt==null?null:numIn(o.rt,LIM['J.rt'],null),mg:o.mg==null?null:numIn(o.mg,LIM['J.mg'],null),items,cur:clamp(Math.round(+o.cur||0),[0,items.length-1]),frozen:keep&&o.frozen||null,mon:cleanMon(o.mon),key:isId(o.key)?o.key:uid(),upd:numIn(o.upd,[0,1e14],0),done:typeof o.done==='boolean'?o.done:undefined,demo:o.demo===true||undefined};
+  return{name:str(o.name,60)||'Proyecto',client:str(o.client,200),num:str(o.num,30),extra:numIn(o.extra,LIM['J.extra'],0),rt:o.rt==null?null:numIn(o.rt,LIM['J.rt'],null),mg:o.mg==null?null:numIn(o.mg,LIM['J.mg'],null),items,cur:clamp(Math.round(+o.cur||0),[0,items.length-1]),frozen:keep&&o.frozen||null,mon:cleanMon(o.mon),asg:cleanA(o.asg),wn:str(o.wn,800),wc:!!o.wc,key:isId(o.key)?o.key:uid(),upd:numIn(o.upd,[0,1e14],0),done:typeof o.done==='boolean'?o.done:undefined,demo:o.demo===true||undefined};
 }
 function cleanM(o){
   if(!o||!isId(o.id)||o.id==='fondo')return null;const r=mat(String(o.id),str(o.name,40)||'Melamina',/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#cccccc',!!o.veta);
@@ -63,7 +63,7 @@ function cleanG(o){
   if(o.hw&&isFinite(o.hw.gap))for(const k of['gapc','gapm'])if(o.hw[k]===undefined)r.hw[k]=r.hw.gap; // antes había una sola luz
   if(o.hw?.door==='inset')r.hw.door='inset';const lg=o.biz?.logo;if(lg&&isImg(lg.d)&&lg.w>0&&lg.h>0)r.biz.logo={d:lg.d,w:+lg.w,h:+lg.h};
   r.off=(Array.isArray(o.off)?o.off:[]).slice(0,400).filter(x=>x&&isId(x.id)&&isId(x.mat)&&x.l>0&&x.a>0&&x.t>0).map(x=>({id:String(x.id),mat:String(x.mat),t:+x.t,l:+x.l,a:+x.a,q:Math.round(clamp(+x.q||1,[1,99]))}));
-  return r;
+  r.emp=(Array.isArray(o.emp)?o.emp:[]).slice(0,100).map(cleanE).filter(Boolean);return r;
 }
 // Pasa lo guardado con la primera versión de la app (un mueble con sus propios ajustes).
 function migrate(o){
@@ -71,8 +71,8 @@ function migrate(o){
   g.fondo={SL:+c.SL||2440,SA:+c.SA||1830,price:+c.pr?.f||0};g.hw.gap=g.hw.gapc=g.hw.gapm=+c.gap||3;for(const h of g.hinges)h.price=+c.pr?.h||0;for(const k of['kerf','trim','canto'])if(isFinite(c[k]))g.cut[k]=+c[k];for(const k of['c','s','j'])g.pr[k]=+c.pr?.[k]||0;
   const pj=s=>({name:s.name,items:[s]}),sv={};for(const n in o.saved||{})sv[n]=pj(o.saved[n]);return{J:c.cols?pj(c):null,G:g,saved:sv};
 }
-const newJ=(...it)=>({name:'Proyecto nuevo',client:'',num:'',extra:0,rt:null,mg:null,items:it,cur:0,frozen:null,key:uid(),upd:Date.now()});
-function store(){try{localStorage.setItem(KEY,JSON.stringify({J,G,saved}));full=false}catch{full=true}}
+const newJ=(...it)=>({name:'Proyecto nuevo',client:'',num:'',extra:0,rt:null,mg:null,asg:[],wn:'',wc:false,items:it,cur:0,frozen:null,key:uid(),upd:Date.now()});
+function store(){if(wk){wkStore();return}try{localStorage.setItem(KEY,JSON.stringify({J,G,saved}));full=false}catch{full=true}}
 function commit(){let j=JSON.stringify(J);if(j!==hist[hi]){if(hist.length){J.upd=Date.now();delete J.demo;j=JSON.stringify(J)}hist=hist.slice(Math.max(0,hi-60),hi+1);hist.push(j);hi=hist.length-1}store();btns()}
 const btns=()=>{$('undo').disabled=hi<1;$('redo').disabled=hi>=hist.length-1};
 const cur=()=>{sel.c=clamp(sel.c,[0,S.cols.length-1]);const c=S.cols[sel.c];sel.z=clamp(sel.z,[0,c.zones.length-1]);return[c,c.zones[sel.z]]};
@@ -100,7 +100,7 @@ const average=img=>{const c=document.createElement('canvas');c.width=c.height=32
 
 // ---------- Dibujo de frente ----------
 function draw(){
-  const sv=$('front'),w=sv.clientWidth,h=sv.clientHeight;if(!w||!h)return;syncTex();if(isSet()){drawMon();return}
+  const sv=$('front'),w=sv.clientWidth,h=sv.clientHeight;if(!w||!h||!S)return;syncTex();if(isSet()){drawMon();return}
   const E=R.ext,TW=E.x1-E.x0,k=Math.min((w-96)/TW,(h-78)/(E.y1+R.lg)),ox=(w-TW*k)/2+14,gd=h-38,fl=gd-R.lg*k,X=x=>ox+(x-E.x0)*k,Y=y=>fl-y*k,sq=cur()[1],seen=q=>q.k==='open'||(q.k==='door'&&opened);K=k;
   for(const p of $('defs').children)p.setAttribute('patternTransform',`translate(${X(0)} ${Y(0)}) scale(${k})${p.dataset.g==='x'?' rotate(90)':''}`);
   const mb=M(S.cb),mf=M(S.cf),fill=(m,g)=>m.tex?`url(#t-${m.id}-${g})`:m.color;
@@ -267,7 +267,7 @@ gl.addEventListener('webglcontextlost',e=>{e.preventDefault();T=null;if(is3)go3(
 gl.addEventListener('contextmenu',e=>e.preventDefault());
 gl.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);tap=pts.size===1?{x:e.clientX,y:e.clientY,t:e.timeStamp}:null;gl.setPointerCapture(e.pointerId);
   if(m3){const m=m3.on;m3=null;if(m){build3();panel();commit()}} // un segundo dedo suelta el mueble
-  if(T&&isSet()&&pts.size===1&&!moving&&!e.shiftKey&&!e.button&&sst<0&&!document.body.classList.contains('show')&&Math.abs(Math.cos(cam.a))>.3){const h=T.pick(...ndc(e.clientX,e.clientY),solids,...view3());if(h.s?.ob&&lug()&&h.s.ob[0]===mw){os=h.s.ob[1];const o=feats()[os];m3={id:e.pointerId,x:e.clientX,y:e.clientY,p:h.p,px:o.x,py:o.y,o:true,v:view3().map((v,i)=>i===2?{...v,t:[...v.t]}:v)}}else if(h.s?.u===mk&&!(des()&&lug())){const p=curU();m3={id:e.pointerId,x:e.clientX,y:e.clientY,p:h.p,px:p.x,py:p.y,v:view3().map((v,i)=>i===2?{...v,t:[...v.t]}:v)}}}});
+  if(T&&isSet()&&pts.size===1&&!moving&&!e.shiftKey&&!e.button&&sst<0&&!document.body.classList.contains('show')&&Math.abs(Math.cos(cam.a))>.3){const h=T.pick(...ndc(e.clientX,e.clientY),solids,...view3());if(h.s?.ob&&lug()&&h.s.ob[0]===mw){os=h.s.ob[1];const o=feats()[os];m3={id:e.pointerId,x:e.clientX,y:e.clientY,p:h.p,px:o.x,py:o.y,o:true,v:view3().map((v,i)=>i===2?{...v,t:[...v.t]}:v)}}else if(!wk&&h.s?.u===mk&&!(des()&&lug())){const p=curU();m3={id:e.pointerId,x:e.clientX,y:e.clientY,p:h.p,px:p.x,py:p.y,v:view3().map((v,i)=>i===2?{...v,t:[...v.t]}:v)}}}});
 gl.addEventListener('pointermove',e=>{
   const p=pts.get(e.pointerId);if(!p||!T)return;if(tap){if(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<8)return;tap=null;pts.set(e.pointerId,[e.clientX,e.clientY]);return}$('msg3').hidden=true;const two=()=>{const[a,b]=[...pts.values()];return[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))]};
   if(m3&&e.pointerId===m3.id){ // el punto que se tocó sigue al dedo, en el plano del frente
@@ -284,7 +284,7 @@ gl.addEventListener('wheel',e=>{e.preventDefault();if(!T)return;zoom3(e.clientX,
 
 // ---------- Campos: data-p dice qué dato cambia ----------
 // S = mueble actual, I.n = mueble n, M.id = melamina, G = taller, J = proyecto, q/c = espacio y columna elegidos
-function ref(p){const a=p.split('.');let o={S,G,J,U:curU(),W:wall(),V:J.mon.walls,Q:room(),O:oRef(),I:J.items,q:cur()[1],c:cur()[0]}[a[0]];if(a[0]==='M'||a[0]==='H'){o=a[0]==='M'?M(a[1]):HG(a[1]);a.splice(1,1)}for(const k of a.slice(1,-1))o=o?.[k];return[o,a[a.length-1]]}
+function ref(p){const a=p.split('.');let o={S,G,J,U:curU(),W:wall(),V:J.mon.walls,Q:room(),O:oRef(),I:J.items,q:cur()[1],c:cur()[0]}[a[0]];if(a[0]==='M'||a[0]==='H'||a[0]==='E'){o=a[0]==='M'?M(a[1]):a[0]==='H'?HG(a[1]):EM(a[1]);a.splice(1,1)}for(const k of a.slice(1,-1))o=o?.[k];return[o,a[a.length-1]]}
 const lim=p=>LIM[p.replace(/^([MH])\.[^.]+/,'$1').replace(/^I\.\d+/,'I').replace(/^V\.\d+/,'V').replace(/^Q\.c\.\d+/,'Q.c')],id=p=>'i-'+p.replaceAll('.','-');
 const lbl=(l,s)=>`<span>${l}${s?`<small>${s}</small>`:''}</span>`;
 const num=(p,l,s='',ph='')=>{const[o,k]=ref(p),z=/^(q\.(h|ih|hn|rw|tx|ty)|c\.w)$|price$|\.pr\.|rate$|extra$|hrs$|^S\.(g[dcm]|pn)$|^W\.w$|^V\.\d+\.w$|^Q\.(h|fr)$/.test(p)&&!o[k]||o[k]==null;return`<label class="f">${lbl(l,s)}<input type="text" inputmode="decimal" autocomplete="off" id="${id(p)}" data-p="${p}" value="${z?'':o[k]}" placeholder="${ph||(z?0:'')}"></label>`};
@@ -313,7 +313,7 @@ const SUM={
   bis:()=>`${HG(cur()[1].hg).name}, ${zone().hp?.length||0} por hoja`,pro:()=>J.name,
   ver:()=>newV?'Hay una nueva':APP,mats:()=>`${G.mats.length} melaminas`,puer:()=>`${G.hw.door==='inset'?'Dentro del cuerpo':'Por fuera'}, luz ${lights(G.hw.gap,G.hw.gapc,G.hw.gapm)}`,hin:()=>HG('').name,caj:()=>`Riel de ${fmt(G.hw.rail,G.hw.rail%1?1:0)} mm`,rep:()=>`Holgura ${fmt(G.hw.shelf,G.hw.shelf%1?1:0)} mm, retiro ${G.hw.back} mm`,
   cut:()=>`Sierra ${fmt(G.cut.kerf,G.cut.kerf%1?1:0)} mm, refilado ${G.cut.trim} mm`,ret:()=>{const n=G.off.reduce((a,o)=>a+o.q,0);return n?`${n} guardado${n>1?'s':''}`:'Ninguno'},biz:()=>G.biz.name||'Sin completar',
-  cor:()=>`${S.top==='over'?'Techo encima':'Techo entre costados'}, ${S.bot==='under'?'base debajo':'base entre costados'}`,ord:()=>{const g=zone();return`${g.w} × ${g.h} mm`},
+  cor:()=>`${{over:'Techo encima',in:'Techo entre costados',l:'Techo sobre el izquierdo',r:'Techo sobre el derecho'}[S.top]}, ${S.bot==='under'?'base debajo':'base entre costados'}`,ord:()=>{const g=zone();return`${g.w} × ${g.h} mm`},
   cli:()=>[J.name,J.client.split('\n')[0]].filter(Boolean).join(', '),mano:()=>`${fmt(J.items.reduce((a,s)=>a+s.hrs*s.q,0),1)} h, ganancia ${fmt(mgOf(J,G),mgOf(J,G)%1?1:0)} %`,gan:()=>`${G.biz.rate?money(G.biz.rate)+' por hora, ':''}${fmt(G.biz.margin,G.biz.margin%1?1:0)} %`,copia:()=>'Todo en un archivo',prec:()=>{const n=[...G.mats,...G.hinges,G.fondo].filter(x=>!x.price).length+['c','s','j','p'].filter(k=>!G.pr[k]).length;return n?`${n} sin precio`:'Completos'},
   cie:()=>S.bs?`${S.bw} mm a la ${S.bs==='l'?'izquierda':'derecha'}`:'No lleva',esq0:()=>CT[room()?.c[0].t]||'',esq1:()=>CT[room()?.c[1].t]||'',hol:()=>`${room()?.hg} mm contra la pared`,
   seq:()=>MODES[seqOf(S)][0],ens:()=>EMODES[eMode()][0],uni:()=>{const n=Object.values(joinN()).reduce((a,b)=>a+b,0);return n?`${n} tornillos`:'Ninguna'},lista:()=>`${J.mon.pl.length} mueble${J.mon.pl.length>1?'s':''}`,org:()=>J.mon.walls.length>1?`${J.mon.walls.length} paredes`:wall().w?`${wall().w} mm de ancho`:'1 pared',traer:()=>'Nuevo o de otro proyecto'
@@ -373,7 +373,7 @@ function pDesign(){
   a:()=>`${pick('S.cb','Cuerpo',mats())}${pick('S.cf','Puertas y frentes',mats())}${num('S.t','Espesor del tablero (mm)','Lo habitual es 15 o 18')}${chk('S.fv','Veta vertical en frentes de cajón y puertas abatibles')}
   <div class="row">${btn('goM','Añadir o editar melaminas del taller')}</div>${nxt('Siguiente: detalles','ds','x')}`,
   x:()=>`<p class="mut">Cómo se construye el mueble. Ya viene con lo habitual: cambia solo lo que necesites.</p>
-  ${sec('cor','Techo y base',`<div class="f w">${lbl('Techo','La altura total no cambia')}${seg('top',[['in','Entre los costados'],['over','Encima de los costados']],S.top)}</div><div class="f w">${lbl('Base',S.bot==='under'&&S.z?'Los costados se apoyan en ella y el zócalo pasa a ser un marco':'El piso del mueble. La altura total no cambia')}${seg('bot',[['in','Entre los costados'],['under','Debajo de los costados']],S.bot)}</div>`)}
+  ${sec('cor','Techo, costados y base',`<div class="f w">${lbl('Techo',S.top==='l'||S.top==='r'?'Ahora es distinto en cada costado':'La altura total no cambia')}${seg('top',[['in','Entre los costados'],['over','Encima de los costados']],S.top)}</div>${[['l','Costado izquierdo'],['r','Costado derecho']].map(([d,n])=>`<div class="f w">${lbl(n,topOn(S,d)?'Queda debajo del techo':'Llega hasta arriba, junto al techo')}${seg('cst',[[d+'|0','Por fuera del techo'],[d+'|1','Por dentro']],d+'|'+ +topOn(S,d))}</div>`).join('')}<div class="f w">${lbl('Base',S.bot==='under'&&S.z?'Los costados se apoyan en ella y el zócalo pasa a ser un marco':'El piso del mueble. La altura total no cambia')}${seg('bot',[['in','Entre los costados'],['under','Debajo de los costados']],S.bot)}</div>`)}
   ${sec('fon','Fondo del mueble',`<div class="f w"><span>Usar fondo</span>${seg('fo',[['1','Con fondo'],['0','Sin fondo']],S.fo?'1':'0')}</div>${S.fo?`<div class="f w">${lbl('Posición',S.bk==='in'?'Entre los costados, el techo y el piso, que llegan hasta atrás':'Por detrás, tapa el canto de los costados, el techo y el piso')}${seg('bk',[['out','Por fuera'],['in','Por dentro']],S.bk)}</div>`:''}${num('S.b','Espesor del fondo (mm)',S.fo?'También el de la base de los cajones':'Solo para la base de los cajones')}<p class="mut">La profundidad del mueble no cambia.</p>`)}
   ${sec('for','Forro exterior',`<p class="mut">Una hoja de melamina por fuera del cuerpo, del piso hasta arriba, atornillada al costado o al techo.</p>
   ${chk('S.ll','Lado izquierdo')}${chk('S.lr','Lado derecho')}${chk('S.lt','Arriba')}
@@ -482,7 +482,7 @@ function drawMon(){
   o+=`<text x="${X(E.x1/2)}" y="${yb+38}">${esc(wall().name)}: ${Math.round(E.x1)} mm de ancho, ${Math.round(E.y1)} de alto</text>`;sv.innerHTML=o;
 }
 $('front').addEventListener('pointerdown',e=>{const f=e.target.dataset.o;if(f!==undefined&&!md){e.preventDefault();os=+f;const o=feats()[os];md={id:e.pointerId,x:e.clientX,y:e.clientY,px:o.x,py:o.y,o:true};$('front').setPointerCapture(e.pointerId);drawMon()}});
-$('front').addEventListener('pointerdown',e=>{const u=e.target.dataset.u;if(u===undefined||md)return;e.preventDefault();mk=u;os=-1;const p=curU();md={id:e.pointerId,x:e.clientX,y:e.clientY,px:p.x,py:p.y};$('front').setPointerCapture(e.pointerId);drawMon()});
+$('front').addEventListener('pointerdown',e=>{const u=e.target.dataset.u;if(u===undefined||md)return;if(wk){mk=u;drawMon();return}e.preventDefault();mk=u;os=-1;const p=curU();md={id:e.pointerId,x:e.clientX,y:e.clientY,px:p.x,py:p.y};$('front').setPointerCapture(e.pointerId);drawMon()});
 $('front').addEventListener('pointermove',e=>{
   if(!md||e.pointerId!==md.id)return;const mx=e.clientX-md.x,my=md.y-e.clientY;if(!md.on&&Math.hypot(mx,my)<5)return;md.on=true;
   if(md.o){moveO(md.px+mx/K,md.py+my/K,md.py,10/K);drawMon();oLive();return}moveU(md.px+mx/K,md.py+my/K,md.py,14/K);drawMon();monLive()});
@@ -503,6 +503,7 @@ const sideL=()=>room()?.f==='L'&&room().s==='l',backW=()=>room()?.f==='U'||sideL
 function flipL(){
   const m=J.mon,r=room(),U=m.pl.map(p=>unit(p)),W=[wid(0),wid(1)];for(const u of U)u.nx=Math.max(0,Math.round(W[u.p.w]-u.p.x-u.w));
   m.walls.forEach((w,i)=>{for(const o of w.o||[]){o.x=Math.max(0,Math.round(W[i]-o.x-o.w));if(o.r)delete o.r;else o.r=1}});for(const u of U){u.p.x=u.nx;u.p.w=1-u.p.w}
+  for(const s of J.items)if(s.top==='l'||s.top==='r')s.top=s.top==='l'?'r':'l';
   for(const s of J.items)if(s.bs){s.bs=s.bs==='l'?'r':'l';s.cols.reverse();fixB(s)}
   m.walls.reverse();m.walls.forEach((w,i)=>{if(/^Pared [AB]$/.test(w.name))w.name='Pared '+'AB'[i]});if(m.walls[0].name===m.walls[1].name)m.walls[1].name='Pared B';
   const c=r.c[0];c.o=c.o==='a'?'b':'a';if(r.s)delete r.s;else r.s='l';mw=1-mw;os=-1;SC=null;
@@ -862,8 +863,8 @@ function pSetStep(){
   const A=setSteps(),st=A[sst],p=st.un.length&&J.mon.pl.find(p=>pkey(p)===st.un[0]);
   return`<div class="row nav3">${btn('stepB','Anterior')}<b>Paso ${sst+1} de ${A.length}</b>${btn('stepF','Siguiente','',`class="big"${off(sst===A.length-1)}`)}</div>
   <h2>${esc(st.t)}</h2><ul class="steps">${st.tx.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
-  ${p?`<label class="f"><span>Ya está colocado</span><input type="checkbox" data-ok="${pkey(p)}"${p.ok?' checked':''}></label><div class="row">${btn('armU','Ver cómo se arma este mueble',J.items.findIndex(s=>s.id===p.id))}</div>`:''}
-  ${st.j?`<div class="row">${btn('enJ','No unir estos dos',st.j.k)}</div>`:''}
+  ${p?`<label class="f"><span>${code(p)} ya está colocado</span><input type="checkbox" data-ok="${pkey(p)}"${p.ok?' checked':''}></label><div class="row">${btn('armU','Ver cómo se arma este mueble',J.items.findIndex(s=>s.id===p.id))}</div>`:''}
+  ${st.j&&!wk?`<div class="row">${btn('enJ','No unir estos dos',st.j.k)}</div>`:''}
   <h2>Todos los pasos</h2><div class="list">${A.map((s,i)=>btn('stepG',`${i+1}. ${esc(s.t)}`,i,`aria-pressed="${i===sst}"`)).join('')}</div><div class="nxt">${btn('stepG','Volver al conjunto',-1)}</div>`;
 }
 function pMon(){
@@ -894,12 +895,12 @@ function syncMode(){
 }
 function setTab(t){stopPlay();tab=t;note='';syncMode();$('panel').scrollTop=0;panel()}
 const nameJ=()=>isSet()&&!inRoom();
-const HINT=()=>isSet()&&tab==='d'&&des()?'Toca un mueble para ver sus detalles, o fuera para ver los del lugar.':isSet()?'Toca un mueble y arrástralo para moverlo. Arrastra fuera de él para girar.':inst()?'Toca una pieza para ver su número y medidas. Acerca para ver más números.':des()?'Medidas en mm. Toca una pieza para ver las suyas.':'Toca una puerta o un cajón para abrirlo. Con dos dedos acercas y mueves.';
+const HINT=()=>wk&&isSet()?'Toca un mueble para ver cuál es. Arrastra para girar y usa dos dedos para acercar.':isSet()&&tab==='d'&&des()?'Toca un mueble para ver sus detalles, o fuera para ver los del lugar.':isSet()?'Toca un mueble y arrástralo para moverlo. Arrastra fuera de él para girar.':inst()?'Toca una pieza para ver su número y medidas. Acerca para ver más números.':des()?'Medidas en mm. Toca una pieza para ver las suyas.':'Toca una puerta o un cajón para abrirlo. Con dos dedos acercas y mueves.';
 // ---------- Armado: 3D con el número de cada pieza y pasos ----------
 let ms='u',vm='c',stp=-1,PID=[],shown=null,P3=null; // ms: armar (a) o ubicar (u); vm: 3D para cliente (c), diseñador (d) o instalador (i)
 // inR: en Diseñador hay un mueble elegido dentro del lugar; el 3D muestra todo el lugar y el panel, ese mueble
 let inR=false;const inRoom=()=>inR&&ds!=='l'&&tab==='d'&&is3&&des()&&!!room();
-const isSet=()=>tab==='m'&&ms==='u'||tab==='d'&&ds==='l'||inRoom(),isArm=()=>tab==='m'&&ms==='a',inst=()=>isArm()||vm==='i',des=()=>!isArm()&&vm==='d';
+const isSet=()=>tab==='m'&&ms!=='a'||tab==='d'&&ds==='l'||inRoom(),isArm=()=>tab==='m'&&ms==='a',inst=()=>isArm()||vm==='i',des=()=>!isArm()&&vm==='d';
 const pids=i=>PID[i]??=(()=>{const m=new Map();for(const p of project(J,G).parts)if(p.it===i)m.set(p.k,p);return m})();
 const stepsOf=i=>backTxt(i,seqSteps(recP&&stp>=0&&i===J.cur?{...J.items[i],seq:undefined}:J.items[i],RS[i])),OFF={L:[-1,0,0],R:[1,0,0],T:[0,1,0],F:[0,0,-1.6],X:[0,0,0],S:[0,0,2],V:[0,0,1.6],D:[0,0,1],O:[0,0,1.8],Q:[0,0,1.8],W:[0,0,1.8],B:[0,0,1.4]};
 const mix=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
@@ -986,6 +987,7 @@ function dims3(){
 }
 const pcText=p=>`N.º ${p.id}, ${p.name}: ${mm(p.cL)} × ${mm(p.cA)} mm, ${p.mat==='fondo'?'fondo':M(p.mat).name} ${p.th} mm, ${p.q} pieza${p.q>1?'s':''}`;
 function syncView(){
+  document.body.classList.toggle('work',!!wk);
   const ds=des(),cl=!inst()&&!ds;$('view').classList.toggle('cli',is3&&cl);if($('view').classList.contains('des')!==(is3&&ds)){$('view').classList.toggle('des',is3&&ds);if(is3)size3()}$('cli').setAttribute('aria-pressed',cl);$('dis').setAttribute('aria-pressed',ds);$('ins').setAttribute('aria-pressed',inst());$('mode3').hidden=isArm();$('seqb').hidden=!inst()||isArm();$('cotb').hidden=$('numb').hidden=!ds;$('cotb').setAttribute('aria-pressed',dz.cot);$('numb').setAttribute('aria-pressed',dz.num);$('full').hidden=!cl;$('open').hidden=isSet()||(isArm()&&stp>=0);syncPlay();
   $('front').setAttribute('aria-label',isSet()?'Dibujo de la pared con todos los muebles':'Dibujo de frente con medidas');if(is3)$('msg3').textContent=HINT();if(T)T.edge=cl?.16:.4;if(!is3||!ds&&!isSet())dims3();
 }
@@ -1026,12 +1028,12 @@ function pFree(){ // sin orden: números y avance
 function pArm(){
   const A=stepsOf(J.cur),st=A[stp],ids=pids(J.cur),R_=RS[J.cur],use=st?[...new Set(R_.boxes.filter(b=>b.k&&inS(st,b)).map(b=>b.k))]:[...ids.keys()],cnt=k=>st?R_.boxes.filter(b=>b.k===k&&inS(st,b)).length:ids.get(k).q/S.q;
   const chips=`<div class="chips" role="group" aria-label="Muebles del proyecto">${J.items.map((s,i)=>btn('armI',esc(named(i)),i,`aria-pressed="${i===J.cur}"`)).join('')}</div>`;if(seqOf(S)!=='own')sed=false;if(sed)return chips+pOwn();
-  return chips+`${st||isFree()?'':pSeq()}${isFree()&&!st?pFree()+pSeq():`
+  return chips+`${wk||st||isFree()?'':pSeq()}${isFree()&&!st?pFree()+(wk?'':pSeq()):`
   <div class="row nav3">${btn('stepB','Anterior','',off(stp<0))}<b>${st?`Paso ${stp+1} de ${A.length}`:'Mueble completo'}</b>${btn('stepF',st?'Siguiente':'Empezar','',`class="big"${off(stp===A.length-1)}`)}</div>
   ${st&&recP?`<p class="mut">Orden recomendado, solo como guía: este mueble está en modo libre.</p><div class="row">${btn('stepG','Volver al modo libre',-1)}</div>`:''}<h2>${st?esc(st.t):`Armar ${esc(S.name)}`}</h2>${st?`<ul class="steps">${[...(st.w||[]),...st.tx].map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:`<p>${A.length} pasos${S.q>1?`. Hay que armar ${S.q} iguales`:''}. El número de cada pieza es el de la lista de cortes y el de su etiqueta. Toca una pieza en el 3D para ver cuál es.</p>`}
   ${use.length?`<h3>${st?'Piezas de este paso':'Todas las piezas'}</h3><table><thead><tr><th>N.º</th><th>Pieza</th><th class="n">Cant.</th><th class="n">Largo × ancho</th></tr></thead><tbody>${use.map(k=>{const p=ids.get(k);return`<tr><td><b class="num">${p.id}</b></td><td>${p.name}</td><td class="n">${cnt(k)}</td><td class="n">${mm(p.cL)} × ${mm(p.cA)}</td></tr>`}).join('')}</tbody></table>`:''}
   <h3>Pasos</h3><div class="list">${A.map((x,i)=>btn('stepG',`${i+1}. ${esc(x.t)}`,i,`aria-pressed="${i===stp}"`)).join('')}</div>`}
-  <h2>Guía de armado</h2>${canSave()?`<p class="mut">Un dibujo por paso con los números, las instrucciones y las piezas. Si cambias el diseño, los números pueden cambiar: imprime otra vez la guía y las etiquetas.</p><div class="row">${btn('armPdf','Ver guía de este mueble (PDF)','1','class="big"')}${J.items.length>1?btn('armPdf','Ver guía de todos los muebles (PDF)','*'):''}</div>`:noSave}${say()}`;
+  ${wk&&(!st||stp===A.length-1)?armList():''}<h2>Guía de armado</h2>${canSave()?`<p class="mut">Un dibujo por paso con los números, las instrucciones y las piezas. Si cambias el diseño, los números pueden cambiar: imprime otra vez la guía y las etiquetas.</p><div class="row">${btn('armPdf','Ver guía de este mueble (PDF)','1','class="big"')}${J.items.length>1?btn('armPdf','Ver guía de todos los muebles (PDF)','*'):''}</div>`:noSave}${wk?'':say()}`;
 }
 // ---------- Taller ----------
 const sw=m=>`style="background-color:${m.color}${m.tex?`;background-image:url(${m.tex})`:''}"`,used=i=>[J,...Object.values(saved)].some(j=>j.items.some(s=>s.cb===i||s.cf===i||s.cl===i));
@@ -1052,7 +1054,7 @@ const hingeEd=h=>{const p='H.'+h.id;return`<div class="box">${txt(p+'.name','Nom
 const hdesc=h=>`${h.ang}°, puertas de ${h.tmin} a ${h.tmax} mm${h.soft?', cierre suave':''}${h.push?', sin agarradera':''}${h.zero?', protrusión cero':''}`;
 const SHOP=[['mats','Melaminas y fondo'],['prec','Precios de materiales'],['ret','Retazos'],['puer','Puertas y frentes'],['hin','Bisagras'],['caj','Cajones y correderas'],['rep','Repisas móviles'],['cut','Sierra y canto'],['gan','Mano de obra y ganancia'],['biz','Logo, moneda y condiciones'],['copia','Copia de seguridad'],['ver','Versión y actualizaciones']];
 let shopFrom='h',shopDs='m'; // h: se abrió desde el inicio; si no, la pestaña del diseño a la que se vuelve
-function goShop(i,from){shopFrom=from;shopDs=ds;for(const[k]of SHOP)OPEN[k]=k===i;setTab('g');if(from==='h')edit();requestAnimationFrame(()=>{const e=$('s-'+i),p=$('panel');if(e)p.scrollTop+=e.getBoundingClientRect().top-p.getBoundingClientRect().top-72})}
+function goShop(i,from){pg='shop';shopFrom=from;shopDs=ds;for(const[k]of SHOP)OPEN[k]=k===i;setTab('g');if(from==='h')edit();requestAnimationFrame(()=>{const e=$('s-'+i),p=$('panel');if(e)p.scrollTop+=e.getBoundingClientRect().top-p.getBoundingClientRect().top-72})}
 function leaveShop(){if(shopFrom==='h'){location.hash='inicio';showHome(true);return}ds=shopDs;setTab(shopFrom)}
 // Materiales sin precio que este proyecto necesita
 function noPrice(C){
@@ -1094,7 +1096,7 @@ function panel(){
   syncMode();
   document.body.classList.toggle('wide','pcth'.includes(tab));
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===(tab==='t'?'c':tab)));
-  const p=$('panel'),y=p.scrollTop,cx=p.querySelector('.chips')?.scrollLeft||0,ht=({h:pFind,d:pDesign,m:()=>`${sub('ms',[['a','Armar cada mueble'],['u','Colocar en su lugar']],ms)}`+(ms==='a'?pArm():pMon()),c:pCuts,t:pSheets,p:pCost,g:pShop})[tab]();redraw=true;try{p.innerHTML=ht}finally{redraw=false}
+  const p=$('panel'),y=p.scrollTop,cx=p.querySelector('.chips')?.scrollLeft||0,ht=({h:pFind,d:pDesign,m:()=>wk?pWork():`${sub('ms',[['a','Armar'],['u','Colocar'],['q','Equipo']],ms)}`+(ms==='a'?pArm():ms==='q'?pCrew():pMon()),c:pCuts,t:pSheets,p:pCost,g:()=>pg==='team'?pTeam():pShop()})[tab]();redraw=true;try{p.innerHTML=ht}finally{redraw=false}
   const sh=tab==='g';if(document.body.classList.contains('atshop')!==sh){document.body.classList.toggle('atshop',sh);if(!sh){syncView();draw();if(is3){size3();build3()}}}p.scrollTop=y;const c=p.querySelector('.chips');if(c)c.scrollLeft=cx;$('name').value=nameJ()?J.name:S.name;$('name').setAttribute('aria-label',nameJ()?'Nombre del proyecto':'Nombre del mueble');btns();
 }
 // Actualiza resultados sin redibujar los campos, para no perder el foco al escribir.
@@ -1268,7 +1270,7 @@ const A={ // cambian el diseño: se pueden deshacer
   dir(c,q,v){if(v!==q.dir)noTr(q);q.dir=v;q.i=0;q.ih=0;q.d=v==='side'&&R.cols[sel.c].w>600?2:1},
   k(c,q,v){if(v!==q.k)noTr(q);q.k=v;if(v==='door'&&q.dir==='side')q.d=R.cols[sel.c].w>600?2:1},d(c,q,v){q.d=+v},side(c,q,v){q.side=v},
   's+'(c,q){addShelf(q)},'s-'(c,q){if(q.s){if(q.sp.length===q.s)q.sp.pop();q.s--}},'i+'(c,q){q.i=Math.min(8,q.i+1)},'i-'(c,q){q.i=Math.max(0,q.i-1);if(!q.i)q.ih=0},'n+'(c,q){q.n=Math.min(10,q.n+1)},'n-'(c,q){q.n=Math.max(1,q.n-1)},
-  top(c,q,v){S.top=v},bot(c,q,v){S.bot=v},fo(c,q,v){S.fo=v==='1'},dpos(c,q,v){S.dpos=v},dpAll(){const v=isIn()?'inset':'over';for(const s of J.items)s.dpos=v;note='Posición cambiada en todos los muebles.'},bk(c,q,v){S.bk=v},dl(c,q,v){S.dl=v},db(c,q,v){S.db=v},djAll(){for(const s of J.items)for(const k of['dl','db','dr'])s[k]=S[k];note='Cajones cambiados en todos los muebles.'},
+  top(c,q,v){S.top=v},cst(c,q,v){const[d,x]=v.split('|'),l=d==='l'?+x:+topOn(S,'l'),r=d==='r'?+x:+topOn(S,'r');S.top=l&&r?'over':l?'l':r?'r':'in'},bot(c,q,v){S.bot=v},fo(c,q,v){S.fo=v==='1'},dpos(c,q,v){S.dpos=v},dpAll(){const v=isIn()?'inset':'over';for(const s of J.items)s.dpos=v;note='Posición cambiada en todos los muebles.'},bk(c,q,v){S.bk=v},dl(c,q,v){S.dl=v},db(c,q,v){S.db=v},djAll(){for(const s of J.items)for(const k of['dl','db','dr'])s[k]=S[k];note='Cajones cambiados en todos los muebles.'},
   sup(c,q,v){ // entre zócalo y patas se conserva el alto total: el cuerpo gana o pierde lo que medía el apoyo
     const was=S.pat?'p':S.z?'z':'n';if(v===was)return;if(was==='z')S.zp=S.z;
     if(v==='p'){if(was==='z'){S.ph=clamp(S.z,LIM['S.ph']);S.H=clamp(S.H-S.ph,LIM['S.H'])}S.z=0;S.pat=true}
@@ -1288,7 +1290,7 @@ const A={ // cambian el diseño: se pueden deshacer
   sqU(c,q,v){const o=S.seq.o,i=o.indexOf(v);if(i>0)[o[i-1],o[i]]=[o[i],o[i-1]]},sqD(c,q,v){const o=S.seq.o,i=o.indexOf(v);if(i>=0&&i<o.length-1)[o[i+1],o[i]]=[o[i],o[i+1]]},
   okA(c,q,v){S.seq.ok=[...new Set([...S.seq.ok,v])];pk=null},okX(c,q,v){S.seq.ok=S.seq.ok.filter(k=>k!==v)},okV(){S.seq.ok=[]},thaw(){J.frozen=null}
 };
-const expJ=J=>{const ids=new Set(J.items.flatMap(s=>[s.cb,s.cf,s.cl]));give(fname(J.name)+'.json',JSON.stringify({v:2,app:APP,J:{...J,frozen:null},mats:G.mats.filter(m=>ids.has(m.id)),hinges:G.hinges.filter(h=>J.items.some(s=>s.cols.some(c=>c.zones.some(q=>q.hg===h.id))))}))};
+const expJ=J=>{const ids=new Set(J.items.flatMap(s=>[s.cb,s.cf,s.cl]));give(fname(J.name)+'.json',JSON.stringify({v:2,app:APP,J:{...J,frozen:null,asg:[]},mats:G.mats.filter(m=>ids.has(m.id)),hinges:G.hinges.filter(h=>J.items.some(s=>s.cols.some(c=>c.zones.some(q=>q.hg===h.id))))}))};
 const top=i=>requestAnimationFrame(()=>$(i)?.scrollIntoView());let imgFor=null;
 const wipe=()=>{hist=[];hi=-1};
 const B={ // no pasan por deshacer
@@ -1307,7 +1309,11 @@ const B={ // no pasan por deshacer
       if(await pending())return;const t=await(await fetch('version.js?'+Date.now(),{cache:'no-store'})).text();
       m(t.includes(VERSION)?`Ya tienes la última versión, la ${APP}.`:'Hay una versión nueva, pero todavía se está publicando. Prueba en unos minutos.')
     }catch{m('No se pudo comprobar. Revisa tu conexión.')}},
-  apply(){applyUpd()},askback(){back=true;panel()},noback(){back=false;panel()},goback(){goBack()},lab(v){lab=v;panel()},goM(){em=S.cf;goShop('mats','d')},goB(){goShop('biz','p')},goP(){goShop('prec','p')},goG(){goShop('gan','p')},shopB(){leaveShop()},
+  apply(){applyUpd()},askback(){back=true;panel()},noback(){back=false;panel()},goback(){goBack()},lab(v){lab=v;panel()},goM(){em=S.cf;goShop('mats','d')},goB(){goShop('biz','p')},goP(){goShop('prec','p')},goG(){goShop('gan','p')},shopB(){leaveShop()},goE(){goTeam('','m')},
+  emA(){const e={id:uid(),name:'Empleado '+(G.emp.length+1),r:'t',tel:''};G.emp.push(e);emo=e.id;emx=null;note='';store();panel();const i=$(id(`E.${e.id}.name`));i?.focus();i?.select()},emO(v){emo=emo===v?null:v;emx=null;note='';panel()},emR(v){EM(emo).r=v;store();panel()},emD(v){emx=v||null;panel()},
+  emDD(v){for(const{j}of jobsOf(v))modP(j.key,j=>{j.asg=j.asg.filter(a=>a.e!==v)});G.emp=G.emp.filter(e=>e.id!==v);emo=emx=null;store();panel()},
+  agX(v){const[k,e]=v.split('|');modP(k,j=>{j.asg=j.asg.filter(a=>a.e!==e)});panel()},agR(v){const[k,e,r]=v.split('|');modP(k,j=>{j.asg.find(a=>a.e===e).r=r});panel()},agS(v){sendJob(...v.split('|'))},agO(k){if(openP(k)){ms='q';setTab('m')}},
+  async rcv(){const e=$('rcv');if(!e?.value.trim())return;const ok=await recv(e.value);if(ok)refresh();panel();$('panel').scrollTop=0},wkS(){wkSend()},
   toHome(){location.hash='inicio';showHome(true)},
   imp(){$('file').click()},exp(){expJ(J)},
   async backup(){keep();if(await give('Copia del taller.json',JSON.stringify({v:2,app:APP,J,G,saved}))){try{localStorage.setItem(CKEY,Date.now())}catch{}}},csv(){give(fname(J.name)+' cortes.csv','\ufeff'+list(';'))},
@@ -1373,6 +1379,9 @@ const FI=[
 ['Armado','Traer un mueble de otro proyecto','copiar importar añadir',{t:'m',m:'u',s:'traer'}],
 ['Armado','Añadir paredes o numerar los muebles','pared habitacion numero ancho',{t:'m',m:'u',s:'org'}],
 ['Armado','Guía de montaje y rótulos','instaladores pdf',{t:'m',m:'u',f:'[data-a=mguide]'}],
+['Armado','Asignar el proyecto a un empleado','personal equipo trabajador instalador enviar enlace',{t:'m',m:'q'}],
+['Armado','Ver el avance del equipo','armados colocados progreso recibir',{t:'m',m:'q'}],
+['Diseño','Costados por fuera o por dentro del techo','lateral laterales encima entre pared',{t:'d',d:'x',s:'cor'}],
 ['Taller','Precios de tableros, canto y herrajes','costo material',{t:'g',s:'prec'}],
 ['Taller','Precio por hora y ganancia normales','mano obra margen',{t:'g',s:'gan'}],
 ['Taller','Añadir melaminas, colores y texturas','material imagen foto',{t:'g',s:'mats'}],
@@ -1402,6 +1411,127 @@ function jumpTo(x){
   if(x.d)ds=miss?'e':x.d;if(x.c&&x.c!=='t')cs=x.c;if(x.s)OPEN[x.s]=true;setTab(x.c==='t'?'t':x.t);if(x.m&&ms!==x.m)setMs(x.m);
   if(miss)note=miss;panel();const s=miss?'.add':x.f||(x.s?'#s-'+x.s:'');if(s)requestAnimationFrame(()=>{let e=$('panel').querySelector(s);if(!e)return;if(s==='#drill'&&!e.offsetHeight){note='Este proyecto no tiene puertas con bisagras.';panel();return}e=e.closest('.f')||e;e.scrollIntoView({block:e.offsetHeight>300?'start':'center'});e.classList.add('flash');setTimeout(()=>e.classList.remove('flash'),2200)});
 }
+// ---------- Empleados: lista, asignaciones y envío del trabajo ----------
+// G.emp = [{id, name, r: a (arma) | i (instala) | t (las dos), tel}]
+// J.asg = [{e: empleado, r, d y f: fechas AAAA-MM-DD, s: cuándo se envió, h: huella del diseño enviado, t: último avance recibido}]
+// J.wn: indicaciones; J.wc: enviar también los datos del cliente. En J.mon.pl, arm = armado y ok = colocado
+const ROLE={a:'Armar',i:'Instalar',t:'Las dos'},DOES={a:'armar',i:'instalar',t:'armar e instalar'},WKEY='taller-melamina-trabajo';
+const EM=i=>G.emp.find(e=>e.id===i),isDay=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)?s:'';
+const cleanE=o=>o&&isId(o.id)?{id:String(o.id),name:str(o.name,60)||'Empleado',r:Object.hasOwn(ROLE,o.r)?o.r:'t',tel:str(o.tel,30)}:null;
+const cleanA=L=>{const s=new Set();return(Array.isArray(L)?L:[]).slice(0,30).filter(a=>a&&isId(a.e)&&!s.has(a.e)&&s.add(a.e)).map(a=>({e:String(a.e),r:Object.hasOwn(ROLE,a.r)?a.r:'t',d:isDay(a.d),f:isDay(a.f),s:numIn(a.s,[0,1e14],0),h:str(a.h,20),t:numIn(a.t,[0,1e14],0)}))};
+let pg='shop',emo=null,emx=null,wk=null; // pg: pantalla general (taller o empleados); emo: empleado abierto; wk: vista del empleado
+const day=s=>s?new Date(s+'T12:00').toLocaleDateString('es',{day:'numeric',month:'short'}):'',span=a=>a.d&&a.f&&a.d!==a.f?`del ${day(a.d)} al ${day(a.f)}`:a.d?`el ${day(a.d)}`:a.f?`hasta el ${day(a.f)}`:'sin fecha';
+const today0=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].map((n,i)=>String(n).padStart(i?2:4,'0')).join('-')};
+const stamp=t=>new Date(t).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const jobsOf=i=>allP().filter(j=>j.asg?.some(a=>a.e===i)).map(j=>({j,a:j.asg.find(a=>a.e===i)})),armed=j=>j.mon?j.mon.pl.filter(p=>p.arm||p.ok).length:0;
+const openJ=i=>jobsOf(i).filter(x=>!isDone(x.j));
+function emState(e){const t=today0(),L=openJ(e.id),now=L.filter(({a})=>a.d&&a.d<=t&&(a.f||a.d)>=t);return now.length?`Hoy: ${now.map(x=>x.j.name).join(', ')}`:L.length?`${L.length} proyecto${L.length>1?'s':''}: ${L.map(x=>x.j.name).join(', ')}`:'Libre'}
+// Dos trabajos sin terminar con fechas que se cruzan
+function emClash(i){const L=openJ(i).filter(x=>x.a.d);for(let p=0;p<L.length;p++)for(let q=p+1;q<L.length;q++){const a=L[p].a,b=L[q].a;if(a.d<=(b.f||b.d)&&b.d<=(a.f||a.d))return`${L[p].j.name} y ${L[q].j.name} coinciden en fechas.`}return''}
+// Cambia un proyecto aunque no sea el abierto
+function modP(k,f){if(k===J.key){f(J);commit()}else{const j=Object.values(saved).find(j=>j.key===k);if(j){f(j);store()}}}
+// Huella de lo que ve el empleado: avisa si el diseño cambió después de enviarlo
+function finger(j){const t=JSON.stringify([j.items.map(({hrs,seq,...s})=>[s,seq?.m,seq?.o]),j.mon?.pl.map(p=>[p.id,p.n,p.c,p.w,p.x,p.y]),j.mon?.walls,j.mon?.room,j.wn||'']);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)}
+const barH=(t,n,m)=>`<div class="pgr"><span>${t}</span><div class="bar" role="img" aria-label="${n} de ${m}"><i style="width:${m?n/m*100:0}%"></i></div><b>${n} de ${m}</b></div>`;
+const progH=j=>barH('Armados',armed(j),total(j))+barH('Colocados',placed(j),total(j));
+const canLink=()=>{try{return window.top===window&&/^http/.test(location.protocol)}catch{return false}};
+// Tarjeta de una asignación. by: e, se ve en la ficha del empleado; j, en el proyecto
+function asgCard(j,a,by){
+  const e=EM(a.e);if(!e)return'';const k=j.key+'|'+a.e,old=a.s&&a.h&&a.h!==finger(j);
+  return`<div class="ag"><div class="hd"><b>${esc(by==='e'?j.name:e.name)}</b>${btn('agX','Quitar',k,`aria-label="Quitar a ${esc(e.name)} de ${esc(j.name)}"`)}</div>
+  ${seg('agR',Object.entries(ROLE).map(([r,n])=>[k+'|'+r,n]),k+'|'+a.r)}
+  <div class="two">${[['d','Empieza'],['f','Termina']].map(([f,l])=>`<label class="dt"><small>${l}</small><input type="date" data-ag="${k}|${f}" value="${a[f]}"${f==='f'&&a.d?` min="${a.d}"`:''}></label>`).join('')}</div>
+  ${by==='e'?progH(j):''}${old?'<p class="e2">El diseño cambió después de enviarlo. Envíalo otra vez.</p>':''}
+  <div class="row">${btn('agS',a.s?'Enviar otra vez':'Enviar el trabajo',k,`${a.s&&!old?'':'class="big"'}${off(!canLink())}`)}${by==='e'?btn('agO','Abrir proyecto',j.key):''}</div>
+  <p class="mut">${a.s?`Enviado ${stamp(a.s)}. `:''}${a.t?`Último avance: ${stamp(a.t)}.`:a.s?'Todavía sin avance recibido.':''}</p></div>`;
+}
+const linkNote=()=>canLink()?'':'<p class="mut">Para enviar trabajos, usa la app desde tu página: aquí no se pueden crear enlaces.</p>';
+const recvH=()=>`<h2>Recibir avance</h2><p class="mut">Pega el enlace que te mandó el empleado desde su teléfono.</p><div class="rcv"><input type="text" id="rcv" autocomplete="off" placeholder="Enlace de avance" aria-label="Enlace de avance">${btn('rcv','Recibir','','class="big"')}</div>`;
+// Pestaña Equipo del proyecto
+function pCrew(){
+  const A=(J.asg||[]).filter(a=>EM(a.e)),F=G.emp.filter(e=>!A.some(a=>a.e===e.id));
+  return`<h2>Quién hace ${esc(J.name)}</h2>${say()}${progH(J)}${A.map(a=>asgCard(J,a,'j')).join('')||'<p>Todavía no hay nadie asignado.</p>'}
+  ${G.emp.length?F.length?`<label class="f">${lbl('Asignar a')}<select data-agn="${J.key}"><option value="">Elegir…</option>${F.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select></label>`:'':''}
+  <div class="row">${btn('goE',G.emp.length?'Ver empleados':'Añadir empleados','',G.emp.length?'':'class="big"')}</div>${linkNote()}
+  ${txt('J.wn','Indicaciones para el equipo','Dirección, llaves, horario, qué llevar',1)}${chk('J.wc','Enviar también los datos del cliente','Nombre y contacto. Los precios nunca se envían')}
+  <h2>Avance por mueble</h2><table class="av"><thead><tr><th>Mueble</th><th>Armado</th><th>Colocado</th></tr></thead><tbody>${[...J.mon.pl].sort((a,b)=>a.c-b.c).map(p=>`<tr><td><b>${code(p)}</b><small>${esc(J.items.find(s=>s.id===p.id).name)}</small></td><td><input type="checkbox" data-arm="${pkey(p)}" aria-label="${code(p)} armado"${p.arm||p.ok?' checked':''}${p.ok?' disabled':''}></td><td><input type="checkbox" data-ok="${pkey(p)}" aria-label="${code(p)} colocado"${p.ok?' checked':''}></td></tr>`).join('')}</tbody></table>
+  ${recvH()}`;
+}
+// Pantalla de empleados
+function pTeam(){
+  const free=G.emp.filter(e=>!openJ(e.id).length).length;
+  return`<div class="shopb">${btn('shopB',shopFrom==='h'?'← Inicio':'← Volver al diseño')}<h1>Empleados</h1></div>${say()}
+  ${G.emp.length?`<p>${G.emp.length} empleado${G.emp.length>1?'s':''}, ${free} libre${free===1?'':'s'}.</p>`:'<p>Añade a quienes arman e instalan. Después les asignas proyectos y les envías un enlace: en su teléfono ven los pasos en 3D y marcan lo que terminan.</p>'}
+  ${G.emp.map(e=>{const on=emo===e.id,L=jobsOf(e.id),cl=emClash(e.id),F=allP().filter(j=>!isDone(j)&&!j.asg?.some(a=>a.e===e.id));return`<button class="mat emb" data-a="emO" data-v="${e.id}" aria-expanded="${on}"><span class="avt" aria-hidden="true">${esc([...e.name.trim()][0]||'?').toUpperCase()}</span><span>${esc(e.name)}<br><span class="mut" style="font-weight:400">${esc(emState(e))}${cl?' <span class="e2">Fechas cruzadas</span>':''}</span></span><span class="mut">${on?'Cerrar':'Abrir'}</span></button>${on?`<div class="box">
+    ${cl?`<ul class="warn"><li class="e">${esc(cl)}</li></ul>`:''}${txt(`E.${e.id}.name`,'Nombre')}<div class="f w"><span>Qué hace</span>${seg('emR',Object.entries(ROLE).map(([r,n])=>[r,n]),e.r)}</div>${txt(`E.${e.id}.tel`,'Teléfono','Opcional, con código de país. Para enviarle el trabajo por WhatsApp',0,'+41 …')}
+    <h3>Sus proyectos</h3>${L.map(x=>asgCard(x.j,x.a,'e')).join('')||'<p>Ninguno por ahora.</p>'}
+    ${F.length?`<label class="f">${lbl('Asignar un proyecto')}<select data-agp="${e.id}"><option value="">Elegir…</option>${F.map(j=>`<option value="${j.key}">${esc(j.name)}</option>`).join('')}</select></label>`:allP().length?'':'<p class="mut">Cuando crees un proyecto, lo podrás asignar aquí.</p>'}
+    <div class="row">${emx===e.id?`${btn('emDD','Sí, quitar a '+esc(e.name),e.id)}${btn('emD','No','')}`:btn('emD','Quitar empleado',e.id)}${btn('emO','Listo',e.id)}</div></div>`:''}`}).join('')}
+  <div class="row">${btn('emA','+ Añadir empleado','','class="big"')}</div>${linkNote()}${G.emp.length?recvH():''}`;
+}
+function goTeam(i,from){shopFrom=from;shopDs=ds;pg='team';emo=i||null;emx=null;setTab('g');if(from==='h')edit();$('panel').scrollTop=0}
+// ----- Enlaces: todo el trabajo va comprimido dentro del enlace, sin pasar por ningún servidor -----
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function pump(u,st,max){const w=st.writable.getWriter();w.write(u).catch(()=>{});w.close().catch(()=>{});const r=st.readable.getReader(),L=[];let n=0;for(;;){const{done,value}=await r.read();if(done)break;n+=value.length;if(n>max){r.cancel().catch(()=>{});throw 0}L.push(value)}const o=new Uint8Array(n);n=0;for(const v of L){o.set(v,n);n+=v.length}return o}
+async function enc(o){const u=new TextEncoder().encode(JSON.stringify(o));try{return'z'+b64(await pump(u,new CompressionStream('deflate'),1e8))}catch{return'j'+b64(u)}}
+async function dec(s){if(s.length>3e5)throw 0;let u=un64(s.slice(1));if(s[0]==='z')u=await pump(u,new DecompressionStream('deflate'),4e6);else if(s[0]!=='j')throw 0;return JSON.parse(new TextDecoder().decode(u))}
+const base=()=>location.origin+location.pathname;
+// Lo que recibe el empleado: diseño, colores y herrajes. Nada de precios, horas ni ganancias
+function jobData(j,a){
+  const ms=new Set(j.items.flatMap(s=>[s.cb,s.cf,s.cl])),hs=new Set([G.hw.hinge,...j.items.flatMap(s=>s.cols.flatMap(c=>c.zones.map(q=>q.hg)))]),e=EM(a.e);
+  return{v:1,app:typeof APP==='string'?APP:'',J:{name:j.name,client:j.wc?j.client:'',key:j.key,items:j.items.map(({hrs,...s})=>({...s,seq:s.seq&&{...s.seq,ok:[]}})),mon:{...j.mon,fill:undefined}},
+    G:{mats:G.mats.filter(m=>ms.has(m.id)).map(({tex,price,...m})=>m),hinges:G.hinges.filter(h=>hs.has(h.id)).map(({price,...h})=>h),hw:G.hw,cut:G.cut,fondo:{SL:G.fondo.SL,SA:G.fondo.SA},biz:{name:G.biz.name}},w:{e:a.e,n:e.name,r:a.r,d:a.d,f:a.f,t:j.wn||''}};
+}
+async function sendJob(k,i){
+  const j=k===J.key?J:Object.values(saved).find(j=>j.key===k),a=j?.asg?.find(a=>a.e===i),e=EM(i);if(!a||!e)return;
+  if(!j.mon){note='Abre primero ese proyecto una vez para preparar la guía.';panel();return}
+  const url=base()+'#t='+await enc(jobData(j,a)),t=`${e.name}, te toca ${DOES[a.r]}: ${j.name}${a.d||a.f?`, ${span(a)}`:''}. Abre el enlace para ver los pasos en 3D y marcar tu avance.`;
+  if(await sendT(t,url,e.tel,`Trabajo para ${e.name}`))modP(k,j=>{const a=j.asg.find(a=>a.e===i);a.s=Date.now();a.h=finger(j)});panel();
+}
+// Muestra cómo mandar un enlace; devuelve si se compartió o se copió
+let sendBox=null;
+function sendT(text,url,tel,title){
+  return new Promise(res=>{const d=document.createElement('dialog');d.className='snd';const n=(tel||'').replace(/\D/g,'').replace(/^00/,''),full=text+'\n'+url;
+    d.innerHTML=`<h2>${esc(title)}</h2><p>Quien tenga el enlace puede verlo, así que mándalo solo a esa persona.</p><div class="row">${navigator.share?'<button data-x="s" class="big">Compartir…</button>':''}${n.length>6?`<a data-x="w" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(full)}">WhatsApp</a>`:''}<button data-x="c"${navigator.share?'':' class="big"'}>Copiar enlace</button><button data-x="n">Cerrar</button></div><p role="status"></p>`;
+    let ok=false;const end=()=>{if(d.open)d.close();d.remove();sendBox=null;res(ok)};sendBox=d;d.addEventListener('close',end,{once:true});
+    d.onclick=async e=>{const x=e.target.closest('[data-x]')?.dataset.x;if(!x)return;const m=d.querySelector('[role=status]');
+      if(x==='n')return end();if(x==='w'){ok=true;m.textContent='Se abrió WhatsApp. Revisa el mensaje y envíalo allí.';return}
+      if(x==='s'){try{await navigator.share({title,text:full});ok=true;end()}catch(e){if(e.name!=='AbortError')m.textContent='No se pudo compartir. Copia el enlace.'}return}
+      try{await navigator.clipboard.writeText(url);ok=true;m.textContent='Enlace copiado. Pégalo en un mensaje.'}catch{const i=document.createElement('textarea');i.value=url;i.readOnly=true;m.replaceChildren('Copia este enlace:',i);i.select();ok=true}};
+    document.body.append(d);d.showModal()});
+}
+// Avance que manda el empleado: solo lo que tocó
+async function recv(s){
+  let o=null;const m=/#a=([\w-]+)/.exec(s)||/^\s*([zj][\w-]{20,})\s*$/.exec(s);try{o=await dec(m[1])}catch{}
+  if(!o||typeof o.k!=='string'||!o.u||typeof o.u!=='object'){note=/#t=/.test(s)?'Ese enlace es el del trabajo. Pega el que manda el empleado al tocar “Enviar mi avance”.':'Ese enlace no es de un avance. Cópialo completo.';return false}
+  const j=o.k===J.key?J:Object.values(saved).find(j=>j.key===o.k);if(!j?.mon){note='Ese proyecto no está en este dispositivo. Abre la app donde lo diseñaste y pega allí el enlace, en Empleados.';return false}
+  let n=0;const at=numIn(o.t,[0,1e14],0),a0=j.asg?.find(a=>a.e===o.e);if(a0&&at&&at<a0.t){note=`Ya tienes un avance más nuevo de ${EM(o.e)?.name||'ese empleado'}.`;return false}
+  modP(o.k,j=>{for(const p of j.mon.pl){const v=Object.hasOwn(o.u,pkey(p))?o.u[pkey(p)]:null;if(!Array.isArray(v))continue;n++;if(v[0]===0||v[0]===1)p.arm=!!v[0];if(v[1]===0||v[1]===1)p.ok=!!v[1]}const a=j.asg?.find(a=>a.e===o.e);if(a)a.t=at||Date.now()});
+  note=`Avance recibido${EM(o.e)?` de ${EM(o.e).name}`:''}, ${j.name}: ${armed(j)} de ${total(j)} armados y ${placed(j)} colocados.`;return true;
+}
+// ----- Vista del empleado: solo pasos, 3D y avance. No toca los proyectos guardados en el dispositivo -----
+const wkAll=()=>{try{return JSON.parse(localStorage.getItem(WKEY))||{}}catch{return{}}};
+function wkStore(){const A=wkAll(),L=Object.keys(A).sort((a,b)=>A[b].t-A[a].t);for(const k of L.slice(30))delete A[k];A[J.key]={u:wk.u,q:Object.fromEntries(J.items.filter(s=>s.seq).map(s=>[s.id,s.seq])),t:Date.now()};try{localStorage.setItem(WKEY,JSON.stringify(A));full=false}catch{full=true}}
+async function bootWork(s){
+  document.body.classList.add('work');$('home').hidden=true;let o=null;try{o=await dec(s)}catch{}const j=o&&cleanJ(o.J,false);
+  if(!j||!o.w){$('panel').innerHTML=`<h2>No se pudo abrir el trabajo</h2><p>El enlace está incompleto${o&&o.v>1?' o es de una versión más nueva de la app':''}. Pide que te lo envíen otra vez y ábrelo tocándolo, sin copiar solo una parte.</p>`;return}
+  G=cleanG(o.G);G.biz.name=str(o.G?.biz?.name,120);J=j;if(isId(o.J.key))J.key=String(o.J.key);J.name=str(o.J.name,60)||J.name;
+  wk={e:isId(o.w.e)?String(o.w.e):'',n:str(o.w.n,60),r:Object.hasOwn(ROLE,o.w.r)?o.w.r:'t',d:isDay(o.w.d),f:isDay(o.w.f),t:str(o.w.t,800),u:{}};
+  tab='m';ms=wk.r==='i'?'u':'a';vm='i';refresh();
+  const m=wkAll()[J.key];if(m){for(const p of J.mon.pl){const v=m.u&&Object.hasOwn(m.u,pkey(p))?m.u[pkey(p)]:null;if(Array.isArray(v)){wk.u[pkey(p)]=[v[0]?1:0,v[1]?1:0];p.arm=!!v[0];p.ok=!!v[1]}}for(const s of J.items){const q=m.q&&Object.hasOwn(m.q,s.id)?m.q[s.id]:null;if(q&&s.seq&&q.m===s.seq.m&&Array.isArray(q.ok))s.seq.ok=q.ok.filter(x=>typeof x==='string').slice(0,400)}}
+  $('name').readOnly=true;document.title=J.name;refresh();panel();syncView();commit();if(!is3)go3();
+}
+function pWork(){
+  const both=wk.r==='t',n=total(J),steps=ms==='u'&&sst>=0&&setSteps()[sst];
+  const hd=`<div class="wkh"><p>${[wk.n&&`Hola, ${esc(wk.n)}.`,`Te toca ${DOES[wk.r]}${wk.d||wk.f?`, ${span(wk)}`:''}.`].filter(Boolean).join(' ')}</p>${wk.t?`<div class="wkn"><b>Indicaciones</b><p>${esc(wk.t).replace(/\n/g,'<br>')}</p></div>`:''}${J.client?`<p class="mut">${esc(J.client).replace(/\n/g,'<br>')}</p>`:''}
+  ${wk.r!=='i'?barH('Armados',armed(J),n):''}${wk.r!=='a'?barH('Colocados',placed(J),n):''}<div class="row">${btn('wkS','Enviar mi avance','','class="big"')}</div>${say()}</div>`,on=steps||ms==='a'&&stp>=0; // con un paso abierto, primero va el paso
+  return`${on?'':hd}${both?sub('ms',[['a','Armar'],['u','Instalar']],ms):''}
+  ${ms==='a'?`${pArm()}`:steps?pSetStep():`<h2>Instalación</h2>${J.mon.pl.length>1?`<div class="row">${btn('stepG','Ver paso a paso',0,'class="big"')}</div><p class="mut">O pulsa Reproducir en el 3D para ver todo el orden.</p>`:''}<div id="mlist">${monList()}</div><div class="row">${btn('mguide','Ver guía de montaje (PDF)')}</div>`}${on?`<h2>Tu trabajo</h2>${hd}`:''}`;
+}
+const armList=()=>`<h3>${S.q>1?'Marca los que ya armaste':'Al terminar'}</h3>${J.mon.pl.filter(p=>p.id===S.id).sort((a,b)=>a.c-b.c).map(p=>`<label class="f"><span><b>${code(p)}</b> ya está armado</span><input type="checkbox" data-arm="${pkey(p)}"${p.arm||p.ok?' checked':''}${p.ok?' disabled':''}></label>`).join('')}`;
+// Marcas de armado y colocado, del taller o del empleado
+function markP(k,f,v){const p=J.mon.pl.find(p=>pkey(p)===k);if(!p)return;p[f]=v;if(wk)wk.u[k]=[p.arm||p.ok?1:0,p.ok?1:0];commit();if(wk||ms==='q')panel()}
+async function wkSend(){const url=base()+'#a='+await enc({v:1,k:J.key,e:wk.e,u:wk.u,t:Date.now()});await sendT(`Avance de ${wk.n||'mi trabajo'} en ${J.name}: ${armed(J)} de ${total(J)} armados, ${placed(J)} colocados.`,url,'','Enviar mi avance')}
 // ---------- Página principal ----------
 // Cada proyecto tiene una clave fija (key); en 'saved' se guarda por su nombre, que no se repite. El abierto se guarda solo al salir de él.
 let hf='all',hq='',hopen='',hdel='',fromHome=false;const HASH='#editar',CKEY='taller-melamina-copia';
@@ -1425,7 +1555,7 @@ function thumb(items,mon){
   return`<svg viewBox="-8 -8 ${X1-X0+16} ${Y1+16}" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g stroke="#141a33" stroke-opacity=".55" vector-effect="non-scaling-stroke" stroke-width="${Math.max(4,(X1-X0)/260)}">${o}</g></svg>`;
 }
 const hb=(a,t,v='',o='')=>`<button data-h="${a}" data-v="${esc(v)}" ${o}>${t}</button>`,count=j=>{const n=total(j);return`${n} mueble${n>1?'s':''}`};
-const card=j=>{const[c,t]=status(j),open=hopen===j.key,k=j.key;return`<article class="pj"><button class="pjm" data-h="open" data-v="${k}"><span class="th">${thumb(j.items,j.mon)}</span><span class="tx"><b>${esc(j.name)}</b><span>${[j.client&&esc(j.client.split('\n')[0]),count(j),when(j.upd)].filter(Boolean).join(', ')}</span><i class="st ${c}">${t}</i></span></button><button class="more" data-h="more" data-v="${k}" aria-expanded="${open}" aria-label="Más opciones de ${esc(j.name)}">⋯</button>
+const card=j=>{const[c,t]=status(j),open=hopen===j.key,k=j.key;return`<article class="pj"><button class="pjm" data-h="open" data-v="${k}"><span class="th">${thumb(j.items,j.mon)}</span><span class="tx"><b>${esc(j.name)}</b><span>${[j.client&&esc(j.client.split('\n')[0]),count(j),when(j.upd)].filter(Boolean).join(', ')}</span>${(j.asg||[]).some(a=>EM(a.e))?`<span>${esc(joinY(j.asg.filter(a=>EM(a.e)).map(a=>EM(a.e).name)))}</span>`:''}<i class="st ${c}">${t}</i></span></button><button class="more" data-h="more" data-v="${k}" aria-expanded="${open}" aria-label="Más opciones de ${esc(j.name)}">⋯</button>
   ${open?`<div class="ops">${hdel===k?`<p>¿Borrar “${esc(j.name)}”? No se puede recuperar.</p>${hb('del','Sí, borrar',k,'class="red"')}${hb('nodel','No')}`:`${hb('view','Ver en 3D',k)}${hb('go','Guía de armado',k+'|a')}${hb('go','Presupuesto',k+'|p')}${hb('done',isDone(j)?'Volver a en curso':'Marcar terminado',k)}${hb('ren','Nombre y cliente',k)}${hb('dup','Duplicar',k)}${canSave()?hb('exp','Descargar',k):''}${hb('askdel','Borrar',k)}`}</div>`:''}</article>`};
 function listP(){
   const A=allP(),q=hq.trim().toLowerCase(),L=A.filter(j=>(hf==='all'||(hf==='fin')===isDone(j))&&(!q||(j.name+' '+j.client).toLowerCase().includes(q)));
@@ -1441,6 +1571,7 @@ function home(){
   <section><h2>Crear un proyecto</h2><p>Empieza por el lugar: la app ajusta los muebles a tus paredes.</p><div class="shp">${Object.entries(RF).map(([k,[t]])=>hb('room',shI(k)+(k==='I'?'Una pared':t),k)).join('')}</div><p>O diseña un mueble suelto:</p><div class="tpl">${['Desde cero',...Object.keys(PRESETS)].map(n=>`<button data-h="new" data-v="${n}"><span class="th">${thumb([blank(n)])}</span>${n}</button>`).join('')}</div></section>
   <section><div class="hd"><h2>Mis proyectos</h2>${hb('file','Abrir archivo')}</div>
   ${A.length?`<div class="flt">${[['all',`Todos (${A.length})`],['cur',`En curso (${A.length-fin})`],['fin',`Terminados (${fin})`]].map(([v,t])=>hb('flt',t,v,`aria-pressed="${hf===v}"`)).join('')}${A.length>5?`<input type="text" id="hq" placeholder="Buscar por nombre o cliente" aria-label="Buscar proyectos" autocomplete="off" value="${esc(hq)}">`:''}</div>`:''}<div id="hlist">${listP()}</div></section>
+  <section><div class="hd"><h2>Empleados</h2>${G.emp.length?hb('team','Ver todos'):''}</div>${G.emp.length?`<div class="shop">${G.emp.slice(0,12).map(e=>`<button data-h="team" data-v="${e.id}"${emClash(e.id)?' class="due"':''}><b>${esc(e.name)}</b><span>${esc(emState(e))}</span></button>`).join('')}</div>`:`<p class="mut">Asigna proyectos a tu gente y envíales un enlace para que vean cómo armar e instalar, paso a paso.</p>${hb('team','+ Añadir empleados')}`}</section>
   ${prep.every(p=>p[1])||hidePrep()?'':`<section><div class="hd"><h2>Prepara tu taller</h2>${hb('noprep','Ocultar')}</div><p class="mut">Una sola vez. Después, el precio de cada proyecto sale solo.</p><ul class="how">${prep.map(([t,ok,go],i)=>`<li${ok?' class="ok"':''}><b>${ok?'✓':i+1}</b>${hb('setup',t,go)}</li>`).join('')}</ul></section>`}
   <section><h2>Ajustes del taller</h2><div class="shop">${SHOP.filter(x=>SUM[x[0]]&&(x[0]!=='copia'||canSave())).map(([i,t])=>{const sub=i==='copia'?copy?`Última: ${when(copy)}`:'Todavía ninguna':SUM[i]();return`<button data-h="shop" data-v="${i}"${i==='copia'&&old||i==='ver'&&newV?' class="due"':''}><b>${t}</b><span>${esc(sub)}</span></button>`}).join('')}</div>
   ${old?'<p class="mut">Tus proyectos están solo en este dispositivo. Descarga una copia para no perderlos.</p>':''}</section></main>`;
@@ -1452,7 +1583,7 @@ function showHome(on){
   if(on){wz=null;stopPlay();if(document.body.classList.contains('show'))present(false);keep();store();hopen=hdel='';home()}
   $('home').hidden=!on;$('stage').inert=$('side').inert=on;document.body.classList.toggle('athome',on);if(on)$('home').scrollTop=0;else{draw();if(is3)size3()}
 }
-const route=()=>showHome(location.hash!==HASH),edit=()=>{try{location.hash=HASH}catch{}if(!$('home').hidden)showHome(false)};
+const route=()=>wk?0:showHome(location.hash!==HASH),edit=()=>{try{location.hash=HASH}catch{}if(!$('home').hidden)showHome(false)};
 function openP(k){ // cambia de proyecto; el anterior queda guardado
   if(k!==J.key){const j=Object.values(saved).find(j=>j.key===k);if(!j)return false;keep();J=cleanJ(j,true);sel={c:0,z:0};mw=0;mk='';os=-1;inR=false;stp=-1;ds='m';wipe();note='';refresh();commit()}return true;
 }
@@ -1476,10 +1607,10 @@ const H={
   noprep(){try{localStorage.setItem(PKEY,1)}catch{}home()},setup(v){const[t,s]=v.split('|');if(t==='g')return goShop(s,'h');edit();jumpTo({t,s})},ren(k){if(openP(k)){edit();jumpTo({t:'p',s:'cli'})}},
   more(k){hopen=hopen===k?'':k;hdel='';reList()},askdel(k){hdel=k;reList()},nodel(){hdel='';reList()},
   del(k){for(const n in saved)if(saved[n].key===k)delete saved[n];if(J.key===k){const L=allP().filter(j=>j.key!==k);J=L[0]?cleanJ(L[0],true):sample();sel={c:0,z:0};wipe();refresh();panel();commit()}hopen=hdel='';store();home()},
-  dup(k){const j=cleanJ(allP().find(j=>j.key===k),false);j.key=uid();j.name=(j.name+' copia').slice(0,60);j.upd=Date.now();j.done=undefined;for(const s of j.items)if(s.seq)s.seq.ok=[];if(j.mon)for(const p of j.mon.pl)p.ok=false;put(j);hopen='';store();home()},
+  dup(k){const j=cleanJ(allP().find(j=>j.key===k),false);j.key=uid();j.name=(j.name+' copia').slice(0,60);j.upd=Date.now();j.done=undefined;j.asg=[];for(const s of j.items)if(s.seq)s.seq.ok=[];if(j.mon)for(const p of j.mon.pl)p.ok=p.arm=false;put(j);hopen='';store();home()},
   done(k){const j=allP().find(j=>j.key===k);j.done=!isDone(j);j.upd=Date.now();if(j===J)keep();store();home()},
   exp(k){const j=allP().find(j=>j.key===k);if(j)expJ(j)},file(){$('file').click()},flt(v){hf=v;hopen='';home()},
-  shop(i){goShop(i,'h')}
+  shop(i){goShop(i,'h')},team(i){goTeam(i,'h');if(!G.emp.length)B.emA()}
 };
 const hnote=()=>{if($('home').hidden)return;const p=document.createElement('p');p.className='tip';p.setAttribute('role','alert');p.textContent=note;$('home').querySelector('main').prepend(p);$('home').scrollTop=0},reList=()=>{$('hlist').innerHTML=listP()},sample=()=>({...newJ(preset('Ropero')),name:'Dormitorio',demo:true});
 $('panel').addEventListener('input',e=>{if(e.target.id==='fq'){fq=e.target.value;$('flist').innerHTML=findL()}});
@@ -1567,14 +1698,14 @@ pv.addEventListener('close',()=>{pio?.disconnect();pdoc=null;plive.clear();clear
 addEventListener('resize',()=>{if(!pdoc||!pv.open)return;const b=Math.min(pvb.clientWidth-24,pdoc.d.w*4.6);if(Math.abs(b-pbase)<1)return;const f=pvb.scrollTop/Math.max(1,pvb.scrollHeight);pbase=b;sizePdf();pvb.scrollTop=f*pvb.scrollHeight;for(const p of plive)inkPdf(p)});
 $('home').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)H[b.dataset.h](b.dataset.v)});
 $('home').addEventListener('input',e=>{if(e.target.dataset.wzo&&wz){const[i,k]=e.target.dataset.wzo.split('|');wz.o[i][k]=Math.max(0,Math.round(parseFloat(e.target.value.replace(',','.')))||0);$('wzp').innerHTML=withJ(()=>planSVG(false));return}const z=e.target.dataset.wz;if(z!==undefined&&wz){const v=Math.round(parseFloat(e.target.value.replace(',','.')))||0;wz.ed=true;if(z==='h'||z==='fr')wz[z]=v;else wz.w[z]=v;$('wzp').innerHTML=withJ(()=>planSVG(false));$('wzm').textContent=wzT();$('wzm').className=wzOk()?'mut':'e2';return}if(e.target.id==='hq'){hq=e.target.value;reList()}});
-$('homeb').onclick=()=>{location.hash='inicio';showHome(true)};addEventListener('hashchange',()=>{if($('home').hidden!==(location.hash===HASH))route()});
+$('homeb').onclick=()=>{location.hash='inicio';showHome(true)};addEventListener('hashchange',()=>{if(/^#[ta]=/.test(location.hash)){location.reload();return}if(wk)return;if($('home').hidden!==(location.hash===HASH))route()});
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;if(B[a])return B[a](v);const[c,q]=cur();if(isSet()&&!/^(bring|addW|addU|en[A-Z])$/.test(a))J.mon.fix=true;SC=null;note='';A[a](c,q,v);act(true)});
 function setP(el,final){
   const p=el.dataset.p,[o,k]=ref(p);if(/^U\./.test(p))J.mon.fix=true;
   if(el.type==='checkbox'){o[k]=el.checked;return}
   if(k==='size'){[o.SL,o.SA]=el.value.split('x').map(Number);const b=p.slice(0,-5);for(const x of['SL','SA'])$(id(b+'.'+x)).value=o[x];return}
   if(k==='canto'||k==='cup'){o[k]=+el.value;return}if(el.tagName==='SELECT'){o[k]=el.value;return}
-  if('t'in el.dataset){o[k]=el.value.slice(0,el.tagName==='TEXTAREA'?800:120);if(final&&k==='name'&&!o[k].trim())el.value=o[k]=p[0]==='J'?'Proyecto':p[0]==='H'?'Bisagra':p[0]==='W'?`Pared ${mw+1}`:'Melamina';if(final&&k==='lens'&&!lensOf(G.hw).length)el.value=o[k]=newG().hw.lens;return}
+  if('t'in el.dataset){o[k]=el.value.slice(0,el.tagName==='TEXTAREA'?800:120);if(final&&k==='name'&&!o[k].trim())el.value=o[k]=p[0]==='J'?'Proyecto':p[0]==='H'?'Bisagra':p[0]==='E'?'Empleado':p[0]==='W'?`Pared ${mw+1}`:'Melamina';if(final&&k==='lens'&&!lensOf(G.hw).length)el.value=o[k]=newG().hw.lens;return}
   const v=parseFloat(String(el.value).replace(',','.'));if(k==='rt'||k==='mg'){const L=lim(p);if(!el.value.trim())o[k]=null;else if(v>=L[0]&&v<=L[1])o[k]=r2(v);if(final)el.value=o[k]??'';return}
   if(p.startsWith('q.sp.')){
     const q=cur()[1],i=+k;if(v>=0){const g=own(q);q.sp[i]=Math.round(v);if(final){q.sp[i]=clamp(q.sp[i],[0,Math.floor(g.h1-S.t)]);q.sp.sort((a,b)=>a-b)}}
@@ -1597,7 +1728,9 @@ document.addEventListener('click',e=>{const t=e.target;if(t!==fresh)return;fresh
 function setPR(t,final){if(!ref(t.dataset.p)[0])return;const p=t.dataset.p,W=p==='S.W',V=/^V\./.test(p),o=W&&room()?R.ext.x1-R.ext.x0:0,w0=V&&room()?J.mon.walls.map((_,i)=>wid(i)):null;setP(t,final);refresh();
   if(o&&R.ext.x1-R.ext.x0!==o){shiftW(S.id,o);refresh()}if(w0){J.mon.walls.forEach((_,i)=>{const d=wid(i)-w0[i];if(!d)return;for(const u of onWall(i))if(u.s.bs==='r')u.p.x=Math.max(0,u.p.x+d);for(const o of feats(i))if(o.r)o.x=Math.max(0,o.x+d)});refresh()}}
 $('panel').addEventListener('input',e=>{const t=e.target;if(!t.dataset.p)return;setPR(t);if($('swbig')&&t.type==='color')$('swbig').style.backgroundColor=t.value});
-$('panel').addEventListener('change',e=>{const t=e.target;if(t.dataset.nj){const k=t.dataset.nj;J.mon.nj=(J.mon.nj||[]).filter(x=>x!==k);if(!t.checked)J.mon.nj.push(k);SC=null;panel();commit();return}if(t.dataset.ok){J.mon.pl.find(p=>pkey(p)===t.dataset.ok).ok=t.checked;commit();return}if(!t.dataset.p)return;setPR(t,true);commit();if(/^S\.l[lrt]$/.test(t.dataset.p))panel()});
+$('panel').addEventListener('change',e=>{const t=e.target;if(t.dataset.nj){const k=t.dataset.nj;J.mon.nj=(J.mon.nj||[]).filter(x=>x!==k);if(!t.checked)J.mon.nj.push(k);SC=null;panel();commit();return}if(t.dataset.ok){markP(t.dataset.ok,'ok',t.checked);return}if(t.dataset.arm){markP(t.dataset.arm,'arm',t.checked);return}
+  if(t.dataset.ag){const[k,e,f]=t.dataset.ag.split('|');modP(k,j=>{const a=j.asg.find(a=>a.e===e);a[f]=isDay(t.value);if(a.d&&a.f&&a.f<a.d)a[f==='d'?'f':'d']=a[f]});panel();return}
+  if('agn'in t.dataset||'agp'in t.dataset){if(!t.value)return;const k=t.dataset.agn||t.value,e=t.dataset.agn?t.value:t.dataset.agp;modP(k,j=>{(j.asg??=[]).push({e,r:EM(e).r,d:'',f:'',s:0,h:'',t:0})});panel();return}if(!t.dataset.p)return;setPR(t,true);commit();if(/^S\.l[lrt]$/.test(t.dataset.p))panel()});
 document.querySelector('nav').addEventListener('click',e=>{const t=e.target.closest('[data-tab]')?.dataset.tab;if(t)setTab(t);if(t==='h'&&matchMedia('(pointer:fine)').matches)$('fq').focus()});
 $('name').maxLength=50;let wasName='';$('name').addEventListener('focus',()=>{wasName=S.name});$('name').addEventListener('input',e=>{(nameJ()?J:S).name=e.target.value});$('name').addEventListener('change',()=>{if(nameJ()){J.name=J.name.trim()||'Proyecto';$('name').value=J.name;commit();return}S.name=S.name.trim()||'Mueble';if(J.items.length===1&&J.name.replace(/ \d+$/,'')===wasName)J.name=S.name;$('name').value=S.name;commit();const b=document.querySelector(`.chips [data-v="${J.cur}"]`);if(b)b.textContent=S.name+(S.q>1?` × ${S.q}`:'')});
 const jump=d=>{if(!hist[hi+d])return;hi+=d;J=JSON.parse(hist[hi]);refresh();panel();store()};
@@ -1623,11 +1756,13 @@ $('img').onchange=async e=>{
   refresh();store();panel();
 };
 function start(d){
+  if(/^#t=/.test(location.hash)){bootWork(location.hash.slice(3));return}
   let l=null;try{l=JSON.parse(localStorage.getItem(KEY));if(!l){const o=JSON.parse(localStorage.getItem(OLD));if(o)l=migrate(o)}}catch{}
   G=cleanG(l?.G);for(const n in l?.saved||{}){const j=cleanJ(l.saved[n],true);if(j){j.name=n;saved[n]=j}}
   J=cleanJ(d?.J,true)||cleanJ(l?.J,true)||sample();
   {const t=saved[J.name];if(t&&t.key!==J.key&&JSON.stringify([t.items.map(x=>({...x,id:0})),t.client])===JSON.stringify([J.items.map(x=>({...x,id:0})),J.client]))J.key=t.key}
   if('dmctpgh'.includes(d?.tab||'-'))tab=d.tab;if(d?.sel)sel=d.sel;refresh();panel();syncView();commit();if(d?.J)showHome(false);else route();
+  if(/^#a=/.test(location.hash)){const h=location.hash;location.hash='inicio';recv(h).then(ok=>{if(ok)refresh();const n=note;goTeam('','h');note=n;panel()})}
 }
 // Uso sin internet: sw.js guarda la app. Una versión nueva se descarga y espera hasta que la persona la confirme.
 // Cada versión tiene su almacén; el de nombre 'estado' dice cuál se usa. Cerrar la app no cambia de versión.
