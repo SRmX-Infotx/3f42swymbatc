@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.33.0",
+  "f": "2026-12-28",
+  "c": [
+   "Puertas y cajones se abren también con todos los muebles juntos: tócalos en la vista Cliente o usa el botón Puertas",
+   "Se detienen al tocar otro mueble, la pared o un aparato"
+  ]
+ },
+ {
   "v": "1.32.0",
   "f": "2026-12-28",
   "c": [

@@ -1,4 +1,4 @@
-// Vista 3D con WebGL, sin bibliotecas. solids: {x,y,z,w,h,d,color,img,tw,th,g,gh, (gh: opacidad, si deja ver lo de atrás)piv:{x,z,a}} gira sobre un eje vertical; piv:{y,z,a,ax:'x'}, sobre uno horizontal
+// Vista 3D con WebGL, sin bibliotecas. solids: {x,y,z,w,h,d,color,img,tw,th,g,gh, (gh: opacidad, si deja ver lo de atrás)piv:{x,z,a}} gira sobre un eje vertical; piv:{y,z,a,ax:'x'}, sobre uno horizontal. wv:{x,z,a}: giro vertical de toda la pared, después de piv
 class Vista3D{
   constructor(cv){
     const gl=this.gl=cv.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false});if(!gl)throw Error('sin WebGL');
@@ -24,7 +24,8 @@ class Vista3D{
     for(const s of solids){
       const o=[s.x,s.y,s.z],e=[s.w,s.h,s.d];if(!(e[0]>0&&e[1]>0&&e[2]>0))continue;
       const out=of(s.img||null,s.gh),c=s.img?[1,1,1]:rgb(s.color),gi='xyz'.indexOf(s.g),ca=Math.cos(s.piv?.a||0),sa=Math.sin(s.piv?.a||0);
-      const rot=(v,d)=>{if(!s.piv)return v;if(s.piv.ax){const Y=v[1]-(d?0:s.piv.y),Zz=v[2]-(d?0:s.piv.z);return[v[0],Y*ca-Zz*sa+(d?0:s.piv.y),Y*sa+Zz*ca+(d?0:s.piv.z)]}const X=v[0]-(d?0:s.piv.x),Zz=v[2]-(d?0:s.piv.z);return[X*ca+Zz*sa+(d?0:s.piv.x),v[1],-X*sa+Zz*ca+(d?0:s.piv.z)]};
+      const wc=Math.cos(s.wv?.a||0),wn=Math.sin(s.wv?.a||0),rot=(v,d)=>{const q=rot1(v,d);if(!s.wv)return q;const X=q[0]-(d?0:s.wv.x),Z=q[2]-(d?0:s.wv.z);return[X*wc+Z*wn+(d?0:s.wv.x),q[1],-X*wn+Z*wc+(d?0:s.wv.z)]};
+      const rot1=(v,d)=>{if(!s.piv)return v;if(s.piv.ax){const Y=v[1]-(d?0:s.piv.y),Zz=v[2]-(d?0:s.piv.z);return[v[0],Y*ca-Zz*sa+(d?0:s.piv.y),Y*sa+Zz*ca+(d?0:s.piv.z)]}const X=v[0]-(d?0:s.piv.x),Zz=v[2]-(d?0:s.piv.z);return[X*ca+Zz*sa+(d?0:s.piv.x),v[1],-X*sa+Zz*ca+(d?0:s.piv.z)]};
       for(let a=0;a<3;a++)for(const q of[0,1]){
         const u=(a+1)%3,v=(a+2)%3,n=[0,0,0];n[a]=q?1:-1;const N=rot(n,true);
         for(const[i,j]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const P=o.slice();P[a]+=q*e[a];P[u]+=i*e[u];P[v]+=j*e[v];
@@ -43,7 +44,7 @@ class Vista3D{
     const X=[ca,0,-sa],Y=[-sa*sp,cp,-ca*sp],Q=[sa*cp,sp,ca*cp],E=c.map((v,i)=>v+Q[i]*d),D=X.map((v,i)=>v*nx*as/f+Y[i]*ny/f-Q[i]);
     let best=null,bt=1/0;
     for(const s of solids){
-      let e=E,v=D;if(s.piv?.ax){const k=Math.cos(s.piv.a),n=Math.sin(s.piv.a),y=E[1]-s.piv.y,z=E[2]-s.piv.z;e=[E[0],y*k+z*n+s.piv.y,-y*n+z*k+s.piv.z];v=[D[0],D[1]*k+D[2]*n,-D[1]*n+D[2]*k]}else if(s.piv){const k=Math.cos(s.piv.a),n=Math.sin(s.piv.a),x=E[0]-s.piv.x,z=E[2]-s.piv.z;e=[x*k-z*n+s.piv.x,E[1],x*n+z*k+s.piv.z];v=[D[0]*k-D[2]*n,D[1],D[0]*n+D[2]*k]}
+      let e=E,v=D;if(s.wv){const k=Math.cos(s.wv.a),n=Math.sin(s.wv.a),x=E[0]-s.wv.x,z=E[2]-s.wv.z;e=[x*k-z*n+s.wv.x,E[1],x*n+z*k+s.wv.z];v=[D[0]*k-D[2]*n,D[1],D[0]*n+D[2]*k]}const E0=e,D0=v;if(s.piv?.ax){const k=Math.cos(s.piv.a),n=Math.sin(s.piv.a),y=E0[1]-s.piv.y,z=E0[2]-s.piv.z;e=[E0[0],y*k+z*n+s.piv.y,-y*n+z*k+s.piv.z];v=[D0[0],D0[1]*k+D0[2]*n,-D0[1]*n+D0[2]*k]}else if(s.piv){const k=Math.cos(s.piv.a),n=Math.sin(s.piv.a),x=E0[0]-s.piv.x,z=E0[2]-s.piv.z;e=[x*k-z*n+s.piv.x,E0[1],x*n+z*k+s.piv.z];v=[D0[0]*k-D0[2]*n,D0[1],D0[0]*n+D0[2]*k]}
       const o=[s.x,s.y,s.z],w=[s.w,s.h,s.d];let a=0,b=1/0;
       for(let i=0;i<3;i++){if(Math.abs(v[i])<1e-9){if(e[i]<o[i]||e[i]>o[i]+w[i]){a=1;b=0}continue}const p=(o[i]-e[i])/v[i],q=(o[i]+w[i]-e[i])/v[i];a=Math.max(a,Math.min(p,q));b=Math.min(b,Math.max(p,q))}
       if(a<=b&&a<bt){bt=a;best=s}
@@ -62,7 +63,8 @@ class Vista3D{
   }
   // ¿Se encajan dos sólidos? (ejes separadores; hasta 0,5 mm cuenta como tocarse)
   static hit(a,b){
-    const box=s=>{const c=Math.cos(s.piv?.a||0),n=Math.sin(s.piv?.a||0),h=[s.w/2,s.h/2,s.d/2],p=[s.x+h[0],s.y+h[1],s.z+h[2]];
+    const box=s=>{const q=box1(s);if(!s.wv)return q;const c=Math.cos(s.wv.a),n=Math.sin(s.wv.a),R=(v,x,z)=>{const X=v[0]-x,Z=v[2]-z;return[X*c+Z*n+x,v[1],-X*n+Z*c+z]};return{p:R(q.p,s.wv.x,s.wv.z),h:q.h,e:q.e.map(v=>R(v,0,0))}};
+    const box1=s=>{const c=Math.cos(s.piv?.a||0),n=Math.sin(s.piv?.a||0),h=[s.w/2,s.h/2,s.d/2],p=[s.x+h[0],s.y+h[1],s.z+h[2]];
       if(!s.piv)return{p,h,e:[[1,0,0],[0,1,0],[0,0,1]]};const z=p[2]-s.piv.z;
       if(s.piv.ax){const y=p[1]-s.piv.y;return{p:[p[0],y*c-z*n+s.piv.y,y*n+z*c+s.piv.z],h,e:[[1,0,0],[0,c,n],[0,-n,c]]}}
       const x=p[0]-s.piv.x;return{p:[x*c+z*n+s.piv.x,p[1],-x*n+z*c+s.piv.z],h,e:[[c,0,-n],[0,1,0],[n,0,c]]}};

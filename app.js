@@ -198,7 +198,7 @@ const ro=new ResizeObserver(()=>{draw();if(is3)size3()});ro.observe($('view'));
 let T=null,cam={a:.6,p:.28,r:1,t:[0,0,0]},solids=[],moving=false;
 // Cuánto está abierta cada puerta o cajón: v = ahora, to = destino (0 cerrado, 1 abierto)
 let mov=new Map(),movOf=-1,raf=0;
-const amt=k=>{if(!mov.has(k))mov.set(k,{v:0,to:+opened});return mov.get(k)},ez=v=>v*v*(3-2*v);
+const amt=k=>{const m=k.includes('#')?rmv:mov;if(!m.has(k))m.set(k,{v:0,to:m===mov?+opened:0});return m.get(k)},ez=v=>v*v*(3-2*v);
 // Posición de una pieza abierta en la proporción a. La bisagra mete la hoja hacia el hueco y, pasados 90°, la adelanta
 function pose(b,a){
   if(!b.door&&!b.flap)return{x:b.x,y:b.y,z:b.z+(b.slide||0)*a,piv:null};
@@ -206,22 +206,24 @@ function pose(b,a){
   if(b.door){const x=b.x+b.door*s;return{x,y:b.y,z,piv:{x:b.door>0?x:x+b.w,z:pz,a:-b.door*th}}}
   const y=b.y-b.flap*s;return{x:b.x,y,z,piv:{ax:'x',y:b.flap>0?y+b.h:y,z:pz,a:-b.flap*th}};
 }
-const knob=b=>{const h=handle(b,S.H);return{ox:h.x-b.x,oy:h.y-b.y,w:h.w,h:h.h}};
+const knob=(b,s=S)=>{const h=handle(b,s.H);return{ox:h.x-b.x,oy:h.y-b.y,w:h.w,h:h.h}};
 // Piezas que se mueven juntas: hoja o frente con su agarradera, y la caja del cajón como un solo bloque
 let units=[],fixed=[],frame=0;
-function makeUnits(){
-  const m=new Map();fixed=R.boxes.filter(b=>b.mat==='l');
-  for(const b of R.boxes){if(!b.mv)continue;let u=m.get(b.mv);if(!u)m.set(b.mv,u={id:b.mv,zone:b.mv.slice(1).replace(/-\d+$/,''),door:b.mv[0]==='p',main:null,box:null});
+function unitsMv(B,pre='',s,o){
+  const m=new Map();
+  for(const b of B){if(!b.mv)continue;let u=m.get(b.mv);if(!u)m.set(b.mv,u={id:pre+b.mv,zone:pre+b.mv.slice(1).replace(/-\d+$/,''),door:b.mv[0]==='p',main:null,box:null,s,o});
     if(b.door||b.flap||b.front||b.inner)u.main=b;else if(!u.box)u.box={...b};else{const q=u.box;for(const[k,l]of[['x','w'],['y','h'],['z','d']]){const e=Math.max(q[k]+q[l],b[k]+b[l]);q[k]=Math.min(q[k],b[k]);q[l]=e-q[k]}}}
-  units=[...m.values()].sort((a,b)=>a.door-b.door);
+  return[...m.values()].sort((a,b)=>a.door-b.door);
 }
+function makeUnits(){fixed=R.boxes.filter(b=>b.mat==='l');units=unitsMv(R.boxes)}
 function shapes(u,v){
   const a=ez(v),b=u.main,p=pose(b,a),L=[{...b,...p}];
-  if(b.mat==='f'&&!b.nopull){const k=knob(b);L.push({x:p.x+k.ox,y:p.y+k.oy,z:p.z+b.d,w:k.w,h:k.h,d:22,piv:p.piv})}
-  if(u.box)L.push({...u.box,...pose(u.box,a)});return L;
+  if(b.mat==='f'&&!b.nopull){const k=knob(b,u.s);L.push({x:p.x+k.ox,y:p.y+k.oy,z:p.z+b.d,w:k.w,h:k.h,d:22,piv:p.piv})}
+  if(u.box)L.push({...u.box,...pose(u.box,a)});return u.o?L.map(q=>placeR(q,u.o)):L;
 }
 function blocker(u,v){
-  const L=shapes(u,v);if(fixed.some(f=>L.some(s=>Vista3D.hit(s,f))))return true;
+  const L=shapes(u,v);if(u.o&&!u.fx){const C=shapes(u,0),k=u.id.split('#')[0];u.fx=fixed.filter(f=>f.own!==k&&!C.some(s=>Vista3D.hit(s,f)))} // lo que ya toca cerrada no cuenta
+  if((u.fx||fixed).some(f=>L.some(s=>Vista3D.hit(s,f))))return true;
   return units.find(o=>o!==u&&(o.cur??=shapes(o,amt(o.id).v)).some(f=>L.some(s=>Vista3D.hit(s,f))));
 }
 // Un paso de movimiento: cada pieza avanza hasta tocar algo. Un cajón empuja la puerta vecina que le estorba.
@@ -235,7 +237,7 @@ function advance(dt){
 }
 // Al cambiar el diseño: vuelve a colocar todo desde cerrado, sin animación
 function settle(){
-  if(!T)return;if(movOf!==J.cur){mov.clear();movOf=J.cur;cam.r=1;cam.t=[0,0,0]}
+  shutR();if(!T)return;if(movOf!==J.cur){mov.clear();movOf=J.cur;cam.r=1;cam.t=[0,0,0]}
   makeUnits();const ids=new Set(units.map(u=>u.id));for(const k of[...mov.keys()])if(!ids.has(k))mov.delete(k);
   for(const u of units)amt(u.id).v=0;for(let i=0;i<150&&advance(.04);i++);
 }
@@ -246,7 +248,28 @@ function animate(){
     if(is3)build3();if(more&&is3)raf=requestAnimationFrame(f)};
   raf=requestAnimationFrame(f);
 }
-function openAll(){for(const b of R.boxes)if(b.mv)amt(b.mv).to=+opened;if(is3)animate()}
+function openAll(){makeUnits();for(const b of R.boxes)if(b.mv)amt(b.mv).to=+opened;if(is3)animate()}
+// ---------- Puertas y cajones en el lugar completo ----------
+let rmv=new Map(),opR=false; // como mov, con clave 'mueble#pieza'
+const canOp=()=>isSet()&&is3&&!inst()&&!wk&&sst<0;
+function shutR(){rmv.clear();opR=false}
+// Todo lo que se mueve en el lugar, con lo que puede estorbarle: otros muebles, sus forros, paredes y aparatos
+function makeR(){
+  units=[];fixed=[];const LU=isLU();
+  for(const w of LU?J.mon.walls.keys():[mw]){const wv=relW(w);
+    for(const u of onWall(w)){const k=pkey(u.p),o={x:u.p.x-u.E.x0,y:u.p.y+u.r.lg,wv};fixed.push({x:u.p.x,y:u.p.y,z:0,w:u.w,h:u.h,d:u.s.D,wv,own:k});for(const b of u.r.boxes)if(b.mat==='l')fixed.push(placeR(b,o));units.push(...unitsMv(u.r.boxes,k+'#',u.s,o))}
+    if(room()&&LU)fixed.push({x:-1e3,y:0,z:-14,w:(wid(w)||4e3)+2e3,h:4e3,d:12,wv,wall:1});
+    for(const f of feats(w))if(f.d>100)fixed.push({x:f.x,y:f.y,z:0,w:f.w,h:f.h,d:f.d,wv});
+  }
+  units.sort((a,b)=>a.door-b.door);
+}
+const placeR=(q,o)=>({...q,x:q.x+o.x,y:q.y+o.y,piv:q.piv?q.piv.ax?{...q.piv,y:q.piv.y+o.y}:{...q.piv,x:q.piv.x+o.x}:null,wv:o.wv});
+function tapR(s){
+  const id=s.u+'#'+s.mu,m=amt(id);m.to=m.to?0:1;
+  if(s.mu[0]==='p'&&!m.to){const z=s.u+'#n'+s.mu.slice(1).replace(/-\d+$/,'-');for(const[k,o]of rmv)if(k.startsWith(z))o.to=0}
+  $('msg3').hidden=true;makeR();animate();
+}
+function openR(){opR=!opR;makeR();for(const u of units)amt(u.id).to=+opR;syncView();animate()}
 // Elige un mueble del lugar y muestra sus detalles
 function pickR(k){selU(k);inR=true;if(ds==='l')ds='m';const i=J.items.findIndex(s=>s.id===curU().id);if(i!==J.cur)goto(i);act();$('panel').scrollTop=0}
 // Sin nada elegido, el panel vuelve a los detalles del lugar
@@ -258,12 +281,13 @@ const gapAt=(c,z,y,s,r)=>{const q=s.cols[c].zones[z],g=r.cols[c].zones[z];return
 function tap3(x,y){
   const hit=T?.pick(...ndc(x,y),ghost()?solids.filter(s=>!s.gh):solids,...view3()),s=hit?.s; // lo transparente deja pasar el toque
   if(isSet()&&tab==='d'&&des()){if(s?.ob){inR=false;ds='l'}else{if(s?.u){if(inRoom()&&s.u===mk)zoneR(hit.p);else pickR(s.u)}else if(inR||os>=0)freeR();return}}
+  if(s?.mu&&canOp()&&!des()){tapR(s);return}
   if(s?.ob&&lug()&&!document.body.classList.contains('show')){goW(s.ob[0]);os=s.ob[1];setV=null;build3();panel();return}if(s?.u){os=-1;if(document.body.classList.contains('show'))return;if(selU(s.u)){setV=null;build3()}else render3();panel();if(tab==='m')$('panel').scrollTop=0;return}
   if(s&&!isSet()&&(des()||tab==='d'&&ds==='e'&&!inst()&&!document.body.classList.contains('show'))){ // la columna y el espacio tocados son los que muestran sus altos
     let c=-1,z=-1;if(s.mv)[c,z]=s.mv.slice(1).split('-').map(Number);else{c=R.cols.findIndex(q=>hit.p[0]<=q.x+q.w+S.t/2);if(c<0)c=R.cols.length-1;z=R.cols[c].zones.findIndex(q=>hit.p[1]-R.lg>=q.y-S.t/2);if(z<0)z=R.cols[c].zones.length-1}
     const g=s.mv?-1:gapAt(c,z,hit.p[1]-R.lg,S,R);if(c!==sel.c||z!==sel.z||g!==(sel.g??-1)){sel={c,z,g};if(tab==='d'){ds='e';panel()}dims3()}}
   if(s?.pc){shown=s.pc.id;$('msg3').textContent=pcText(s.pc);$('msg3').hidden=false;tags3()}if(track()&&s?.un){pk=s.un;panel();$('panel').scrollTop=0;if(!s.mv)build3()}if(!s?.mv||(isArm()&&stp>=0))return;
-  const m=amt(s.mv);m.to=m.to?0:1;
+  makeUnits();const m=amt(s.mv);m.to=m.to?0:1;
   // Al cerrar una puerta entran también los cajones que tiene detrás
   if(s.mv[0]==='p'&&!m.to){const z='n'+s.mv.slice(1).replace(/-\d+$/,'-');for(const[k,o]of mov)if(k.startsWith(z))o.to=0}
   if(!inst()&&!des())$('msg3').hidden=true;animate();
@@ -281,7 +305,7 @@ function build3(){
     for(const w of isLU()?J.mon.walls.keys():[mw]){
       const pv=relW(w),U=onWall(w).filter(u=>(!seen||seen.has(pkey(u.p)))&&fz(u)!==null);if(room()&&slab(w))solids.push({x:0,y:0,z:-14,w:wid(w)||q.x1,h:q.y1,d:12,color:wc,g:'y',piv:pv});if(showW(w)&&slab(w)||deep(w).length&&showW(w))solids.push(...featS(w,pv,wc));
       if(!showW(w)){for(const u of U)if(rowOf(u)==='f')solids.push({x:u.p.x,y:0,z:0,w:u.w,h:3,d:u.d,color:mix(floor,'#141a33',.18),g:'y',piv:pv});continue}
-      solids.push(...U.flatMap(u=>pieces(u.s,u.r,{put:b=>({x:b.x+u.p.x-u.E.x0,y:b.y+u.p.y+u.r.lg,z:b.z+fz(u)*1400,piv:pv}),pale:pair&&!pair.includes(u.p),u:pkey(u.p),gh:ghost()})));
+      solids.push(...U.flatMap(u=>pieces(u.s,u.r,{put:b=>{const m=b.mv&&!st&&rmv.get(pkey(u.p)+'#'+b.mv);if(m?.v){const q=placeR(pose(b,ez(m.v)),{x:u.p.x-u.E.x0,y:u.p.y+u.r.lg,wv:pv});return q.piv?q:{...q,piv:pv,wv:null}}return{x:b.x+u.p.x-u.E.x0,y:b.y+u.p.y+u.r.lg,z:b.z+fz(u)*1400,piv:pv}},pale:pair&&!pair.includes(u.p),u:pkey(u.p),gh:ghost()})));
       if(!st||st.end&&st.w>=w)for(const f of strips())if(f.w===w){const m=M(f.u.s.cf),i=IMG.get(m.id)?.img;solids.push({x:f.x,y:f.y,z:f.z,w:f.wd,h:f.h,d:f.d,color:m.color,img:i?.complete&&i.naturalWidth?i:null,tw:m.tw,th:m.th,g:'y',piv:pv})}
     }
     T.build(solids,[(q.x0+q.x1)/2,(q.z0+q.z1)/2,Math.max(q.x1-q.x0,q.y1,q.z1-q.z0)*.9,floor]);render3();return}
@@ -944,7 +968,7 @@ const nameJ=()=>isSet()&&!inRoom();
 // En el 3D los muebles solo se arrastran en Diseñador y con Mover muebles activado, para no moverlos al girar la vista
 let mvOn=false;const canMv=()=>is3&&des()&&isSet()&&sst<0&&!wk&&!document.body.classList.contains('show');
 function setMv(on){mvOn=on&&canMv();if(mvOn){if(Math.abs(Math.cos(cam.a))<.5){if(isLU())aimC();else cam.a=.6}moving=false;$('move').setAttribute('aria-pressed',false)}syncView();$('msg3').hidden=false;render3()}
-const HINT=()=>mvOn&&canMv()?'Arrastra un mueble para moverlo. Se pega solo a los de al lado.':wk&&isSet()?'Toca un mueble para ver cuál es. Arrastra para girar y usa dos dedos para acercar.':isSet()&&tab==='d'&&des()?'Toca un mueble para ver sus detalles, o fuera para ver los del lugar.':isSet()?'Toca un mueble para elegirlo. Arrastra para girar y usa dos dedos para acercar.':inst()?'Toca una pieza para ver su número y medidas. Acerca para ver más números.':des()?'Medidas en mm. Toca una pieza para ver las suyas.':'Toca una puerta o un cajón para abrirlo. Con dos dedos acercas y mueves.';
+const HINT=()=>mvOn&&canMv()?'Arrastra un mueble para moverlo. Se pega solo a los de al lado.':wk&&isSet()?'Toca un mueble para ver cuál es. Arrastra para girar y usa dos dedos para acercar.':isSet()&&tab==='d'&&des()?'Toca un mueble para ver sus detalles, o fuera para ver los del lugar.':isSet()?(inst()?'Toca un mueble para elegirlo.':'Toca una puerta o un cajón para abrirlo.')+' Arrastra para girar y usa dos dedos para acercar.':inst()?'Toca una pieza para ver su número y medidas. Acerca para ver más números.':des()?'Medidas en mm. Toca una pieza para ver las suyas.':'Toca una puerta o un cajón para abrirlo. Con dos dedos acercas y mueves.';
 // ---------- Armado: 3D con el número de cada pieza y pasos ----------
 let ms='u',vm='c',stp=-1,PID=[],shown=null,P3=null; // ms: armar (a) o ubicar (u); vm: 3D para cliente (c), diseñador (d) o instalador (i)
 // inR: en Diseñador hay un mueble elegido dentro del lugar; el 3D muestra todo el lugar y el panel, ese mueble
@@ -968,8 +992,8 @@ function pieces(s,r,o){
     if(o.pale)lay={color:mix(lay.color,'#d5d9e4',.75)};
     if(o.gone?.has(b.un)){lay={color:mix(lay.color,'#d5d9e4',.8)};lab=false}
     if(o.pk===b.un&&o.pk)lay={color:'#ffd23f'};
-    const mv=o.u?undefined:b.mv,gh=o.gh&&b.mat==='f';L.push({...b,...lay,...p,...(gh?{gh:.16}:{}),mv,u:o.u,pc:lab&&b.k?o.ids.get(b.k):null});
-    if(b.mat==='f'&&!b.nopull&&!o.steps){const h=handle(b,s.H);L.push({x:p.x+h.x-b.x,y:p.y+h.y-b.y,z:p.z+b.d,w:h.w,h:h.h,d:22,color:kc,g:'y',piv:p.piv,mv,u:o.u,...(gh?{gh:.4}:{})})}
+    const mv=o.u?undefined:b.mv,gh=o.gh&&b.mat==='f';L.push({...b,...lay,...p,...(gh?{gh:.16}:{}),mv,mu:o.u?b.mv:undefined,u:o.u,pc:lab&&b.k?o.ids.get(b.k):null});
+    if(b.mat==='f'&&!b.nopull&&!o.steps){const h=handle(b,s.H);L.push({x:p.x+h.x-b.x,y:p.y+h.y-b.y,z:p.z+b.d,w:h.w,h:h.h,d:22,color:kc,g:'y',piv:p.piv,wv:p.wv,mv,mu:o.u?b.mv:undefined,u:o.u,...(gh?{gh:.4}:{})})}
   }
   if(!o.steps)for(const b of r.legs)L.push({...b,...o.put(b),color:LEGC,mv:undefined,u:o.u,pc:null});
   return L;
@@ -1046,11 +1070,11 @@ const pcText=p=>`N.º ${p.id}, ${p.name}: ${mm(p.cL)} × ${mm(p.cA)} mm, ${p.mat
 function syncView(){
   document.body.classList.toggle('work',!!wk);
   if(!canMv())mvOn=false;$('mvb').hidden=!canMv();$('mvb').setAttribute('aria-pressed',mvOn);$('view').classList.toggle('mvs',canMv());
-  const ds=des(),cl=!inst()&&!ds;$('view').classList.toggle('cli',is3&&cl);if($('view').classList.contains('des')!==(is3&&ds)){$('view').classList.toggle('des',is3&&ds);if(is3)size3()}$('cli').setAttribute('aria-pressed',cl);$('dis').setAttribute('aria-pressed',ds);$('ins').setAttribute('aria-pressed',inst());$('mode3').hidden=isArm();$('seqb').hidden=!inst()||isArm();$('cotb').hidden=$('numb').hidden=$('ghb').hidden=!ds;$('ghb').setAttribute('aria-pressed',dz.gh);$('cotb').setAttribute('aria-pressed',dz.cot);$('numb').setAttribute('aria-pressed',dz.num);$('full').hidden=!cl;$('open').hidden=isSet()||(isArm()&&stp>=0);syncPlay();
+  const ds=des(),cl=!inst()&&!ds;$('view').classList.toggle('cli',is3&&cl);if($('view').classList.contains('des')!==(is3&&ds)){$('view').classList.toggle('des',is3&&ds);if(is3)size3()}$('cli').setAttribute('aria-pressed',cl);$('dis').setAttribute('aria-pressed',ds);$('ins').setAttribute('aria-pressed',inst());$('mode3').hidden=isArm();$('seqb').hidden=!inst()||isArm();$('cotb').hidden=$('numb').hidden=$('ghb').hidden=!ds;$('ghb').setAttribute('aria-pressed',dz.gh);$('cotb').setAttribute('aria-pressed',dz.cot);$('numb').setAttribute('aria-pressed',dz.num);$('full').hidden=!cl;$('open').hidden=isSet()?!canOp():isArm()&&stp>=0;$('open').setAttribute('aria-pressed',isSet()?opR:opened);syncPlay();
   $('front').setAttribute('aria-label',isSet()?'Dibujo de la pared con todos los muebles':'Dibujo de frente con medidas');if(is3)$('msg3').textContent=HINT();if(T)T.edge=cl?.16:.4;if(!is3||!ds&&!isSet())dims3();
 }
 let msgT=0;
-function setVm(v){const back=inR&&v!=='d';if(back){inR=false;if(tab==='d'&&room())ds='l'}vm=v;shown=null;syncView();$('msg3').hidden=false;if(is3)build3();clearTimeout(msgT);if(v==='d')msgT=setTimeout(()=>{if(des()&&!shown)$('msg3').hidden=true},4000);if(back)panel()}
+function setVm(v){const back=inR&&v!=='d';if(back){inR=false;if(tab==='d'&&room())ds='l'}vm=v;shown=null;if(v==='i')shutR();syncView();$('msg3').hidden=false;if(is3)build3();clearTimeout(msgT);if(v==='d')msgT=setTimeout(()=>{if(des()&&!shown)$('msg3').hidden=true},4000);if(back)panel()}
 function present(on){document.body.classList.toggle('show',on);syncView();$('full').textContent=on?'Salir':'Presentar';$('name').readOnly=on;$('msg3').hidden=on;if(!on){panel();if(fromHome){fromHome=false;location.hash='inicio';showHome(true)}}}
 function setStep(v){stopPlay();if(isSet()){const A=setSteps();sst=clamp(v,[-1,A.length-1]);const st=A[sst];if(st){mw=st.w;if(st.un[0])mk=st.un[0]}cam={a:st?.j?.35:.6,p:.28,r:1,t:[0,0,0]};if(isLU()&&!st?.j)aimC();if(!is3&&st)go3();syncView();if(is3)build3();else draw();$('msg3').textContent=st?`${sst+1}. ${st.t}`:HINT();panel();$('panel').scrollTop=0;return}const A=stepsOf(J.cur);stp=clamp(v,[-1,A.length-1]);shown=null;cam.r=1;cam.t=[0,0,0];cam.a=A[stp]?.back?Math.PI-.6:.6;cam.p=A[stp]?.box?.5:A[stp]?.up?.7:.28;syncView();if(is3)build3();panel();$('panel').scrollTop=0}
 function setMs(v){stopPlay();ms=v;stp=sst=-1;SC=null;sed=false;pk=null;shown=null;cam={a:.6,p:.28,r:1,t:[0,0,0]};if(isSet())aimC();modeK=isSet()?'m':isArm()?'a':'d';if(v==='a'&&!is3)go3();syncView();draw();if(is3)build3();panel()}
@@ -1822,7 +1846,7 @@ document.querySelector('nav').addEventListener('click',e=>{const t=e.target.clos
 $('name').maxLength=50;let wasName='';$('name').addEventListener('focus',()=>{wasName=S.name});$('name').addEventListener('input',e=>{(nameJ()?J:S).name=e.target.value});$('name').addEventListener('change',()=>{if(nameJ()){J.name=J.name.trim()||'Proyecto';$('name').value=J.name;commit();return}S.name=S.name.trim()||'Mueble';if(J.items.length===1&&J.name.replace(/ \d+$/,'')===wasName)J.name=S.name;$('name').value=S.name;commit();const b=document.querySelector(`.chips [data-v="${J.cur}"]`);if(b)b.textContent=S.name+(S.q>1?` × ${S.q}`:'')});
 const jump=d=>{if(!hist[hi+d])return;hi+=d;J=JSON.parse(hist[hi]);refresh();panel();store()};
 $('undo').onclick=()=>jump(-1);$('redo').onclick=()=>jump(1);
-$('open').onclick=()=>{opened=!opened;$('open').setAttribute('aria-pressed',opened);draw();if(tab==='d')panel();openAll()};
+$('open').onclick=()=>{if(isSet()){openR();return}opened=!opened;$('open').setAttribute('aria-pressed',opened);draw();if(tab==='d')panel();openAll()};
 $('v3').onclick=()=>{go3();if(inR)panel()};$('cli').onclick=()=>setVm('c');$('ins').onclick=()=>setVm('i');$('dis').onclick=()=>setVm('d');$('cotb').onclick=()=>setDz('cot');$('numb').onclick=()=>setDz('num');$('ghb').onclick=()=>setDz('gh');$('mvb').onclick=()=>setMv(!mvOn);$('full').onclick=()=>present(!document.body.classList.contains('show'));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('show'))present(false)});$('center').onclick=center3;$('move').onclick=()=>{moving=!moving;if(moving&&mvOn)setMv(false);$('move').setAttribute('aria-pressed',moving)};
 $('file').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;let o=null;try{o=JSON.parse(await f.text())}catch{}
