@@ -8,7 +8,7 @@ class Vista3D{
     gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 vc;varying vec2 vt;uniform sampler2D s;uniform float k,a;void main(){gl_FragColor=vec4(vc*(k>.5?texture2D(s,vt).rgb:vec3(1.)),a);}'));
     gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error('shader');gl.useProgram(p);
     this.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);
-    [['p',3,0],['n',3,12],['t',2,24],['c',3,32]].forEach(([n,s,o])=>{const l=gl.getAttribLocation(p,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,44,o)});
+    this.use=b=>{gl.bindBuffer(gl.ARRAY_BUFFER,b);[['p',3,0],['n',3,12],['t',2,24],['c',3,32]].forEach(([n,s,o])=>{const l=gl.getAttribLocation(p,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,44,o)})};this.use(this.buf);
     this.u=n=>gl.getUniformLocation(p,n);gl.enable(gl.DEPTH_TEST);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   }
   texture(img){
@@ -56,6 +56,13 @@ class Vista3D{
     const as=this.cv.width/this.cv.height,f=1/Math.tan(Math.PI*17.5/180),d=rad*Math.hypot(1,f)/Math.min(1,as)*cam.r,sa=Math.sin(cam.a),ca=Math.cos(cam.a),sp=Math.sin(cam.p),cp=Math.cos(cam.p);
     const X=[ca,0,-sa],Y=[-sa*sp,cp,-ca*sp],Q=[sa*cp,sp,ca*cp],E=c.map((v,i)=>v+Q[i]*d),D=X.map((v,i)=>v*nx*as/f+Y[i]*ny/f-Q[i]),t=Math.abs(D[2])<.05?0:(z0-E[2])/D[2];return t>0?E.map((v,i)=>v+D[i]*t):null;
   }
+  // Punto del piso (y = 0) que se ve en (nx,ny), o null si queda por encima del horizonte
+  onFloor(nx,ny,c,rad,cam){
+    const as=this.cv.width/this.cv.height,f=1/Math.tan(Math.PI*17.5/180),d=rad*Math.hypot(1,f)/Math.min(1,as)*cam.r,sa=Math.sin(cam.a),ca=Math.cos(cam.a),sp=Math.sin(cam.p),cp=Math.cos(cam.p);
+    const X=[ca,0,-sa],Y=[-sa*sp,cp,-ca*sp],Q=[sa*cp,sp,ca*cp],E=c.map((v,i)=>v+Q[i]*d),D=X.map((v,i)=>v*nx*as/f+Y[i]*ny/f-Q[i]),t=Math.abs(D[1])<.02?0:-E[1]/D[1];return t>0&&t<d*6?E.map((v,i)=>v+D[i]*t):null;
+  }
+  // Figura fija aparte de los sólidos (la persona): sus triángulos se cargan una vez y at = [x,z] dice dónde está; sin at no se dibuja
+  figure(V){const gl=this.gl;this.fig={b:gl.createBuffer(),n:V.length/11};gl.bindBuffer(gl.ARRAY_BUFFER,this.fig.b);gl.bufferData(gl.ARRAY_BUFFER,V,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,this.buf)}
   // Desplazamiento del mundo que corresponde a mover (nx,ny) en la pantalla, a la distancia del centro
   shift(nx,ny,rad,cam){
     const as=this.cv.width/this.cv.height,f=1/Math.tan(Math.PI*17.5/180),h=rad*Math.hypot(1,f)/Math.min(1,as)*cam.r/f,sa=Math.sin(cam.a),ca=Math.cos(cam.a),sp=Math.sin(cam.p),cp=Math.cos(cam.p),x=nx*h*as,y=ny*h;
@@ -87,6 +94,7 @@ class Vista3D{
     for(let i=0;i<3;i++)m.push(X[i]*f/as,Y[i]*f,Zz[i]*A,-Zz[i]);m.push(tx*f/as,ty*f,tz*A+B,-tz);
     gl.uniformMatrix4fv(this.u('m'),false,new Float32Array(m));gl.clearColor(...(this.bg?[...this.bg,1]:[0,0,0,0]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.BLEND);gl.uniform1f(this.u('a'),1);
+    if(this.fig&&this.at){const q=m.slice(),[x,z]=this.at;for(let i=0;i<4;i++)q[12+i]+=m[i]*x+m[8+i]*z;gl.uniformMatrix4fv(this.u('m'),false,new Float32Array(q));gl.uniform1f(this.u('k'),0);this.use(this.fig.b);gl.drawArrays(gl.TRIANGLES,0,this.fig.n);this.use(this.buf);gl.uniformMatrix4fv(this.u('m'),false,new Float32Array(m))}
     for(const p of this.parts){if(p.a<1){gl.enable(gl.BLEND);gl.depthMask(false);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(this.u('a'),p.a)}gl.uniform1f(this.u('k'),p.img?1:0);if(p.img)gl.bindTexture(gl.TEXTURE_2D,this.texture(p.img));gl.drawArrays(gl.TRIANGLES,p.at,p.n)}
     gl.depthMask(true);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.BLEND);gl.uniform1f(this.u('k'),0);gl.uniform1f(this.u('a'),this.edge??.32);gl.drawArrays(gl.LINES,this.ln.at,this.ln.n);
   }

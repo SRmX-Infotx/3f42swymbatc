@@ -314,11 +314,11 @@ function build3(){
       solids.push(...U.flatMap(u=>pieces(u.s,u.r,{put:b=>{const m=b.mv&&!st&&rmv.get(pkey(u.p)+'#'+b.mv);if(m?.v){const q=placeR(pose(b,ez(m.v)),{x:u.p.x-u.E.x0,y:u.p.y+u.r.lg,wv:pv});return q.piv?q:{...q,piv:pv,wv:null}}return{x:b.x+u.p.x-u.E.x0,y:b.y+u.p.y+u.r.lg,z:b.z+fz(u)*1400,piv:pv}},pale:pair&&!pair.includes(u.p),u:pkey(u.p),gh:ghost()})));
       if(!st||st.end&&st.w>=w)for(const f of strips())if(f.w===w){const m=M(f.u.s.cf),i=IMG.get(m.id)?.img;solids.push({x:f.x,y:f.y,z:f.z,w:f.wd,h:f.h,d:f.d,color:m.color,img:i?.complete&&i.naturalWidth?i:null,tw:m.tw,th:m.th,g:'y',piv:pv})}
     }
-    T.build(solids,[(q.x0+q.x1)/2,(q.z0+q.z1)/2,Math.max(q.x1-q.x0,q.y1,q.z1-q.z0)*.9,floor]);render3();return}
+    T.build(solids,[(q.x0+q.x1)/2,(q.z0+q.z1)/2,Math.max(q.x1-q.x0,q.y1,q.z1-q.z0)*(perOn()&&!isLU()?1.05:.9),floor]);render3();return}
   const up=(p,l)=>l?{...p,y:p.y+l,piv:p.piv&&p.piv.y!==undefined?{...p.piv,y:p.piv.y+l}:p.piv}:p;if(isArm())unitsOf(S,R);const st=isArm()&&stp>=0,done=play&&stp===stepsOf(J.cur).length-1,lg=st&&!done?R.lb:R.lg;solids=pieces(S,R,{put:b=>up(st||!b.mv?{x:b.x,y:b.y,z:b.z,piv:null}:pose(b,ez(amt(b.mv).v)),lg),inst:inst()||des(),hinges:true,gh:ghost(),ids:inst()||des()?pids(J.cur):null,steps:st&&!done?stepsOf(J.cur):null,step:stp,fly:play?flyOf:null,...(isArm()&&stp<0?{noF:noF&&track(),gone:track()?goneOf():null,pk:track()?pk:null}:{})});
-  const q=stBox(),low=Math.min(0,...solids.map(s=>s.y));T.build(solids,q?[q.c[0],q.c[2],q.r*1.3,floor]:[S.W/2,S.D/2,Math.max(S.W,S.H)*1.1,floor,st&&!q&&R.lb?low:0]);render3(); // el piso baja si el forro de abajo se separa
+  const q=stBox(),low=Math.min(0,...solids.map(s=>s.y));T.build(solids,q?[q.c[0],q.c[2],q.r*1.3,floor]:[S.W/2,S.D/2,Math.max(S.W,S.H,perOn()?S.W/2+1000:0)*1.1,floor,st&&!q&&R.lb?low:0]);render3(); // el piso baja si el forro de abajo se separa
 }
-const stBox=()=>{const st=isArm()&&stp>=0?stepsOf(J.cur)[stp]:null;return st?.box?boxView(R,st):null},ext3=()=>isSet()?setExt():{...R.ext,y1:R.ext.y1+R.lg},view3=()=>{if(isSet()){if(m3?.on)return m3.v;const g=setV||setGoal();return[[g[0]+cam.t[0],g[1]+cam.t[1],g[2]+cam.t[2]],g[3],cam]}const E=ext3(),q=stBox();if(q)return[q.c.map((v,i)=>v+cam.t[i]),q.r,cam];return[[(E.x0+E.x1)/2+cam.t[0],E.y1/2+cam.t[1],E.d/2+cam.t[2]],Math.hypot(E.x1-E.x0,E.y1,E.d)/2*(des()&&dz.cot?1.08:1),cam]},render3=()=>{if(T&&isSet()&&(room()||isLU())&&visK()!==VK){build3();return}T?.render(...view3());tags3();dims3();$('center').disabled=cam.r===1&&cam.t.every(v=>!v)};
+const stBox=()=>{const st=isArm()&&stp>=0?stepsOf(J.cur)[stp]:null;return st?.box?boxView(R,st):null},ext3=()=>isSet()?setExt():{...R.ext,y1:R.ext.y1+R.lg},view3=()=>{if(isSet()){if(m3?.on)return m3.v;const g=setV||setGoal();return[[g[0]+cam.t[0],g[1]+cam.t[1],g[2]+cam.t[2]],g[3],cam]}const E=grow(ext3()),q=stBox();if(q)return[q.c.map((v,i)=>v+cam.t[i]),q.r,cam];return[[(E.x0+E.x1)/2+cam.t[0],E.y1/2+cam.t[1],E.d/2+cam.t[2]],Math.hypot(E.x1-E.x0,E.y1,E.d)/2*(des()&&dz.cot?1.08:1),cam]},render3=()=>{if(T&&isSet()&&(room()||isLU())&&visK()!==VK){build3();return}if(T){if(perOn()){if(!T.fig)T.figure(perMesh());T.at=perAt()}else T.at=null}T?.render(...view3());tags3();dims3();$('center').disabled=cam.r===1&&cam.t.every(v=>!v)};
 const ndc=(x,y)=>{const r=gl.getBoundingClientRect();return[(x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2]};
 // El centro de la vista nunca sale del mueble, para no perderlo de vista
 const hold=()=>(isSet()?(q=>[q.x1-q.x0,q.y1,q.z1-q.z0])(rm3()):[ext3().x1-ext3().x0,ext3().y1,ext3().d]).forEach((v,i)=>cam.t[i]=clamp(cam.t[i],[-v/2,v/2]));
@@ -337,9 +337,11 @@ gl.addEventListener('webglcontextlost',e=>{e.preventDefault();T=null;if(is3)go3(
 gl.addEventListener('contextmenu',e=>e.preventDefault());
 gl.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);tap=pts.size===1?{x:e.clientX,y:e.clientY,t:e.timeStamp}:null;gl.setPointerCapture(e.pointerId);
   if(m3){const m=m3.on;m3=null;if(m){if(inRoom()&&curU().id!==S.id)pickR(mk);else{build3();panel();commit()}}} // un segundo dedo suelta el mueble
+  if(pdg&&pts.size>1)pdg=null;if(T)perDown(e);if(pdg)return;
   if(T&&mvOn&&canMv()&&pts.size===1&&!moving&&!e.shiftKey&&!e.button&&(isLU()||Math.abs(Math.cos(cam.a))>.3)){let h=T.pick(...ndc(e.clientX,e.clientY),solids,...view3());const pw=h.s?.u&&J.mon.pl.find(p=>pkey(p)===h.s.u)?.w;if(pw!==undefined&&pw!==mw&&isLU()){goW(pw);setV=null;build3();h=T.pick(...ndc(e.clientX,e.clientY),solids,...view3())}if(h.s?.ob&&lug()&&h.s.ob[0]===mw){os=h.s.ob[1];const o=feats()[os];m3={id:e.pointerId,x:e.clientX,y:e.clientY,p:h.p,px:o.x,py:o.y,o:true,v:view3().map((v,i)=>i===2?{...v,t:[...v.t]}:v)}}else{const p=h.s?.u&&J.mon.pl.find(p=>pkey(p)===h.s.u);if(p&&p.w===mw&&Math.abs(Math.cos(cam.a))>.3)m3={k:h.s.u,id:e.pointerId,x:e.clientX,y:e.clientY,p:h.p,px:p.x,py:p.y,v:view3().map((v,i)=>i===2?{...v,t:[...v.t]}:v)}}}});
 gl.addEventListener('pointermove',e=>{
   const p=pts.get(e.pointerId);if(!p||!T)return;if(tap){if(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<8)return;tap=null;pts.set(e.pointerId,[e.clientX,e.clientY]);return}$('msg3').hidden=true;const two=()=>{const[a,b]=[...pts.values()];return[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))]};
+  if(pdg&&e.pointerId===pdg.id){perMove(e);return}
   if(m3&&e.pointerId===m3.id){ // el punto que se tocó sigue al dedo, en el plano del frente
     const q=T.onPlane(...ndc(e.clientX,e.clientY),m3.p[2],...m3.v);if(!q)return;if(!m3.on&&m3.k&&m3.k!==mk){mk=m3.k;os=-1}const d=T.shift(28/Math.max(1,gl.clientHeight),0,m3.v[1],m3.v[2]);m3.on=true;const sx=Math.abs(e.clientX-m3.x),sy=Math.abs(e.clientY-m3.y);if(sy>24&&sy>sx*.6)m3.up=true; // de lado no cambia de altura, aunque la perspectiva engañe
     const ny=m3.up?m3.py+q[1]-m3.p[1]:m3.py;if(m3.o)moveO(m3.px+q[0]-m3.p[0],ny,m3.py,Math.max(8,Math.hypot(...d)));else moveU(m3.px+q[0]-m3.p[0],ny<120?0:ny,m3.py,Math.max(8,Math.hypot(...d)));
@@ -349,7 +351,7 @@ gl.addEventListener('pointermove',e=>{
   else if(moving||e.shiftKey||e.buttons&6){pan3(e.clientX-p[0],e.clientY-p[1]);pts.set(e.pointerId,[e.clientX,e.clientY])}
   else{cam.a-=(e.clientX-p[0])*.01;cam.p=clamp(cam.p+(e.clientY-p[1])*.01,[-.1,1.5]);pts.set(e.pointerId,[e.clientX,e.clientY])}
   render3()});
-for(const n of['pointerup','pointercancel'])gl.addEventListener(n,e=>{pts.delete(e.pointerId);const t=tap;tap=null;if(m3&&m3.id===e.pointerId){const m=m3.on;m3=null;if(m){if(inRoom()&&curU().id!==S.id)pickR(mk);else{build3();panel();commit()}return}}if(n==='pointerup'&&t&&!e.button&&e.timeStamp-t.t<700)tap3(t.x,t.y)});
+for(const n of['pointerup','pointercancel'])gl.addEventListener(n,e=>{pts.delete(e.pointerId);const t=tap;tap=null;if(perEnd(e))return;if(m3&&m3.id===e.pointerId){const m=m3.on;m3=null;if(m){if(inRoom()&&curU().id!==S.id)pickR(mk);else{build3();panel();commit()}return}}if(n==='pointerup'&&t&&!e.button&&e.timeStamp-t.t<700)tap3(t.x,t.y)});
 gl.addEventListener('wheel',e=>{e.preventDefault();if(!T)return;zoom3(e.clientX,e.clientY,Math.exp(clamp(e.deltaY,[-200,200])*.0015));render3()},{passive:false});
 
 // ---------- Campos: data-p dice qué dato cambia ----------
@@ -982,8 +984,8 @@ function setSteps(){
 const PS=()=>isSet()?setSteps():stepsOf(J.cur),stepNow=()=>isSet()?sst:stp;
 // Encuadre del paso: en una unión, se acerca a los dos muebles
 function setGoal(){
-  const E=setExt(),st=sst>=0?setSteps()[sst]:null;if(st?.j){const{a,b}=st.j,x0=Math.min(a.p.x,b.p.x),x1=Math.max(a.p.x+a.w,b.p.x+b.w),y0=Math.min(a.p.y,b.p.y),y1=Math.max(a.p.y+a.h,b.p.y+b.h),d=Math.max(a.d,b.d);return[(x0+x1)/2,(y0+y1)/2,d/2,Math.hypot(x1-x0,y1-y0,d)/2]}
-  if(room()&&sst<0){const q=rm3(),a=q.x1-q.x0,b=q.z1-q.z0;return[(q.x0+q.x1)/2,q.y1/2*(isLU()?.8:1),(q.z0+q.z1)/2,Math.hypot(a,q.y1,b)/2*(isLU()?.93:1)*(des()&&dz.cot?1.08:1)]}
+  const E=grow(setExt()),st=sst>=0?setSteps()[sst]:null;if(st?.j){const{a,b}=st.j,x0=Math.min(a.p.x,b.p.x),x1=Math.max(a.p.x+a.w,b.p.x+b.w),y0=Math.min(a.p.y,b.p.y),y1=Math.max(a.p.y+a.h,b.p.y+b.h),d=Math.max(a.d,b.d);return[(x0+x1)/2,(y0+y1)/2,d/2,Math.hypot(x1-x0,y1-y0,d)/2]}
+  if(room()&&sst<0){const q=(q=>{const g=grow({x0:q.x0,x1:q.x1,y1:q.y1,d:q.z1});return{...q,x0:g.x0,x1:g.x1,y1:g.y1,z1:g.d}})(rm3()),a=q.x1-q.x0,b=q.z1-q.z0;return[(q.x0+q.x1)/2,q.y1/2*(isLU()?.8:1),(q.z0+q.z1)/2,Math.hypot(a,q.y1,b)/2*(isLU()?.93:1)*(des()&&dz.cot?1.08:1)]}
   return[(E.x0+E.x1)/2,E.y1/2,E.d/2,Math.hypot(E.x1-E.x0,E.y1,E.d)/2*(des()&&dz.cot?1.08:1)];
 }
 const setSeen=()=>{if(sst<0)return null;const A=setSteps();return new Set(A.slice(0,sst+1).flatMap(s=>s.un))};
@@ -1106,9 +1108,63 @@ function tags3(){ // rótulos sobre el 3D
   box.replaceChildren();tagT=setTimeout(()=>{if(is3&&(inst()||des()&&dz.num)&&!isSet())put(marks3(T,solids,view3(),W,H,15,des()?dUsed:[]).map(m=>({t:m.id,x:m.x,y:m.y,on:shown===m.id})),'pc')},90);
 }
 // ---------- Vista de diseñador: cotas y números sobre el 3D ----------
-const DKEY='taller-melamina-disenador',dz={cot:true,num:false,gh:false};try{const o=JSON.parse(localStorage.getItem(DKEY));if(o)for(const k in dz)if(typeof o[k]==='boolean')dz[k]=o[k]}catch{}
+const DKEY='taller-melamina-disenador',dz={cot:true,num:false,gh:false,per:false};try{const o=JSON.parse(localStorage.getItem(DKEY));if(o)for(const k in dz)if(typeof o[k]==='boolean')dz[k]=o[k]}catch{}
 const ghost=()=>des()&&dz.gh; // puertas y frentes transparentes
-const setDz=k=>{dz[k]=!dz[k];try{localStorage.setItem(DKEY,JSON.stringify(dz))}catch{}syncView();k==='gh'&&is3?build3():render3()};
+// ---------- Persona de 1,70 m, para dar la escala ----------
+const PH=1700;let perP=null,pdg=null; // perP = sitio elegido {k,x,z}; pdg = arrastre en curso
+// Maniquí liso: cada parte es una pila de anillos [y, x, z, radio de lado, radio de frente]
+let PMESH=null;
+function perMesh(){
+  if(PMESH)return PMESH;const V=[],N=18,col=[.45,.53,.68];
+  const ball=(x,y,z,a,b,c)=>[...Array(9).keys()].map(i=>{const t=Math.PI*i/8,s=Math.max(.02,Math.sin(t));return[y-b*Math.cos(t),x,z,a*s,c*s]});
+  const part=(K,sub=3)=>{
+    const L=[];for(let i=0;i<K.length-1;i++)for(let j=0;j<sub;j++){const t=j/sub,p=K[Math.max(0,i-1)],q=K[i],r=K[i+1],s=K[Math.min(K.length-1,i+2)];L.push(q.map((v,k)=>{const w=.5*(2*v+(r[k]-p[k])*t+(2*p[k]-5*v+4*r[k]-s[k])*t*t+(3*v-p[k]-3*r[k]+s[k])*t*t*t);return k>2?Math.max(.5,w):w}))}L.push(K[K.length-1]);
+    const P=L.map(([y,x,z,a,b])=>[...Array(N).keys()].map(i=>{const t=i/N*2*Math.PI;return[x+a*Math.cos(t),y,z+b*Math.sin(t)]})),n=(i,j)=>{const A=P[Math.max(0,i-1)][j],B=P[Math.min(P.length-1,i+1)][j],C=P[i][(j+N-1)%N],D=P[i][(j+1)%N],u=B.map((v,k)=>v-A[k]),w=D.map((v,k)=>v-C[k]);let r=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=Math.hypot(...r);if(l<1e-3||i===0||i===P.length-1)return[0,i?1:-1,0];const o=[P[i][j][0]-L[i][1],0,P[i][j][2]-L[i][2]];if(r[0]*o[0]+r[2]*o[2]<0)l=-l;return r.map(v=>v/l)};
+    const S=P.map((R,i)=>R.map((_,j)=>n(i,j)));for(let i=0;i<P.length-1;i++)for(let j=0;j<N;j++){const k=(j+1)%N;for(const[a,b]of[[i,j],[i+1,j],[i+1,k],[i,j],[i+1,k],[i,k]])V.push(...P[a][b],...S[a][b],0,0,...col)}
+  };
+  part([[790,0,0,40,40],[820,0,0,130,92],[900,0,-4,168,108],[1000,0,0,150,100],[1080,0,4,134,92],[1190,0,8,154,108],[1300,0,4,172,108],[1370,0,-2,168,88],[1412,0,-6,110,66],[1436,0,-6,62,56],[1500,0,2,52,54]]);
+  part(ball(0,1588,10,77,112,94),1);
+  for(const s of[-1,1]){
+    part([[868,s*84,0,84,96],[760,s*86,2,82,92],[620,s*87,4,68,76],[490,s*88,4,53,60],[440,s*88,0,52,57],[350,s*89,-8,54,62],[220,s*90,-6,42,48],[110,s*91,-4,35,41],[60,s*91,-2,36,44]].reverse());
+    part(ball(s*95,38,42,46,38,128),1);
+    part(ball(s*176,1356,-4,56,58,56),1);
+    part([[1372,s*184,-4,46,48],[1260,s*202,-4,45,48],[1120,s*217,-4,37,40],[1060,s*222,-2,37,39],[960,s*231,10,34,36],[850,s*239,24,25,28]].reverse());
+    part(ball(s*242,790,32,25,82,42),1);
+  }
+  return PMESH=new Float32Array(V);
+}
+const perOn=()=>is3&&dz.per&&perCan(),perCan=()=>is3&&!inst()&&!isArm()&&sst<0&&!wk;
+const perK=()=>J.key+(isSet()?'*'+(isLU()?'':mw):J.cur);
+// Sitio de salida: al lado del mueble; en L o en U, en el centro del lugar
+function per0(){
+  if(!isSet())return[R.ext.x1+420,Math.max(160,R.ext.d*.6)];const q=rm3();if(!isLU())return[q.x1+420,Math.max(300,q.z1*.7)];return[(q.x0+q.x1)/2,(q.z0+q.z1)/2+150];
+}
+// Las paredes giran con la elegida: el sitio se guarda en el marco de la primera
+const perW=(p,a,b)=>{const q=spin([p[0],0,p[1]],isSet()&&isLU()?relW(a,b):null);return[q[0],q[2]]};
+const perAt=()=>perP?.k===perK()?perW([perP.x,perP.z],0,mw):per0();
+// La vista se abre para que la persona salga entera. Usa el sitio de salida, para que no salte al moverla
+function grow(E){if(!perOn())return E;const[x,z]=per0();return{...E,x0:Math.min(E.x0,x-280),x1:Math.max(E.x1,x+280),y1:Math.max(E.y1,PH+20),d:Math.max(E.d,z+130)}}
+const perBox=()=>{const[x,z]=perAt();return{x:x-250,y:0,z:z-120,w:500,h:PH,d:260,per:1}};
+// Un arrastre que empieza en la persona la mueve por el piso; no atraviesa los muebles
+function perDown(e){
+  if(!perOn()||pts.size!==1||moving||e.shiftKey||e.button)return;if(T.pick(...ndc(e.clientX,e.clientY),[...solids.filter(s=>!s.gh),perBox()],...view3()).s?.per!==1)return;
+  const[x,z]=perAt(),f=T.project([x,0,z],...view3()),n=ndc(e.clientX,e.clientY);pdg={id:e.pointerId,f:[f[0]-n[0],f[1]-n[1]],on:false};
+}
+function perHull(){
+  if(!isSet())return[{x0:R.ext.x0,x1:R.ext.x1,z0:0,z1:R.ext.d}];const L=[];
+  for(const w of isLU()?J.mon.walls.keys():[mw])for(const u of[...onWall(w),...deep(w)]){if(u.p.y>PH)continue;const a=spin([u.p.x,0,-400],relW(w)),b=spin([u.p.x+u.w,0,depU(u)],relW(w));L.push({x0:Math.min(a[0],b[0]),x1:Math.max(a[0],b[0]),z0:Math.min(a[2],b[2]),z1:Math.max(a[2],b[2])})}return L;
+}
+function perMove(e){
+  const n=ndc(e.clientX,e.clientY),q=T.onFloor(n[0]+pdg.f[0],n[1]+pdg.f[1],...view3());if(!q)return;pdg.on=true;
+  const B=isSet()?rm3():{x0:R.ext.x0,x1:R.ext.x1,z0:0,z1:R.ext.d},X=clamp(q[0],[B.x0-1200,B.x1+1200]),Z=clamp(q[2],[isSet()&&!isLU()?140:B.z0-(isSet()?0:900),B.z1+1800]),H=perHull(),[x,z]=perAt(),r=150,ok=(a,b)=>!H.some(h=>a>h.x0-r-90&&a<h.x1+r+90&&b>h.z0-r&&b<h.z1+r);
+  const p=ok(X,Z)?[X,Z]:ok(X,z)?[X,z]:ok(x,Z)?[x,Z]:null;if(p){const[a,b]=perW(p,mw,0);perP={k:perK(),x:a,z:b}}render3();
+}
+const perEnd=e=>{if(pdg?.id!==e.pointerId)return false;const on=pdg.on;pdg=null;if(!on){$('msg3').textContent='Persona de 1,70 m. Arrástrala para moverla.';$('msg3').hidden=false}return true};
+function setPer(){
+  setDz('per');if(!perOn())return;if(cam.p<.05)cam.p=.15;cam.r=1;cam.t=[0,0,0];render3();
+  const alto=!isSet()&&J.mon.pl.some(p=>p.id===S.id&&p.y>=1);$('msg3').textContent=alto?'Este mueble va colgado. Toca Lugar para verlo a su altura.':'Persona de 1,70 m. Arrástrala para moverla.';$('msg3').hidden=false;
+}
+const setDz=k=>{dz[k]=!dz[k];try{localStorage.setItem(DKEY,JSON.stringify(dz))}catch{}syncView();k!=='cot'&&k!=='num'&&is3?build3():render3()};
 // Cotas del mueble cerrado, en mm. Cada una: a y b = extremos, d = hacia dónde se separa, n = fila (1 o 2), t = valor
 function cotas(){
   const E=ext3(),L=[],sn=Math.sin(cam.a),cs=Math.cos(cam.a),x0=E.x0,x1=E.x1,H=E.y1,add=(a,b,d,n,t,hot)=>{if(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])>.5)L.push({a,b,d,n,t:String(Math.round(t)),hot})};
@@ -1157,7 +1213,7 @@ const pcText=p=>`N.º ${p.id}, ${p.name}: ${mm(p.cL)} × ${mm(p.cA)} mm, ${p.mat
 function syncView(){
   document.body.classList.toggle('work',!!wk);
   if(!canMv())mvOn=false;$('mvb').hidden=!canMv();$('mvb').setAttribute('aria-pressed',mvOn);$('view').classList.toggle('mvs',canMv());
-  const ds=des(),cl=!inst()&&!ds;$('view').classList.toggle('cli',is3&&cl);if($('view').classList.contains('des')!==(is3&&ds)){$('view').classList.toggle('des',is3&&ds);if(is3)size3()}$('cli').setAttribute('aria-pressed',cl);$('dis').setAttribute('aria-pressed',ds);$('ins').setAttribute('aria-pressed',inst());$('mode3').hidden=isArm();$('seqb').hidden=!inst()||isArm();$('cotb').hidden=$('numb').hidden=$('ghb').hidden=!ds;$('ghb').setAttribute('aria-pressed',dz.gh);$('cotb').setAttribute('aria-pressed',dz.cot);$('numb').setAttribute('aria-pressed',dz.num);$('full').hidden=!cl;$('open').hidden=isSet()?!canOp():isArm()&&stp>=0;$('open').setAttribute('aria-pressed',isSet()?opR:opened);syncPlay();
+  const ds=des(),cl=!inst()&&!ds;$('view').classList.toggle('cli',is3&&cl);if($('view').classList.contains('des')!==(is3&&ds)){$('view').classList.toggle('des',is3&&ds);if(is3)size3()}$('cli').setAttribute('aria-pressed',cl);$('dis').setAttribute('aria-pressed',ds);$('ins').setAttribute('aria-pressed',inst());$('mode3').hidden=isArm();$('seqb').hidden=!inst()||isArm();$('cotb').hidden=$('numb').hidden=$('ghb').hidden=!ds;$('ghb').setAttribute('aria-pressed',dz.gh);$('perb').hidden=!perCan();$('perb').setAttribute('aria-pressed',dz.per);$('cotb').setAttribute('aria-pressed',dz.cot);$('numb').setAttribute('aria-pressed',dz.num);$('full').hidden=!cl;$('open').hidden=isSet()?!canOp():isArm()&&stp>=0;$('open').setAttribute('aria-pressed',isSet()?opR:opened);syncPlay();
   $('front').setAttribute('aria-label',isSet()?'Dibujo de la pared con todos los muebles':'Dibujo de frente con medidas');if(is3)$('msg3').textContent=HINT();if(T)T.edge=cl?.16:.4;if(!is3||!ds&&!isSet())dims3();
 }
 let msgT=0;
@@ -1536,6 +1592,7 @@ const FI=[
 ['Diseño','Medidas del lugar: recta, en L o en U','pared paredes forma izquierda derecha lado habitacion cocina techo ancho espacio',{t:'d',d:'l'}],
 ['Diseño','Saber qué ancho de mueble cabe','espacio libre pared llenar tamaño sobra',{t:'d',d:'l',f:'#rfree'}],
 ['Diseño','Ventanas, puertas, apagadores y tomas','toma corriente enchufe contacto centro de carga caja electrica breaker luz pared obstaculo ventana puerta',{t:'d',d:'l',f:'.ftg'}],
+['Diseño','Persona de 1,70 m para ver el tamaño','humano figura escala maniqui altura cliente 3d',{v:'c'}],
 ['Diseño','Ajustar los muebles al ancho de la pared','agrandar estirar llenar repartir mismo tamaño automatico sobra falta',{t:'d',d:'l',f:'[data-a=ajO]'}],
 ['Diseño','Lugar para estufa o refrigerador','electrodomestico nevera cocina horno',{t:'d',d:'l',f:'.ftg'}],
 ['Diseño','Resolver una esquina','ciego esquinero relleno rincon',{t:'d',d:'l',s:'esq0'}],
@@ -1941,7 +1998,7 @@ $('name').maxLength=50;let wasName='';$('name').addEventListener('focus',()=>{wa
 const jump=d=>{if(!hist[hi+d])return;hi+=d;J=JSON.parse(hist[hi]);refresh();panel();store()};
 $('undo').onclick=()=>jump(-1);$('redo').onclick=()=>jump(1);
 $('open').onclick=()=>{if(isSet()){openR();return}opened=!opened;$('open').setAttribute('aria-pressed',opened);draw();if(tab==='d')panel();openAll()};
-$('v3').onclick=()=>{go3();if(inR)panel()};$('cli').onclick=()=>setVm('c');$('ins').onclick=()=>setVm('i');$('dis').onclick=()=>setVm('d');$('cotb').onclick=()=>setDz('cot');$('numb').onclick=()=>setDz('num');$('ghb').onclick=()=>setDz('gh');$('mvb').onclick=()=>setMv(!mvOn);$('full').onclick=()=>present(!document.body.classList.contains('show'));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('show'))present(false)});$('center').onclick=center3;$('move').onclick=()=>{moving=!moving;if(moving&&mvOn)setMv(false);$('move').setAttribute('aria-pressed',moving)};
+$('v3').onclick=()=>{go3();if(inR)panel()};$('cli').onclick=()=>setVm('c');$('ins').onclick=()=>setVm('i');$('dis').onclick=()=>setVm('d');$('cotb').onclick=()=>setDz('cot');$('numb').onclick=()=>setDz('num');$('ghb').onclick=()=>setDz('gh');$('perb').onclick=setPer;$('mvb').onclick=()=>setMv(!mvOn);$('full').onclick=()=>present(!document.body.classList.contains('show'));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('show'))present(false)});$('center').onclick=center3;$('move').onclick=()=>{moving=!moving;if(moving&&mvOn)setMv(false);$('move').setAttribute('aria-pressed',moving)};
 $('file').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;let o=null;try{o=JSON.parse(await f.text())}catch{}
   if(o?.v>2){note=`Ese archivo se hizo con una versión más nueva de la app${typeof o.app==='string'?` (${o.app.slice(0,12)})`:''}. Actualízala para abrirlo.`;panel();hnote();return}
