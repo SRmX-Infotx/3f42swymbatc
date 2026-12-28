@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.30.0",
+  "f": "2026-12-28",
+  "c": [
+   "Los muebles solo se arrastran en la vista Diseñador, con el botón Mover muebles",
+   "En Cliente e Instalador, arrastrar solo gira la vista"
+  ]
+ },
+ {
   "v": "1.29.0",
   "f": "2026-12-28",
   "c": [

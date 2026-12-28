@@ -306,12 +306,12 @@ const pts=new Map(),gl=$('gl');let tap=null;
 gl.addEventListener('webglcontextlost',e=>{e.preventDefault();T=null;if(is3)go3()});
 gl.addEventListener('contextmenu',e=>e.preventDefault());
 gl.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);tap=pts.size===1?{x:e.clientX,y:e.clientY,t:e.timeStamp}:null;gl.setPointerCapture(e.pointerId);
-  if(m3){const m=m3.on;m3=null;if(m){build3();panel();commit()}} // un segundo dedo suelta el mueble
-  if(T&&isSet()&&pts.size===1&&!moving&&!e.shiftKey&&!e.button&&sst<0&&!document.body.classList.contains('show')&&Math.abs(Math.cos(cam.a))>.3){const h=T.pick(...ndc(e.clientX,e.clientY),solids,...view3());if(h.s?.ob&&lug()&&h.s.ob[0]===mw){os=h.s.ob[1];const o=feats()[os];m3={id:e.pointerId,x:e.clientX,y:e.clientY,p:h.p,px:o.x,py:o.y,o:true,v:view3().map((v,i)=>i===2?{...v,t:[...v.t]}:v)}}else if(!wk&&h.s?.u===mk&&!(des()&&lug())){const p=curU();m3={id:e.pointerId,x:e.clientX,y:e.clientY,p:h.p,px:p.x,py:p.y,v:view3().map((v,i)=>i===2?{...v,t:[...v.t]}:v)}}}});
+  if(m3){const m=m3.on;m3=null;if(m){if(inRoom()&&curU().id!==S.id)pickR(mk);else{build3();panel();commit()}}} // un segundo dedo suelta el mueble
+  if(T&&mvOn&&canMv()&&pts.size===1&&!moving&&!e.shiftKey&&!e.button&&(isLU()||Math.abs(Math.cos(cam.a))>.3)){let h=T.pick(...ndc(e.clientX,e.clientY),solids,...view3());const pw=h.s?.u&&J.mon.pl.find(p=>pkey(p)===h.s.u)?.w;if(pw!==undefined&&pw!==mw&&isLU()){goW(pw);setV=null;build3();h=T.pick(...ndc(e.clientX,e.clientY),solids,...view3())}if(h.s?.ob&&lug()&&h.s.ob[0]===mw){os=h.s.ob[1];const o=feats()[os];m3={id:e.pointerId,x:e.clientX,y:e.clientY,p:h.p,px:o.x,py:o.y,o:true,v:view3().map((v,i)=>i===2?{...v,t:[...v.t]}:v)}}else{const p=h.s?.u&&J.mon.pl.find(p=>pkey(p)===h.s.u);if(p&&p.w===mw&&Math.abs(Math.cos(cam.a))>.3)m3={k:h.s.u,id:e.pointerId,x:e.clientX,y:e.clientY,p:h.p,px:p.x,py:p.y,v:view3().map((v,i)=>i===2?{...v,t:[...v.t]}:v)}}}});
 gl.addEventListener('pointermove',e=>{
   const p=pts.get(e.pointerId);if(!p||!T)return;if(tap){if(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<8)return;tap=null;pts.set(e.pointerId,[e.clientX,e.clientY]);return}$('msg3').hidden=true;const two=()=>{const[a,b]=[...pts.values()];return[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))]};
   if(m3&&e.pointerId===m3.id){ // el punto que se tocó sigue al dedo, en el plano del frente
-    const q=T.onPlane(...ndc(e.clientX,e.clientY),m3.p[2],...m3.v);if(!q)return;const d=T.shift(28/Math.max(1,gl.clientHeight),0,m3.v[1],m3.v[2]);m3.on=true;const sx=Math.abs(e.clientX-m3.x),sy=Math.abs(e.clientY-m3.y);if(sy>24&&sy>sx*.6)m3.up=true; // de lado no cambia de altura, aunque la perspectiva engañe
+    const q=T.onPlane(...ndc(e.clientX,e.clientY),m3.p[2],...m3.v);if(!q)return;if(!m3.on&&m3.k&&m3.k!==mk){mk=m3.k;os=-1}const d=T.shift(28/Math.max(1,gl.clientHeight),0,m3.v[1],m3.v[2]);m3.on=true;const sx=Math.abs(e.clientX-m3.x),sy=Math.abs(e.clientY-m3.y);if(sy>24&&sy>sx*.6)m3.up=true; // de lado no cambia de altura, aunque la perspectiva engañe
     const ny=m3.up?m3.py+q[1]-m3.p[1]:m3.py;if(m3.o)moveO(m3.px+q[0]-m3.p[0],ny,m3.py,Math.max(8,Math.hypot(...d)));else moveU(m3.px+q[0]-m3.p[0],ny<120?0:ny,m3.py,Math.max(8,Math.hypot(...d)));
     if(!m3.raf)m3.raf=requestAnimationFrame(()=>{if(m3){m3.raf=0;build3();m3.o?oLive():monLive()}});return}
   if(pts.size===2){const a=two();pts.set(e.pointerId,[e.clientX,e.clientY]);const b=two();pan3(b[0]-a[0],b[1]-a[1]);zoom3(b[0],b[1],a[2]/b[2])}
@@ -319,7 +319,7 @@ gl.addEventListener('pointermove',e=>{
   else if(moving||e.shiftKey||e.buttons&6){pan3(e.clientX-p[0],e.clientY-p[1]);pts.set(e.pointerId,[e.clientX,e.clientY])}
   else{cam.a-=(e.clientX-p[0])*.01;cam.p=clamp(cam.p+(e.clientY-p[1])*.01,[-.1,1.5]);pts.set(e.pointerId,[e.clientX,e.clientY])}
   render3()});
-for(const n of['pointerup','pointercancel'])gl.addEventListener(n,e=>{pts.delete(e.pointerId);const t=tap;tap=null;if(m3&&m3.id===e.pointerId){const m=m3.on;m3=null;if(m){build3();panel();commit();return}}if(n==='pointerup'&&t&&!e.button&&e.timeStamp-t.t<700)tap3(t.x,t.y)});
+for(const n of['pointerup','pointercancel'])gl.addEventListener(n,e=>{pts.delete(e.pointerId);const t=tap;tap=null;if(m3&&m3.id===e.pointerId){const m=m3.on;m3=null;if(m){if(inRoom()&&curU().id!==S.id)pickR(mk);else{build3();panel();commit()}return}}if(n==='pointerup'&&t&&!e.button&&e.timeStamp-t.t<700)tap3(t.x,t.y)});
 gl.addEventListener('wheel',e=>{e.preventDefault();if(!T)return;zoom3(e.clientX,e.clientY,Math.exp(clamp(e.deltaY,[-200,200])*.0015));render3()},{passive:false});
 
 // ---------- Campos: data-p dice qué dato cambia ----------
@@ -528,7 +528,7 @@ function drawMon(){
   o+=`<text x="${X(E.x1/2)}" y="${yb+38}">${esc(wall().name)}: ${Math.round(E.x1)} mm de ancho, ${Math.round(E.y1)} de alto</text>`;sv.innerHTML=o;
 }
 $('front').addEventListener('pointerdown',e=>{const f=e.target.dataset.o;if(f!==undefined&&!md){e.preventDefault();os=+f;const o=feats()[os];md={id:e.pointerId,x:e.clientX,y:e.clientY,px:o.x,py:o.y,o:true};$('front').setPointerCapture(e.pointerId);drawMon()}});
-$('front').addEventListener('pointerdown',e=>{const u=e.target.dataset.u;if(u===undefined||md)return;if(wk){mk=u;drawMon();return}e.preventDefault();mk=u;os=-1;const p=curU();md={id:e.pointerId,x:e.clientX,y:e.clientY,px:p.x,py:p.y};$('front').setPointerCapture(e.pointerId);drawMon()});
+$('front').addEventListener('pointerdown',e=>{const u=e.target.dataset.u;if(u===undefined||md)return;if(wk){mk=u;drawMon();return}if(tab!=='d'){selU(u);drawMon();panel();return}e.preventDefault();mk=u;os=-1;const p=curU();md={id:e.pointerId,x:e.clientX,y:e.clientY,px:p.x,py:p.y};$('front').setPointerCapture(e.pointerId);drawMon()});
 $('front').addEventListener('pointermove',e=>{
   if(!md||e.pointerId!==md.id)return;const mx=e.clientX-md.x,my=md.y-e.clientY;if(!md.on&&Math.hypot(mx,my)<5)return;md.on=true;
   if(md.o){moveO(md.px+mx/K,md.py+my/K,md.py,10/K);drawMon();oLive();return}moveU(md.px+mx/K,md.py+my/K,md.py,14/K);drawMon();monLive()});
@@ -919,12 +919,12 @@ function pMon(){
   return`${W.length>1?`<div class="chips" role="group" aria-label="Paredes">${W.map((w,i)=>btn('mwall',esc(w.name),i,`aria-pressed="${i===mw}"`)).join('')}</div>`:''}
   <div class="chips" role="group" aria-label="Muebles de esta pared">${U.map(v=>btn('mpick',code(v.p),pkey(v.p),`aria-pressed="${pkey(v.p)===mk}" aria-label="${code(v.p)}, ${esc(v.s.name)}"`)).join('')}${btn('enAdd','+ Mueble')}</div>
   <div id="mwarn">${monWarns()}</div>${say()}
-  ${on?`<h2>${code(u.p)}, ${esc(u.s.name)}</h2><p class="mut">Arrástralo en el dibujo o en el 3D, o muévelo aquí. Se pega solo a los de al lado.</p>
+  ${on?`<h2>${code(u.p)}, ${esc(u.s.name)}</h2><p class="mut">Muévelo aquí, o arrástralo en el 3D con la vista Diseñador.</p>
   <div class="two">${btn('mL','← A la izquierda','',off(!besideU(-1)))}${btn('mR','A la derecha →','',off(!besideU(1)))}</div>
   <div class="f w"><span>Altura</span>${seg('mh',[['f','En el piso'],['h','Colgado']],u.p.y>=1?'h':'f')}</div>
   ${num('U.x','Desde la izquierda (mm)')}${u.p.y>=1?num('U.y','Desde el piso (mm)'):''}
   ${W.length>1?`<div class="f w"><span>Pared</span>${seg('mto',W.map((w,i)=>[i,esc(w.name)]),u.p.w)}</div>`:''}
-  <div class="row">${btn('medit','Editar este mueble')}</div>`:'<p>Toca un mueble del dibujo para moverlo.</p>'}
+  <div class="row">${btn('mv3','Arrastrarlo en el 3D')}${btn('medit','Editar este mueble')}</div>`:'<p>Toca un mueble del dibujo para elegirlo.</p>'}
   ${J.mon.pl.length>1?`<h2>Instalación</h2><div class="row">${btn('stepG','Ver paso a paso',0,'class="big"')}</div>
   ${sec('ens','Orden de instalación',`<div class="list seq" role="group" aria-label="Orden de los muebles">${Object.entries(EMODES).map(([k,[n,t]])=>btn('enM',`<b>${n}</b><span>${t}</span>`,k,`aria-pressed="${k===m}"`)).join('')}</div>
   ${m==='own'?`<h3>Tu orden</h3><ol class="ord">${setOrder().map(({u:v},i,L)=>`<li><span><i>${i+1}</i><span><b>${code(v.p)}</b> ${esc(v.s.name)}</span></span><span class="mv">${btn('enU','↑',pkey(v.p),`aria-label="Subir ${code(v.p)}"${off(!i)}`)}${btn('enD','↓',pkey(v.p),`aria-label="Bajar ${code(v.p)}"${off(i===L.length-1)}`)}</span></li>`).join('')}</ol><p class="mut">Lo que va apoyado en otro mueble siempre entra después de él.</p>`:''}`)}
@@ -941,7 +941,10 @@ function syncMode(){
 }
 function setTab(t){stopPlay();tab=t;note='';syncMode();$('panel').scrollTop=0;panel()}
 const nameJ=()=>isSet()&&!inRoom();
-const HINT=()=>wk&&isSet()?'Toca un mueble para ver cuál es. Arrastra para girar y usa dos dedos para acercar.':isSet()&&tab==='d'&&des()?'Toca un mueble para ver sus detalles, o fuera para ver los del lugar.':isSet()?'Toca un mueble y arrástralo para moverlo. Arrastra fuera de él para girar.':inst()?'Toca una pieza para ver su número y medidas. Acerca para ver más números.':des()?'Medidas en mm. Toca una pieza para ver las suyas.':'Toca una puerta o un cajón para abrirlo. Con dos dedos acercas y mueves.';
+// En el 3D los muebles solo se arrastran en Diseñador y con Mover muebles activado, para no moverlos al girar la vista
+let mvOn=false;const canMv=()=>is3&&des()&&isSet()&&sst<0&&!wk&&!document.body.classList.contains('show');
+function setMv(on){mvOn=on&&canMv();if(mvOn){if(Math.abs(Math.cos(cam.a))<.5){if(isLU())aimC();else cam.a=.6}moving=false;$('move').setAttribute('aria-pressed',false)}syncView();$('msg3').hidden=false;render3()}
+const HINT=()=>mvOn&&canMv()?'Arrastra un mueble para moverlo. Se pega solo a los de al lado.':wk&&isSet()?'Toca un mueble para ver cuál es. Arrastra para girar y usa dos dedos para acercar.':isSet()&&tab==='d'&&des()?'Toca un mueble para ver sus detalles, o fuera para ver los del lugar.':isSet()?'Toca un mueble para elegirlo. Arrastra para girar y usa dos dedos para acercar.':inst()?'Toca una pieza para ver su número y medidas. Acerca para ver más números.':des()?'Medidas en mm. Toca una pieza para ver las suyas.':'Toca una puerta o un cajón para abrirlo. Con dos dedos acercas y mueves.';
 // ---------- Armado: 3D con el número de cada pieza y pasos ----------
 let ms='u',vm='c',stp=-1,PID=[],shown=null,P3=null; // ms: armar (a) o ubicar (u); vm: 3D para cliente (c), diseñador (d) o instalador (i)
 // inR: en Diseñador hay un mueble elegido dentro del lugar; el 3D muestra todo el lugar y el panel, ese mueble
@@ -1042,12 +1045,13 @@ function dims3(){
 const pcText=p=>`N.º ${p.id}, ${p.name}: ${mm(p.cL)} × ${mm(p.cA)} mm, ${p.mat==='fondo'?'fondo':M(p.mat).name} ${p.th} mm, ${p.q} pieza${p.q>1?'s':''}`;
 function syncView(){
   document.body.classList.toggle('work',!!wk);
+  if(!canMv())mvOn=false;$('mvb').hidden=!canMv();$('mvb').setAttribute('aria-pressed',mvOn);$('view').classList.toggle('mvs',canMv());
   const ds=des(),cl=!inst()&&!ds;$('view').classList.toggle('cli',is3&&cl);if($('view').classList.contains('des')!==(is3&&ds)){$('view').classList.toggle('des',is3&&ds);if(is3)size3()}$('cli').setAttribute('aria-pressed',cl);$('dis').setAttribute('aria-pressed',ds);$('ins').setAttribute('aria-pressed',inst());$('mode3').hidden=isArm();$('seqb').hidden=!inst()||isArm();$('cotb').hidden=$('numb').hidden=$('ghb').hidden=!ds;$('ghb').setAttribute('aria-pressed',dz.gh);$('cotb').setAttribute('aria-pressed',dz.cot);$('numb').setAttribute('aria-pressed',dz.num);$('full').hidden=!cl;$('open').hidden=isSet()||(isArm()&&stp>=0);syncPlay();
   $('front').setAttribute('aria-label',isSet()?'Dibujo de la pared con todos los muebles':'Dibujo de frente con medidas');if(is3)$('msg3').textContent=HINT();if(T)T.edge=cl?.16:.4;if(!is3||!ds&&!isSet())dims3();
 }
 let msgT=0;
 function setVm(v){const back=inR&&v!=='d';if(back){inR=false;if(tab==='d'&&room())ds='l'}vm=v;shown=null;syncView();$('msg3').hidden=false;if(is3)build3();clearTimeout(msgT);if(v==='d')msgT=setTimeout(()=>{if(des()&&!shown)$('msg3').hidden=true},4000);if(back)panel()}
-function present(on){document.body.classList.toggle('show',on);$('full').textContent=on?'Salir':'Presentar';$('name').readOnly=on;$('msg3').hidden=on;if(!on){panel();if(fromHome){fromHome=false;location.hash='inicio';showHome(true)}}}
+function present(on){document.body.classList.toggle('show',on);syncView();$('full').textContent=on?'Salir':'Presentar';$('name').readOnly=on;$('msg3').hidden=on;if(!on){panel();if(fromHome){fromHome=false;location.hash='inicio';showHome(true)}}}
 function setStep(v){stopPlay();if(isSet()){const A=setSteps();sst=clamp(v,[-1,A.length-1]);const st=A[sst];if(st){mw=st.w;if(st.un[0])mk=st.un[0]}cam={a:st?.j?.35:.6,p:.28,r:1,t:[0,0,0]};if(isLU()&&!st?.j)aimC();if(!is3&&st)go3();syncView();if(is3)build3();else draw();$('msg3').textContent=st?`${sst+1}. ${st.t}`:HINT();panel();$('panel').scrollTop=0;return}const A=stepsOf(J.cur);stp=clamp(v,[-1,A.length-1]);shown=null;cam.r=1;cam.t=[0,0,0];cam.a=A[stp]?.back?Math.PI-.6:.6;cam.p=A[stp]?.box?.5:A[stp]?.up?.7:.28;syncView();if(is3)build3();panel();$('panel').scrollTop=0}
 function setMs(v){stopPlay();ms=v;stp=sst=-1;SC=null;sed=false;pk=null;shown=null;cam={a:.6,p:.28,r:1,t:[0,0,0]};if(isSet())aimC();modeK=isSet()?'m':isArm()?'a':'d';if(v==='a'&&!is3)go3();syncView();draw();if(is3)build3();panel()}
 const inS=(st,b)=>st.box?b.un===st.box.id&&!!b.dp:st.un.includes(b.un),numsOf=(u,ids)=>u.ks.map(k=>ids.get(k).id).join(', ');
@@ -1348,7 +1352,7 @@ const expJ=J=>{const ids=new Set(J.items.flatMap(s=>[s.cb,s.cf,s.cl]));give(fnam
 const top=i=>requestAnimationFrame(()=>$(i)?.scrollIntoView());let imgFor=null;
 const wipe=()=>{hist=[];hi=-1};
 const B={
-  gp(v){cur();sel={...sel,g:+v};draw();panel();dims3()}, // no pasan por deshacer
+  mv3(){if(!is3)go3();if(!des())setVm('d');setMv(true)},gp(v){cur();sel={...sel,g:+v};draw();panel();dims3()}, // no pasan por deshacer
   ds(v){if(v==='l'||ds==='l')inR=false;ds=v;note='';$('panel').scrollTop=0;panel()},cs(v){if(v!=='t')cs=v;setTab(v==='t'?'t':'c')},tab(v){if(v==='m')ms='a';setTab(v)},jump(v){jumpTo(FI[+v][3])},
   adding(){adding=!adding;panel()},rrow(v){rrow=v;panel()},goL(){inR=false;ds='l';setTab('d')},solo(){inR=false;panel()},toR(){pickR(pkey(J.mon.pl.find(p=>p.id===S.id)))},freeR(){freeR()},mpick2(v){if(des()&&is3){pickR(v);return}selU(v);draw();if(is3)build3();panel()},feS(v){os=+v===os?-1:+v;draw();if(is3)build3();panel()},mwall(v){mw=+v;os=-1;const u=onWall()[0];if(u)mk=pkey(u.p);if(isLU())aimC();draw();if(is3)build3();panel()},mpick(v){selU(v);draw();if(is3)build3();panel();$('panel').scrollTop=0},medit(){ds=room()?'m':'e';J.cur=unit(curU()).i;sel={c:0,z:0};refresh();setTab('d')},
   noF(){noF=!noF;build3();panel()},sqE(){sback=null;sed=true;pk=null;S.seq.o=orderOf(S,R,'own',S.seq.o).slice(0,S.seq.o.length);build3();panel();$('panel').scrollTop=0},sqOk(){sed=false;pk=null;noF=false;commit();build3();panel();$('panel').scrollTop=0},
@@ -1430,6 +1434,7 @@ const FI=[
 ['Armado','Guía de armado paso a paso','instrucciones ensamblar pdf',{t:'m',m:'a'}],
 ['Armado','Elegir o reproducir la secuencia de instalación','orden animacion pasos',{t:'m',m:'a',s:'seq'}],
 ['Armado','Colocar varios muebles en la pared','distribucion ubicar habitacion cocina',{t:'m',m:'u'}],
+['Armado','Mover un mueble en la pared','arrastrar posicion lugar cambiar izquierda derecha altura colgado',{t:'m',m:'u',f:'[data-a=mL]'}],
 ['Armado','Orden para instalar todo el conjunto','secuencia instalacion reproducir muebles cocina',{t:'m',m:'u',s:'ens'}],
 ['Armado','Unir un mueble con otro','tornillos union atornillar vecinos juntar',{t:'m',m:'u',s:'uni'}],
 ['Armado','Traer un mueble de otro proyecto','copiar importar añadir',{t:'m',m:'u',s:'traer'}],
@@ -1792,7 +1797,7 @@ $('name').maxLength=50;let wasName='';$('name').addEventListener('focus',()=>{wa
 const jump=d=>{if(!hist[hi+d])return;hi+=d;J=JSON.parse(hist[hi]);refresh();panel();store()};
 $('undo').onclick=()=>jump(-1);$('redo').onclick=()=>jump(1);
 $('open').onclick=()=>{opened=!opened;$('open').setAttribute('aria-pressed',opened);draw();if(tab==='d')panel();openAll()};
-$('v3').onclick=()=>{go3();if(inR)panel()};$('cli').onclick=()=>setVm('c');$('ins').onclick=()=>setVm('i');$('dis').onclick=()=>setVm('d');$('cotb').onclick=()=>setDz('cot');$('numb').onclick=()=>setDz('num');$('ghb').onclick=()=>setDz('gh');$('full').onclick=()=>present(!document.body.classList.contains('show'));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('show'))present(false)});$('center').onclick=center3;$('move').onclick=()=>{moving=!moving;$('move').setAttribute('aria-pressed',moving)};
+$('v3').onclick=()=>{go3();if(inR)panel()};$('cli').onclick=()=>setVm('c');$('ins').onclick=()=>setVm('i');$('dis').onclick=()=>setVm('d');$('cotb').onclick=()=>setDz('cot');$('numb').onclick=()=>setDz('num');$('ghb').onclick=()=>setDz('gh');$('mvb').onclick=()=>setMv(!mvOn);$('full').onclick=()=>present(!document.body.classList.contains('show'));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('show'))present(false)});$('center').onclick=center3;$('move').onclick=()=>{moving=!moving;if(moving&&mvOn)setMv(false);$('move').setAttribute('aria-pressed',moving)};
 $('file').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;let o=null;try{o=JSON.parse(await f.text())}catch{}
   if(o?.v>2){note=`Ese archivo se hizo con una versión más nueva de la app${typeof o.app==='string'?` (${o.app.slice(0,12)})`:''}. Actualízala para abrirlo.`;panel();hnote();return}
