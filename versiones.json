@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.28.0",
+  "f": "2026-12-28",
+  "c": [
+   "Cada hueco entre repisas se puede elegir y llevar puerta o cajones, sin cambiar los demás",
+   "Las repisas fijas también se arrastran en el dibujo"
+  ]
+ },
+ {
   "v": "1.27.0",
   "f": "2026-12-27",
   "c": [

@@ -5,6 +5,7 @@ const mm=v=>fmt(v,v%1?1:0).replace(/\./g,''),clamp=(v,[a,b])=>Math.min(b,Math.ma
 const KEY='taller-melamina-v2',OLD='taller-melamina-v1',FONDO='#cfc6b6';
 let newV=null,news=[];
 const LEGC='#2b2f3a'; // color de las patas
+let fdrag=null; // repisa fija que se está arrastrando
 let hdrag=null; // agarradera que se está arrastrando
 let play=null,recP=false,spd=1,praf=0; // reproducción de la secuencia
 let J,G,S,R,sel={c:0,z:0},tab='d',opened=false,is3=false,hist=[],hi=-1,saved={},dl=null,note='',em=null,adding=false,lab='a4',full=false,drag=null,K=1;
@@ -117,15 +118,22 @@ function draw(){
     if(mf.veta&&!mf.tex)for(let i=1;i<5;i++)o+=b.g==='y'?r(b.x+b.w*i/5,b.y+4,1/k,b.h-8,'#0000001c'):r(b.x+4,b.y+b.h*i/5,b.w-8,1/k,'#0000001c');
     if(b.nopull)return;const hd=handle(b,S.H);o+=r(hd.x,hd.y,hd.w,hd.h,dark(mf.color)?'#e9e9ec':'#22252e');
   });
-  R.cols.forEach((c,ci)=>c.zones.forEach((q,zi)=>{const on=ci===sel.c&&zi===sel.z;
-    o+=r(q.x,q.y,q.w,q.h,'transparent',`class="z" data-c="${ci}" data-z="${zi}" ${on?'stroke="#ffd23f" stroke-width="4"':''}`)}));
+  const gn=gapN();
+  R.cols.forEach((c,ci)=>c.zones.forEach((q,zi)=>{const on=ci===sel.c&&zi===sel.z&&(gn<0||!seen(sq)),qs=S.cols[ci].zones[zi];
+    o+=r(q.x,q.y,q.w,q.h,'transparent',`class="z" data-c="${ci}" data-z="${zi}" ${on?'stroke="#ffd23f" stroke-width="4"':''}`);
+    if(seen(qs))gapsQ(qs,q).forEach((g,i)=>{const on=ci===sel.c&&zi===sel.z&&i===gn;o+=r(q.x,q.y1+g.lo,q.w,g.hi-g.lo,'transparent',`class="z" data-c="${ci}" data-z="${zi}" data-g="${i}" ${on?'stroke="#ffd23f" stroke-width="4"':''}`)})}));
+  // repisas fijas junto al espacio elegido: también se arrastran
+  if(!hdrag)R.cols[sel.c].zones.forEach((z,i,Q)=>{if(i===Q.length-1||i!==sel.z&&i!==sel.z-1)return;const cy=Y(z.y-S.t/2),cx=X(z.x+z.w/2);
+    o+=`<rect x="${cx-15}" y="${cy-5}" width="30" height="10" rx="5" fill="#ffd23f" stroke="#141a33" pointer-events="none"/><rect class="g" data-f="${i}" x="${X(z.x)}" y="${cy-11}" width="${z.w*k}" height="22" fill="transparent"/>`});
   const q=zone(),vis=seen(sq)&&q.pos?.length;
   const pill=(tx,yy,px=q.x+q.w/2)=>{const tw=tx.length*7.4+14;return`<g pointer-events="none"><rect x="${X(px)-tw/2}" y="${Y(yy)-12}" width="${tw}" height="24" rx="4" fill="#ffd23f"/><text style="fill:#141a33" x="${X(px)}" y="${Y(yy)+5}">${tx}</text></g>`};
-  if(vis){
+  if(fdrag)for(const z of R.cols[sel.c].zones.slice(fdrag.a,fdrag.a+2))o+=pill(z.h+' mm',z.y+z.h/2);
+  else if(vis){
     const ed=[-S.t,...q.pos.slice().sort((a,b)=>a-b),q.h1],gap=ed.slice(1).map((e,i)=>({lo:ed[i]+S.t,hi:e}));
     q.pos.forEach((p,i)=>{const cy=Y(q.y1+p+S.t/2),hh=clamp(Math.min(...gap.map(g=>g.hi-g.lo))*k+S.t*k,[14,36]),cx=X(q.x+q.w/2);
       o+=`<rect x="${cx-15}" y="${cy-5}" width="30" height="10" rx="5" fill="#ffd23f" stroke="#141a33" pointer-events="none"/><rect class="g" data-s="${i}" x="${X(q.x)}" y="${cy-hh/2}" width="${q.w*k}" height="${hh}" fill="transparent"/>`});
     if(drag){const p=q.pos[drag.i];for(const g of gap)if(Math.abs(g.hi-p)<1||Math.abs(g.lo-p-S.t)<1)o+=pill(Math.round(g.hi-g.lo)+' mm',q.y1+(g.lo+g.hi)/2)}
+    else if(gn>=0)o+=pill(`${q.w} × ${Math.round(gap[gn].hi-gap[gn].lo)}`,q.y1+(gap[gn].lo+gap[gn].hi)/2);
     else{const g=gap.reduce((a,b)=>b.hi-b.lo>a.hi-a.lo+1?b:a);o+=pill(`${q.w} × ${q.h}`,q.y1+(g.lo+g.hi)/2)}
   }else{
     const F=sq.k==='open'||opened?[]:fronts(),hs=F.map(b=>[b,handle(b,S.H)]),pc=q.x+q.w/2,clr=y=>hs.every(([,h])=>Math.abs(pc-h.x-h.w/2)>h.w/2+44/k||Math.abs(y-h.y-h.h/2)>h.h/2+14/k),yy=[.5,.3,.7,.15,.85].map(f=>q.y+q.h*f).find(clr),side=yy===undefined&&(q.w-hs[0][1].w)*k>210,px=side?q.x+(hs[0][1].x+hs[0][1].w/2>pc-q.w*.2?50/k:q.w-50/k):pc;
@@ -140,7 +148,34 @@ function draw(){
   if(S.cols.length>1)R.cols.forEach(c=>o+=`<text x="${X(c.x+c.w/2)}" y="${Y(E.y1)-8}">${c.w}</text>`);
   sv.innerHTML=o;
 }
-$('front').addEventListener('click',e=>{const d=e.target.dataset;if(d.c===undefined)return;sel={c:+d.c,z:+d.z};tab='d';ds='e';draw();panel();const p=$('panel');p.scrollTop+=$('esp').getBoundingClientRect().top-p.getBoundingClientRect().top-66});
+$('front').addEventListener('click',e=>{const d=e.target.dataset;if(d.c===undefined)return;const G=d.g===undefined?-1:+d.g;sel={c:+d.c,z:+d.z,g:G>=0&&sel.c===+d.c&&sel.z===+d.z&&sel.g===G?-1:G};tab='d';ds='e';draw();panel();const p=$('panel');p.scrollTop+=$('esp').getBoundingClientRect().top-p.getBoundingClientRect().top-66});
+// ---------- Huecos entre repisas ----------
+// Cada repisa móvil parte el espacio en huecos, contados de abajo hacia arriba. sel.g es el elegido; -1, todo el espacio
+const gapsQ=(q,g)=>q.k==='drawer'||!q.s||q.i?[]:[-S.t,...g.pos.slice().sort((a,b)=>a-b),g.h1].reduce((L,e,i,E)=>i?[...L,{lo:E[i-1]+S.t,hi:e}]:L,[]);
+const gapN=()=>{const q=cur()[1];return q.k!=='drawer'&&q.s&&!q.i&&sel.g<=q.s?sel.g:-1};
+const gapName=(i,n)=>n===2?['Abajo','Arriba'][i]:n===3?['Abajo','En medio','Arriba'][i]:String(i+1);
+// Convierte el hueco j en un espacio propio: las repisas que lo limitan pasan a ser fijas, en el mismo sitio
+function carve(c,q,j,v,o={}){
+  const g=zone(),t=S.t,ps=g.pos.slice().sort((a,b)=>a-b).map(Math.round),h1=Math.round(g.h1),own=q.sp.length===q.s,L=[],piece=(h,s,sp)=>({...noTr(structuredClone(q)),h,s,sp:own&&s?sp:[],rod:false});
+  if(c.zones.length+(j<q.s)+(j>0)>10){note='Esta columna ya tiene 10 espacios. Quita uno para poder dividir otro.';return false}
+  if(j<q.s)L.push(piece(h1-ps[j]-t,q.s-j-1,ps.slice(j+1).map(p=>p-ps[j]-t)));
+  const lo=j?ps[j-1]+t:0,h=(j<q.s?ps[j]:h1)-lo,m=v==='drawer'?Z('drawer',{n:clamp(Math.round(h/190),[1,6])}):v==='door'?Z('door',{d:R.cols[sel.c].w>600?2:1}):Z('open');Object.assign(m,{h,...o});L.push(m);
+  if(j>0)L.push(piece(ps[j-1],j-1,ps.slice(0,j-1)));
+  if(q.rod&&L[0].k!=='drawer')L[0].rod=true;
+  if(!q.h&&c.zones.every(z=>z===q||z.h))L.filter(z=>z!==m).reduce((a,b)=>b.h>a.h?b:a).h=0; // si cambia el alto del mueble, se ajusta el hueco más grande y no el nuevo
+  c.zones.splice(sel.z,1,...L);sel={c:sel.c,z:sel.z+L.indexOf(m)};return true;
+}
+// Mueve d mm hacia arriba la repisa fija entre el espacio a y el de abajo. Las demás repisas no se mueven
+const minH=(q,g)=>q.k==='drawer'?Math.min(g.h,100*q.n):q.i?Math.min(g.h,(g.ih||0)+S.t+60):60;
+function fixLim(c,a){
+  const Q=R.cols[sel.c].zones,U=c.zones[a],L=c.zones[a+1],u=Q[a],l=Q[a+1],own=q=>q.k!=='drawer'&&q.s&&!q.i&&q.sp.length===q.s;
+  return[-(own(L)?l.h-Math.max(...L.sp)-S.t-20:l.h-Math.max(minH(L,l),L.s*(S.t+40))),own(U)?Math.min(...U.sp)-20:u.h-Math.max(minH(U,u),U.s*(S.t+40))].map(Math.round);
+}
+function fixPut(c,a,b,d){
+  const U=c.zones[a],L=c.zones[a+1],rest=c.zones.some((z,i)=>i!==a&&i!==a+1&&!z.h);
+  if(rest||b.U.h)U.h=b.hu-d;if(rest||b.L.h||!b.U.h)L.h=b.hl+d;
+  if(b.U.sp.length&&!U.i&&U.k!=='drawer')U.sp=b.U.sp.map(p=>p-d);
+}
 // Arrastrar repisas: de 5 en 5 mm, sin cruzar a sus vecinas.
 const own=q=>{const g=zone();if(q.sp.length!==q.s)q.sp=g.pos.map(Math.round);return g};
 $('front').addEventListener('pointerdown',e=>{const i=e.target.dataset.s;if(i===undefined||drag)return;e.preventDefault();drag={i:+i,id:e.pointerId,y:e.clientY,p:zone().pos[i]};$('front').setPointerCapture(e.pointerId);draw()});
@@ -148,6 +183,9 @@ $('front').addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)re
   const q=cur()[1],g=own(q),i=drag.i,lo=i?q.sp[i-1]+S.t+20:20,hh=i<q.s-1?q.sp[i+1]-S.t-20:g.h1-S.t-20;
   if(hh<lo)return;q.sp[i]=clamp(Math.round((drag.p+dy/K)/5)*5,[lo,hh]);refresh()});
 for(const n of['pointerup','pointercancel'])$('front').addEventListener(n,e=>{if(!drag||e.pointerId!==drag.id)return;const m=drag.on;drag=null;draw();if(m){panel();commit()}});
+$('front').addEventListener('pointerdown',e=>{const a=e.target.dataset.f;if(a===undefined||drag||hdrag||fdrag)return;e.preventDefault();const c=cur()[0],Q=R.cols[sel.c].zones;fdrag={a:+a,id:e.pointerId,y:e.clientY,lim:fixLim(c,+a),b:{U:structuredClone(c.zones[+a]),L:structuredClone(c.zones[+a+1]),hu:Q[+a].h,hl:Q[+a+1].h}};$('front').setPointerCapture(e.pointerId);draw()});
+$('front').addEventListener('pointermove',e=>{if(!fdrag||e.pointerId!==fdrag.id)return;const dy=fdrag.y-e.clientY,[lo,hi]=fdrag.lim;if(!fdrag.on&&Math.abs(dy)<3||hi<lo)return;fdrag.on=true;fixPut(cur()[0],fdrag.a,fdrag.b,clamp(Math.round((fdrag.b.hl+dy/K)/5)*5-fdrag.b.hl,[Math.min(0,lo),Math.max(0,hi)]));refresh()});
+for(const n of['pointerup','pointercancel'])$('front').addEventListener(n,e=>{if(!fdrag||e.pointerId!==fdrag.id)return;const m=fdrag.on;fdrag=null;draw();if(m){panel();commit()}});
 // Arrastrar agarraderas: de 5 en 5 mm; se detiene en el centro. Mueve todas las del espacio.
 $('front').addEventListener('pointerdown',e=>{const i=e.target.dataset.h3;if(i===undefined||drag||hdrag)return;e.preventDefault();const b=fronts()[+i],h=handle(b,S.H);hdrag={i:+i,id:e.pointerId,x:e.clientX,y:e.clientY,cx:h.cx,cy:h.cy,s:b.door>0?-1:1};$('front').setPointerCapture(e.pointerId);draw()});
 $('front').addEventListener('pointermove',e=>{if(!hdrag||e.pointerId!==hdrag.id)return;const dx=e.clientX-hdrag.x,dy=hdrag.y-e.clientY;if(!hdrag.on&&Math.hypot(dx,dy)<4)return;hdrag.on=true;
@@ -214,14 +252,16 @@ function pickR(k){selU(k);inR=true;if(ds==='l')ds='m';const i=J.items.findIndex(
 // Sin nada elegido, el panel vuelve a los detalles del lugar
 function freeR(){inR=false;ds='l';os=-1;note='';build3();panel();$('panel').scrollTop=0}
 // Con el mueble ya elegido, otro toque elige el espacio tocado
-function zoneR(P){const u=unit(curU()),x=P[0]-u.p.x+u.E.x0,y=P[1]-u.p.y-u.r.lg,C=u.r.cols;let c=C.findIndex(q=>x<=q.x+q.w+u.s.t/2);if(c<0)c=C.length-1;let z=C[c].zones.findIndex(q=>y>=q.y-u.s.t/2);if(z<0)z=C[c].zones.length-1;sel={c,z};ds='e';note='';panel();render3()}
+function zoneR(P){const u=unit(curU()),x=P[0]-u.p.x+u.E.x0,y=P[1]-u.p.y-u.r.lg,C=u.r.cols;let c=C.findIndex(q=>x<=q.x+q.w+u.s.t/2);if(c<0)c=C.length-1;let z=C[c].zones.findIndex(q=>y>=q.y-u.s.t/2);if(z<0)z=C[c].zones.length-1;const g=gapAt(c,z,y,u.s,u.r);sel={c,z,g};ds='e';note='';panel();render3()}
+// Hueco de ese espacio a la altura y
+const gapAt=(c,z,y,s,r)=>{const q=s.cols[c].zones[z],g=r.cols[c].zones[z];return q.k==='drawer'||!q.s||q.i?-1:g.pos.filter(p=>y>g.y1+p+s.t/2).length};
 function tap3(x,y){
   const hit=T?.pick(...ndc(x,y),solids,...view3()),s=hit?.s;
   if(isSet()&&tab==='d'&&des()){if(s?.ob){inR=false;ds='l'}else{if(s?.u){if(inRoom()&&s.u===mk)zoneR(hit.p);else pickR(s.u)}else if(inR||os>=0)freeR();return}}
   if(s?.ob&&lug()&&!document.body.classList.contains('show')){goW(s.ob[0]);os=s.ob[1];setV=null;build3();panel();return}if(s?.u){os=-1;if(document.body.classList.contains('show'))return;if(selU(s.u)){setV=null;build3()}else render3();panel();if(tab==='m')$('panel').scrollTop=0;return}
-  if(s&&des()&&!isSet()){ // la columna y el espacio tocados son los que muestran sus altos
+  if(s&&!isSet()&&(des()||tab==='d'&&ds==='e'&&!inst()&&!document.body.classList.contains('show'))){ // la columna y el espacio tocados son los que muestran sus altos
     let c=-1,z=-1;if(s.mv)[c,z]=s.mv.slice(1).split('-').map(Number);else{c=R.cols.findIndex(q=>hit.p[0]<=q.x+q.w+S.t/2);if(c<0)c=R.cols.length-1;z=R.cols[c].zones.findIndex(q=>hit.p[1]-R.lg>=q.y-S.t/2);if(z<0)z=R.cols[c].zones.length-1}
-    if(c!==sel.c||z!==sel.z){sel={c,z};if(tab==='d'){ds='e';panel()}dims3()}}
+    const g=s.mv?-1:gapAt(c,z,hit.p[1]-R.lg,S,R);if(c!==sel.c||z!==sel.z||g!==(sel.g??-1)){sel={c,z,g};if(tab==='d'){ds='e';panel()}dims3()}}
   if(s?.pc){shown=s.pc.id;$('msg3').textContent=pcText(s.pc);$('msg3').hidden=false;tags3()}if(track()&&s?.un){pk=s.un;panel();$('panel').scrollTop=0;if(!s.mv)build3()}if(!s?.mv||(isArm()&&stp>=0))return;
   const m=amt(s.mv);m.to=m.to?0:1;
   // Al cerrar una puerta entran también los cajones que tiene detrás
@@ -353,6 +393,12 @@ const sub=(a,L,v)=>`<div class="sub" role="group" style="grid-template-columns:r
 const icn=p=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${p}</svg>`,IC={s:icn('<path d="M4 3h16v18H4zM4 12h16"/>'),p:icn('<path d="M4 3h16v18H4zM15.500 10v4"/>'),c:icn('<path d="M4 3h16v18H4zM4 12h16M10 7.500h4M10 16.500h4"/>'),d:icn('<path d="M4 3h16v18H4zM12 3v18"/>')};
 const subC=()=>sub('cs',[['l','Piezas'],['t','Plano de corte'],['e','Etiquetas']],tab==='t'?'t':cs);
 const isB=()=>!!S.bs&&sel.c===(S.bs==='l'?0:S.cols.length-1);
+// Qué parte se cambia: todo el espacio o uno de los huecos que dejan sus repisas
+function pGaps(q,g){
+  const L=gapsQ(q,g),n=L.length;if(!n)return'';const O=[[-1,'Todo'],...L.map((_,i)=>[i,gapName(i,n)]).reverse()],i=gapN();
+  return`<h3>Qué parte quieres cambiar</h3><div class="gaps">${O.map(([k,t])=>`<button data-a="gp" data-v="${k}" aria-pressed="${k===i}">${t}${k<0?'':`<small>${Math.round(L[k].hi-L[k].lo)} mm</small>`}</button>`).join('')}</div>
+  <p class="mut">${i<0?`Cada repisa separa dos huecos. Elige uno para ponerle puerta o cajones y dejar ${n>2?'los demás':'el otro'} como ${n>2?'están':'está'}.${n>3?' El 1 es el de más abajo.':''}`:'Al ponerle puerta o cajones, las repisas que lo limitan pasan a ser fijas.'}</p>`;
+}
 function pDesign(){
   const[c,q]=cur(),g=zone(),n=J.items.length,A=IC;
   const P={
@@ -361,7 +407,7 @@ function pDesign(){
   e:()=>`<h2 id="esp">${S.cols.length>1||c.zones.length>1?`Columna ${sel.c+1}, espacio ${sel.z+1}`:'Interior del mueble'}</h2>
   <p class="mut">${S.cols.length>1||c.zones.length>1?'Es el marcado en amarillo. Toca otro en el dibujo para cambiarlo.':'Añade lo que lleva dentro. Después toca cada espacio del dibujo para cambiarlo.'}</p>
   <div class="add">${btn('addS',A.s+'+ Repisa')}${btn('addP',A.p+'+ Puerta')}${btn('addC',A.c+'+ Cajón')}${btn('addD',A.d+'+ Columna')}</div>
-  <h3>Este espacio es</h3>${seg('k',[['open','Abierto'],['door','Con puerta'],['drawer','Cajones']],q.k)}
+  ${pGaps(q,g)}<h3>${gapN()<0?'Este espacio es':'Este hueco es'}</h3>${seg('k',[['open','Abierto'],['door','Con puerta'],['drawer','Cajones']],q.k)}
   ${q.k==='door'?`<h3>Puerta</h3><div class="f w">${lbl('Posición','Cambia todas las puertas y cajones de este mueble')}${posSeg()}</div><div class="f w"><span>Se abre</span>${seg('dir',[['side','De lado'],['up','Hacia arriba'],['down','Hacia abajo']],q.dir)}</div>`+(isB()?`<p class="mut">Junto al frente ciego va una sola hoja, que se abre hacia el lado libre.</p>`:q.dir==='side'?`<div class="f"><span>Hojas</span>${seg('d',[[1,'Una'],[2,'Dos']],q.d)}</div>`:'')+(!isB()&&q.d===1&&q.dir==='side'?`<div class="f"><span>Lado de las bisagras</span>${seg('side',[['l','Izquierda'],['r','Derecha']],q.side)}</div>`:'')
     +sec('bis','Bisagras de esta puerta',pick('q.hg','Bisagra',[['',`La del taller (${HG('').name})`],...G.hinges.map(h=>[h.id,h.name])])+num('q.hn','Bisagras por hoja','Vacío = automático',g.hn)+`<p class="mut" id="hinfo">${hinfo(g)}</p>`):''}
   ${q.k==='door'?pHandle(q):''}
@@ -1259,17 +1305,17 @@ const A={ // cambian el diseño: se pueden deshacer
     const[i,row]=v.split('|'),k=room().c[i],w=k.o==='a'?+i:+i+1,o=k.o==='a'?+i+1:+i,sd=k.o==='a'?'r':'l',n=row==='h'?'Alacena':'Bajo de cocina',P0=preset(n),y=row==='h'?hangY(P0.H):0,[a,b]=[y,y+P0.H],L=gaps(w,a,b),e=sd==='r'?L[L.length-1]:L[0],end=e&&(sd==='r'?e[1]>=wid(w)-resv(w,'r',a,b)-1:e[0]<=resv(w,'l',a,b)+1),d=cdep(o,sd==='r'?'l':'r',a,b)+k.f,W=end?Math.min(d+450,Math.floor(e[1]-e[0])):0;
     if(J.items.length>=40)return;if(W<d+250){note=`No hay sitio en esa esquina: hacen falta al menos ${Math.round(d+250)} mm libres en ${J.mon.walls[w].name}. Mueve o quita el mueble que está ahí.`;return}
     const s=blindOf(n,sd,d,W);s.t=S.t;s.b=S.b;pushI(s,[[w,sd==='r'?e[1]-W:e[0],y]]);J.cur=J.items.length-1;mw=w;const p=J.mon.pl[J.mon.pl.length-1];mk=pkey(p)},
-  delS(c,q,v){if(q.sp.length===q.s)q.sp.splice(v,1);q.s--},even(c,q){q.sp=[]},
-  addS(c,q){if(q.k==='drawer')c.zones.splice(sel.z,0,Z('open',{s:1}));else addShelf(q)},
-  addP(c,q){if(q.k==='drawer')c.zones.splice(sel.z,0,Z('door'));else{q.k='door';if(q.dir==='side')q.d=R.cols[sel.c].w>600?2:1}},
-  addC(c,q){if(q.k==='drawer'){q.n=Math.min(10,q.n+1);if(q.h)q.h+=160}else{const h=zone().h,nh=Math.min(200,Math.max(100,Math.round((h-S.t)/2)));c.zones.splice(sel.z+1,0,Z('drawer',{h:nh,n:1}));if(q.h)q.h=Math.max(60,h-nh-S.t);sel.z++}},
+  delS(c,q,v){sel.g=-1;if(q.sp.length===q.s)q.sp.splice(v,1);q.s--},even(c,q){q.sp=[]},
+  addS(c,q){if(q.k==='drawer')c.zones.splice(sel.z,0,Z('open',{s:1}));else if(gapN()>=0){if(q.s>=12)return;const j=gapN(),e=gapsQ(q,zone())[j];q.sp=zone().pos.map(Math.round).sort((a,b)=>a-b);q.sp.splice(j,0,Math.round((e.lo+e.hi-S.t)/2));q.s++;sel.g=-1}else addShelf(q)},
+  addP(c,q){if(q.k==='drawer')c.zones.splice(sel.z,0,Z('door'));else if(gapN()>=0&&q.k!=='door')carve(c,q,gapN(),'door');else{q.k='door';if(q.dir==='side')q.d=R.cols[sel.c].w>600?2:1}},
+  addC(c,q){if(gapN()>=0)carve(c,q,gapN(),'drawer',{n:1});else if(q.k==='drawer'){q.n=Math.min(10,q.n+1);if(q.h)q.h+=160}else{const h=zone().h,nh=Math.min(200,Math.max(100,Math.round((h-S.t)/2)));c.zones.splice(sel.z+1,0,Z('drawer',{h:nh,n:1}));if(q.h)q.h=Math.max(60,h-nh-S.t);sel.z++}},
   addD(){if(S.cols.length<8){S.cols.splice(sel.c+1,0,{w:0,zones:[Z('open')]});sel={c:sel.c+1,z:0}}},
   split(c,q){if(c.zones.length<10){const f=zone().h-S.t,h=Math.floor(f/2);c.zones.splice(sel.z+1,0,Z('open',{h}));if(q.h)q.h=f-h}},
   up(c){c.zones.splice(sel.z-1,0,c.zones.splice(sel.z,1)[0]);sel.z--},down(c){c.zones.splice(sel.z+1,0,c.zones.splice(sel.z,1)[0]);sel.z++},
   delZ(c){c.zones.splice(sel.z,1)},delC(){S.cols.splice(sel.c,1)},dupC(c){if(S.cols.length<8)S.cols.splice(sel.c+1,0,structuredClone(c))},
   dir(c,q,v){if(v!==q.dir)noTr(q);q.dir=v;q.i=0;q.ih=0;q.d=v==='side'&&R.cols[sel.c].w>600?2:1},
-  k(c,q,v){if(v!==q.k)noTr(q);q.k=v;if(v==='door'&&q.dir==='side')q.d=R.cols[sel.c].w>600?2:1},d(c,q,v){q.d=+v},side(c,q,v){q.side=v},
-  's+'(c,q){addShelf(q)},'s-'(c,q){if(q.s){if(q.sp.length===q.s)q.sp.pop();q.s--}},'i+'(c,q){q.i=Math.min(8,q.i+1)},'i-'(c,q){q.i=Math.max(0,q.i-1);if(!q.i)q.ih=0},'n+'(c,q){q.n=Math.min(10,q.n+1)},'n-'(c,q){q.n=Math.max(1,q.n-1)},
+  k(c,q,v){if(gapN()>=0){if(v!==q.k)carve(c,q,gapN(),v);return}if(v!==q.k)noTr(q);q.k=v;if(v==='door'&&q.dir==='side')q.d=R.cols[sel.c].w>600?2:1},d(c,q,v){q.d=+v},side(c,q,v){q.side=v},
+  's+'(c,q){sel.g=-1;addShelf(q)},'s-'(c,q){sel.g=-1;if(q.s){if(q.sp.length===q.s)q.sp.pop();q.s--}},'i+'(c,q){q.i=Math.min(8,q.i+1)},'i-'(c,q){q.i=Math.max(0,q.i-1);if(!q.i)q.ih=0},'n+'(c,q){q.n=Math.min(10,q.n+1)},'n-'(c,q){q.n=Math.max(1,q.n-1)},
   top(c,q,v){S.top=v},cst(c,q,v){const[d,x]=v.split('|'),l=d==='l'?+x:+topOn(S,'l'),r=d==='r'?+x:+topOn(S,'r');S.top=l&&r?'over':l?'l':r?'r':'in'},bot(c,q,v){S.bot=v},fo(c,q,v){S.fo=v==='1'},dpos(c,q,v){S.dpos=v},dpAll(){const v=isIn()?'inset':'over';for(const s of J.items)s.dpos=v;note='Posición cambiada en todos los muebles.'},bk(c,q,v){S.bk=v},dl(c,q,v){S.dl=v},db(c,q,v){S.db=v},djAll(){for(const s of J.items)for(const k of['dl','db','dr'])s[k]=S[k];note='Cajones cambiados en todos los muebles.'},
   sup(c,q,v){ // entre zócalo y patas se conserva el alto total: el cuerpo gana o pierde lo que medía el apoyo
     const was=S.pat?'p':S.z?'z':'n';if(v===was)return;if(was==='z')S.zp=S.z;
@@ -1293,7 +1339,8 @@ const A={ // cambian el diseño: se pueden deshacer
 const expJ=J=>{const ids=new Set(J.items.flatMap(s=>[s.cb,s.cf,s.cl]));give(fname(J.name)+'.json',JSON.stringify({v:2,app:APP,J:{...J,frozen:null,asg:[]},mats:G.mats.filter(m=>ids.has(m.id)),hinges:G.hinges.filter(h=>J.items.some(s=>s.cols.some(c=>c.zones.some(q=>q.hg===h.id))))}))};
 const top=i=>requestAnimationFrame(()=>$(i)?.scrollIntoView());let imgFor=null;
 const wipe=()=>{hist=[];hi=-1};
-const B={ // no pasan por deshacer
+const B={
+  gp(v){cur();sel={...sel,g:+v};draw();panel()}, // no pasan por deshacer
   ds(v){if(v==='l'||ds==='l')inR=false;ds=v;note='';$('panel').scrollTop=0;panel()},cs(v){if(v!=='t')cs=v;setTab(v==='t'?'t':'c')},tab(v){if(v==='m')ms='a';setTab(v)},jump(v){jumpTo(FI[+v][3])},
   adding(){adding=!adding;panel()},rrow(v){rrow=v;panel()},goL(){inR=false;ds='l';setTab('d')},solo(){inR=false;panel()},toR(){pickR(pkey(J.mon.pl.find(p=>p.id===S.id)))},freeR(){freeR()},mpick2(v){if(des()&&is3){pickR(v);return}selU(v);draw();if(is3)build3();panel()},feS(v){os=+v===os?-1:+v;draw();if(is3)build3();panel()},mwall(v){mw=+v;os=-1;const u=onWall()[0];if(u)mk=pkey(u.p);if(isLU())aimC();draw();if(is3)build3();panel()},mpick(v){selU(v);draw();if(is3)build3();panel();$('panel').scrollTop=0},medit(){ds=room()?'m':'e';J.cur=unit(curU()).i;sel={c:0,z:0};refresh();setTab('d')},
   noF(){noF=!noF;build3();panel()},sqE(){sback=null;sed=true;pk=null;S.seq.o=orderOf(S,R,'own',S.seq.o).slice(0,S.seq.o.length);build3();panel();$('panel').scrollTop=0},sqOk(){sed=false;pk=null;noF=false;commit();build3();panel();$('panel').scrollTop=0},
@@ -1343,6 +1390,7 @@ const FI=[
 ['Diseño','Poner puertas','puerta hoja bisagra abrir cerrar abatible',{t:'d',d:'e',f:'.add'}],
 ['Diseño','Poner cajones','cajon gaveta',{t:'d',d:'e',f:'.add'}],
 ['Diseño','Poner o mover repisas','repisa entrepaño estante peldaño altura',{t:'d',d:'e',f:'.add'}],
+['Diseño','Puerta o cajones en un solo hueco','repisa dividir separar espacio vacio abierto entre repisas parte',{t:'d',d:'e',f:'.add'}],
 ['Diseño','Poner cajones detrás de una puerta','cajones interiores internos',{t:'d',d:'e',k:'door',f:'[data-a="i+"]'}],
 ['Diseño','Poner una barra para colgar ropa','tubo closet ropero colgador',{t:'d',d:'e',k:'x',f:'#i-q-rod'}],
 ['Diseño','Añadir una columna o dividir un espacio','division vertical separar partir modulo',{t:'d',d:'e',s:'ord'}],
