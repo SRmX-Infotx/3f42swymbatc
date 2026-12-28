@@ -12,7 +12,7 @@ const newG=()=>({
   hw:{rail:12.7,rear:10,lens:'250, 300, 350, 400, 450, 500, 550',door:'over',gap:3,gapc:3,gapm:3,shelf:2,back:20,sup:1,hinge:'std'},
   cut:{kerf:4,trim:10,canto:0,minL:400,minA:200},off:[],emp:[],
   pr:{c:0,s:0,j:0,e:0,l:0,b:0,r:0,p:0,x:0},
-  biz:{name:'',info:'',logo:null,cur:'',rate:0,margin:30,taxn:'IVA',tax:0,valid:15,terms:''}
+  biz:{name:'',info:'',logo:null,wm:2,cur:'',rate:0,margin:30,taxn:'IVA',tax:0,valid:15,terms:''}
 });
 const Z=(k,o)=>({k,h:0,s:0,n:3,d:1,side:'l',rod:false,i:0,ih:0,sp:[],hg:'',hn:0,dir:'side',rw:0,to:'',tp:'',ty:0,tq:'',tx:0,...o});
 const BASE={name:'',q:1,hrs:0,W:900,H:900,D:450,t:18,b:3,z:70,cb:'blanco',cf:'roble',fv:false,gd:0,gc:0,gm:0,top:'in',bot:'in',dl:'out',db:'out',dr:8,fo:true,bk:'out',dpos:'',pat:false,ph:100,tot:0,pn:0,ps:4,ll:false,lr:false,lt:false,lc:true,cl:'',bs:'',bw:0,cols:[]};

@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.31.0",
+  "f": "2026-12-28",
+  "c": [
+   "Marca de agua con el logo de la carpintería, en diagonal, en todos los PDF",
+   "Ajustes del taller: nueva parte Logo y marca de agua, con tres intensidades"
+  ]
+ },
+ {
   "v": "1.30.0",
   "f": "2026-12-28",
   "c": [

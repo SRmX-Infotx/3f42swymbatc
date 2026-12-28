@@ -17,7 +17,7 @@ const LIM={'U.x':[0,20000],'U.y':[0,4000],'W.w':[0,20000],'V.w':[0,20000],'O.x':
  'M.tw':[50,3000],'M.SL':[600,4000],'M.SA':[600,3000],'M.price':[0,1e6],'G.fondo.SL':[600,4000],'G.fondo.SA':[600,3000],'G.fondo.price':[0,1e6],
  'G.hw.rail':[0,40],'G.hw.rear':[0,100],'G.hw.gap':[1,12],'G.hw.gapc':[1,12],'G.hw.gapm':[1,12],'S.gd':[0,12],'S.gc':[0,12],'S.gm':[0,12],'G.hw.shelf':[0,10],'G.hw.back':[0,100],'G.hw.sup':[0,3],
  'G.cut.kerf':[0,10],'G.cut.trim':[0,50],'G.cut.canto':[0,3],'G.cut.minL':[50,2000],'G.cut.minA':[50,2000],
- 'H.ang':[60,180],'H.tmin':[8,40],'H.tmax':[8,50],'H.price':[0,1e5],'G.biz.rate':[0,1e5],'G.biz.margin':[0,500],'G.biz.tax':[0,50],'G.biz.valid':[1,365],'J.extra':[0,1e7],'J.rt':[0,1e5],'J.mg':[0,500]};
+ 'H.ang':[60,180],'H.tmin':[8,40],'H.tmax':[8,50],'H.price':[0,1e5],'G.biz.rate':[0,1e5],'G.biz.margin':[0,500],'G.biz.tax':[0,50],'G.biz.valid':[1,365],'G.biz.wm':[0,3],'J.extra':[0,1e7],'J.rt':[0,1e5],'J.mg':[0,500]};
 for(const k in newG().pr)LIM['G.pr.'+k]=[0,1e5];
 const INT=/^(S\.(?!g)|U|W|V|Q|O|H\.[^.]+\.(ang|tm)|M\.(tw|S)|G\.(fondo\.S|hw\.(sup|back|rear)|cut\.(trim|min)|biz\.valid))/;
 const numIn=(v,l,d)=>v!==null&&v!==''&&isFinite(v)?clamp(+v,l):d,str=(v,n,d='')=>typeof v==='string'?v.slice(0,n):d,isImg=v=>typeof v==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v),isId=v=>typeof v==='string'&&v!=='undefined'&&/^[a-z0-9]{1,24}$/i.test(v);
@@ -62,7 +62,7 @@ function cleanG(o){
   for(const s of['fondo','hw','cut','pr','biz'])for(const k in r[s]){const l=LIM[`G.${s}.${k}`];if(l)r[s][k]=numIn(o[s]?.[k],l,r[s][k]);else if(k!=='logo'&&k!=='door')r[s][k]=str(o[s]?.[k],k==='info'||k==='terms'?800:120,r[s][k])}
   if(o.hw&&o.hw.rail===undefined&&isFinite(o.hw.slide))r.hw.rail=+o.hw.slide===26?12.7:r2(clamp(o.hw.slide/2,[0,40])); // antes se guardaba el descuento de los dos lados
   if(o.hw&&isFinite(o.hw.gap))for(const k of['gapc','gapm'])if(o.hw[k]===undefined)r.hw[k]=r.hw.gap; // antes había una sola luz
-  if(o.hw?.door==='inset')r.hw.door='inset';const lg=o.biz?.logo;if(lg&&isImg(lg.d)&&lg.w>0&&lg.h>0)r.biz.logo={d:lg.d,w:+lg.w,h:+lg.h};
+  if(o.hw?.door==='inset')r.hw.door='inset';const lg=o.biz?.logo;if(lg&&isImg(lg.d)&&lg.w>0&&lg.h>0)r.biz.logo={d:lg.d,w:+lg.w,h:+lg.h};r.biz.wm=Math.round(r.biz.wm);
   r.off=(Array.isArray(o.off)?o.off:[]).slice(0,400).filter(x=>x&&isId(x.id)&&isId(x.mat)&&x.l>0&&x.a>0&&x.t>0).map(x=>({id:String(x.id),mat:String(x.mat),t:+x.t,l:+x.l,a:+x.a,q:Math.round(clamp(+x.q||1,[1,99]))}));
   r.emp=(Array.isArray(o.emp)?o.emp:[]).slice(0,100).map(cleanE).filter(Boolean);return r;
 }
@@ -352,7 +352,7 @@ const SUM={
   tir:()=>{const q=cur()[1];return hasTr(q)?'A tu medida':'Automática'},
   bis:()=>`${HG(cur()[1].hg).name}, ${zone().hp?.length||0} por hoja`,pro:()=>J.name,
   ver:()=>newV?'Hay una nueva':APP,mats:()=>`${G.mats.length} melaminas`,puer:()=>`${G.hw.door==='inset'?'Dentro del cuerpo':'Por fuera'}, luz ${lights(G.hw.gap,G.hw.gapc,G.hw.gapm)}`,hin:()=>HG('').name,caj:()=>`Riel de ${fmt(G.hw.rail,G.hw.rail%1?1:0)} mm`,rep:()=>`Holgura ${fmt(G.hw.shelf,G.hw.shelf%1?1:0)} mm, retiro ${G.hw.back} mm`,
-  cut:()=>`Sierra ${fmt(G.cut.kerf,G.cut.kerf%1?1:0)} mm, refilado ${G.cut.trim} mm`,ret:()=>{const n=G.off.reduce((a,o)=>a+o.q,0);return n?`${n} guardado${n>1?'s':''}`:'Ninguno'},biz:()=>G.biz.name||'Sin completar',
+  cut:()=>`Sierra ${fmt(G.cut.kerf,G.cut.kerf%1?1:0)} mm, refilado ${G.cut.trim} mm`,ret:()=>{const n=G.off.reduce((a,o)=>a+o.q,0);return n?`${n} guardado${n>1?'s':''}`:'Ninguno'},biz:()=>G.biz.name||'Sin completar',logo:()=>G.biz.logo?['Sin marca de agua','Marca suave','Marca media','Marca fuerte'][G.biz.wm]:'Sin logo',
   cor:()=>`${{over:'Techo encima',in:'Techo entre costados',l:'Techo sobre el izquierdo',r:'Techo sobre el derecho'}[S.top]}, ${S.bot==='under'?'base debajo':'base entre costados'}`,ord:()=>{const g=zone();return`${g.w} × ${g.h} mm`},
   cli:()=>[J.name,J.client.split('\n')[0]].filter(Boolean).join(', '),mano:()=>`${fmt(J.items.reduce((a,s)=>a+s.hrs*s.q,0),1)} h, ganancia ${fmt(mgOf(J,G),mgOf(J,G)%1?1:0)} %`,gan:()=>`${G.biz.rate?money(G.biz.rate)+' por hora, ':''}${fmt(G.biz.margin,G.biz.margin%1?1:0)} %`,copia:()=>'Todo en un archivo',prec:()=>{const n=[...G.mats,...G.hinges,G.fondo].filter(x=>!x.price).length+['c','s','j','p'].filter(k=>!G.pr[k]).length;return n?`${n} sin precio`:'Completos'},
   cie:()=>S.bs?`${S.bw} mm a la ${S.bs==='l'?'izquierda':'derecha'}`:'No lleva',esq0:()=>CT[room()?.c[0].t]||'',esq1:()=>CT[room()?.c[1].t]||'',hol:()=>`${room()?.hg} mm contra la pared`,
@@ -1110,7 +1110,34 @@ const hingeEd=h=>{const p='H.'+h.id;return`<div class="box">${txt(p+'.name','Nom
   ${chk(p+'.soft','Cierre suave')}${chk(p+'.push','Se abre empujando','Quita las agarraderas y suma un pulsador por hoja')}${chk(p+'.zero','Protrusión cero','Al abrirse, la puerta despeja el hueco: los cajones interiores van sin suplemento, salvo junto a otra puerta o cajón')}${num(p+'.price','Precio por unidad')}
   <div class="row">${btn('delH','Quitar bisagra',h.id,off(G.hinges.length<2||usedH(h.id)))}${btn('eh','Listo',h.id)}</div>${usedH(h.id)?'<p class="mut">Está en uso, por eso no se puede quitar.</p>':''}</div>`};
 const hdesc=h=>`${h.ang}°, puertas de ${h.tmin} a ${h.tmax} mm${h.soft?', cierre suave':''}${h.push?', sin agarradera':''}${h.zero?', protrusión cero':''}`;
-const SHOP=[['mats','Melaminas y fondo'],['prec','Precios de materiales'],['ret','Retazos'],['puer','Puertas y frentes'],['hin','Bisagras'],['caj','Cajones y correderas'],['rep','Repisas móviles'],['cut','Sierra y canto'],['gan','Mano de obra y ganancia'],['biz','Logo, moneda y condiciones'],['copia','Copia de seguridad'],['ver','Versión y actualizaciones']];
+// ---------- Logo y marca de agua de los PDF ----------
+const WMA=[0,.07,.13,.22]; // opacidad: no, suave, media, fuerte
+let WMC=null; // {k: logo del que sale, d, w, h}
+// Logo para guardar: si es claro y sin fondo, se le pone uno oscuro para que se vea en papel blanco
+function logoJpeg(img,w,h){
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);const p=x.getImageData(0,0,w,h).data;let a=0,l=0,n=w*h;
+  for(let i=0;i<p.length;i+=4){a+=p[i+3];l+=p[i+3]*(p[i]*.3+p[i+1]*.59+p[i+2]*.11)}
+  x.globalCompositeOperation='destination-over';x.fillStyle=a/255/n<.95&&a&&l/a>205?'#141a33':'#fff';x.fillRect(0,0,w,h);return c.toDataURL('image/jpeg',.9);
+}
+// Tinta del logo sobre blanco y sin márgenes: se quita el fondo de color y lo muy claro se oscurece
+async function wmark(){
+  const g=G.biz.logo;if(!g)return null;if(WMC?.k===g.d)return WMC;
+  const im=new Image();im.src=g.d;await im.decode();const w=g.w,h=g.h,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);const D=x.getImageData(0,0,w,h),p=D.data;
+  const at=(X,Y)=>{const i=(clamp(Y,[0,h-1])*w+clamp(X,[0,w-1]))*4;return[p[i],p[i+1],p[i+2]]},far=(a,b)=>Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]),Math.abs(a[2]-b[2])),K=[at(1,1),at(w-2,1),at(1,h-2),at(w-2,h-2)],bg=K[0],flat=K.every(q=>far(q,bg)<28);
+  let s=0,m=0,x0=w,x1=-1,y0=h,y1=-1;const T=new Float32Array(w*h);
+  for(let i=0;i<w*h;i++){const q=[p[i*4],p[i*4+1],p[i*4+2]],t=T[i]=flat?clamp((far(q,bg)-14)/50,[0,1]):1;s+=t;m+=t*(q[0]*.3+q[1]*.59+q[2]*.11);if(t>.3){const X=i%w,Y=i/w|0;if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y}}
+  if(x1<0)return null;const f=s&&m/s>150?90/(m/s):1;
+  for(let i=0;i<w*h;i++)for(let j=0;j<3;j++)p[i*4+j]=255*(1-T[i])+p[i*4+j]*f*T[i];
+  x.putImageData(D,0,0);const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,-x0,-y0);
+  return WMC={k:g.d,d:o.toDataURL('image/jpeg',.88),w:o.width,h:o.height};
+}
+function pLogo(){
+  const g=G.biz.logo,a=WMA[G.biz.wm];if(g&&WMC?.k!==g.d)wmark().then(m=>{const e=$('wmi');if(m&&e)e.src=m.d}).catch(()=>{});
+  return`${g?`<img src="${g.d}" alt="Logo del taller" class="lgo">`:'<p class="mut">Carga el logo de tu carpintería en JPG o PNG. Saldrá en el presupuesto y como marca de agua en todos los PDF.</p>'}
+  <div class="row">${btn('logo',g?'Cambiar logo':'Cargar logo','',g?'':'class="big"')}${g?btn('nologo','Quitar logo'):''}</div>
+  ${g?`<div class="f w">${lbl('Marca de agua en los PDF','El logo en diagonal, en todas las páginas')}${seg('wm',[[0,'No'],[1,'Suave'],[2,'Media'],[3,'Fuerte']],G.biz.wm)}</div><div class="wmp" aria-hidden="true">${'<i></i>'.repeat(9)}${a?`<img id="wmi" src="${WMC?.k===g.d?WMC.d:g.d}" style="opacity:${a}" alt="">`:''}</div>`:''}`;
+}
+const SHOP=[['mats','Melaminas y fondo'],['prec','Precios de materiales'],['ret','Retazos'],['puer','Puertas y frentes'],['hin','Bisagras'],['caj','Cajones y correderas'],['rep','Repisas móviles'],['cut','Sierra y canto'],['gan','Mano de obra y ganancia'],['logo','Logo y marca de agua'],['biz','Datos, moneda y condiciones'],['copia','Copia de seguridad'],['ver','Versión y actualizaciones']];
 let shopFrom='h',shopDs='m'; // h: se abrió desde el inicio; si no, la pestaña del diseño a la que se vuelve
 function goShop(i,from){pg='shop';shopFrom=from;shopDs=ds;for(const[k]of SHOP)OPEN[k]=k===i;setTab('g');if(from==='h')edit();requestAnimationFrame(()=>{const e=$('s-'+i),p=$('panel');if(e)p.scrollTop+=e.getBoundingClientRect().top-p.getBoundingClientRect().top-72})}
 function leaveShop(){if(shopFrom==='h'){location.hash='inicio';showHome(true);return}ds=shopDs;setTab(shopFrom)}
@@ -1140,9 +1167,7 @@ function pShop(){
   ${sec('caj','Cajones y correderas',`${num('G.hw.rail','Ancho del riel (mm)','Por lado. Lo estándar es 12,7 (½ pulgada). La caja mide el hueco menos dos rieles')}${txt('G.hw.lens','Largos de corredera que usas (mm)','Separados por comas')}${num('G.hw.rear','Espacio libre detrás del cajón (mm)')}${num('G.hw.sup','Tiras de suplemento','Capas de melamina junto a la bisagra, para cajones detrás de puertas')}`)}
   ${sec('rep','Repisas móviles',`${num('G.hw.shelf','Holgura (mm)','Total, sumando los dos lados')}${num('G.hw.back','Retiro (mm)','Lo que queda más atrás que el borde')}`)}
   ${sec('cut','Sierra y canto',`${num('G.cut.kerf','Ancho de la sierra (mm)')}${num('G.cut.trim','Refilado del borde (mm)')}${pick('G.cut.canto','Descontar canto',[[0,'No (canto delgado)'],[1,'1 mm'],[2,'2 mm']])}`)}
-  <h2>Tu negocio</h2>${sec('gan','Mano de obra y ganancia',`${num('G.biz.rate','Precio por hora')}${num('G.biz.margin','Ganancia sobre el costo (%)')}<p class="mut">Un proyecto puede llevar otros valores, en Precio.</p>`)}${sec('biz','Logo, moneda y condiciones',`${G.biz.logo?`<img src="${G.biz.logo.d}" alt="Logo del taller" style="max-width:200px;max-height:90px;background:#fff;padding:6px;border-radius:6px">`:''}
-  <div class="row">${btn('logo',G.biz.logo?'Cambiar logo':'Cargar logo')}${G.biz.logo?btn('nologo','Quitar logo'):''}</div>
-  ${txt('G.biz.name','Nombre del taller')}${txt('G.biz.info','Dirección y contacto','',1)}${txt('G.biz.cur','Moneda','',0,'CHF, €, S/…')}${txt('G.biz.taxn','Nombre del impuesto')}${num('G.biz.tax','Impuesto (%)','0 = no aparece')}${num('G.biz.valid','Días de validez')}${txt('G.biz.terms','Condiciones','Forma de pago, plazo, garantía',1)}`)}
+  <h2>Tu negocio</h2>${sec('gan','Mano de obra y ganancia',`${num('G.biz.rate','Precio por hora')}${num('G.biz.margin','Ganancia sobre el costo (%)')}<p class="mut">Un proyecto puede llevar otros valores, en Precio.</p>`)}${sec('logo','Logo y marca de agua',pLogo())}${sec('biz','Datos, moneda y condiciones',`${txt('G.biz.name','Nombre del taller')}${txt('G.biz.info','Dirección y contacto','',1)}${txt('G.biz.cur','Moneda','',0,'CHF, €, S/…')}${txt('G.biz.taxn','Nombre del impuesto')}${num('G.biz.tax','Impuesto (%)','0 = no aparece')}${num('G.biz.valid','Días de validez')}${txt('G.biz.terms','Condiciones','Forma de pago, plazo, garantía',1)}`)}
   ${canSave()?`<h2>Tus datos</h2>`:''}${canSave()?sec('copia','Copia de seguridad',`<p class="mut">Guarda melaminas, texturas, herrajes, retazos y proyectos en un archivo.</p><div class="row">${btn('backup','Descargar copia')}${btn('imp','Restaurar copia')}</div>`):''}
   ${sec('ver','Versión y actualizaciones',`<p><b>Versión ${APP}</b></p><p class="mut">Última actualización: ${new Date(VERSION).toLocaleString('es',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}</p><p>${navigator.serviceWorker?.controller?'Guardada en este dispositivo: funciona sin internet.':'Todavía no está guardada para usarla sin internet. Déjala abierta un momento con conexión.'}</p><div class="row">${newV?btn('apply','Aplicar actualización','','class="big"'):btn('upd','Buscar actualizaciones')}</div>${newV?`<p>${news[0]?`La versión ${esc(news[0].v)} está lista.`:'Hay una versión nueva lista.'} Se aplica solo cuando la confirmes.</p>${news.length?`<ul>${news.flatMap(x=>x.c).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}`:''}<p class="mut" role="status" id="updmsg"></p>
   ${prevV?back?`<div class="box"><p>¿Volver a la versión ${esc(prevV.v)}? Tus diseños se conservan, pero lo que hayas usado de las funciones nuevas puede perderse. Descarga antes una copia.</p><div class="row">${btn('goback','Volver a esa versión')}${btn('noback','Cancelar')}</div></div>`:`<div class="row">${btn('askback',`Volver a la versión ${esc(prevV.v)}`)}</div>`:''}
@@ -1178,7 +1203,7 @@ const list=sep=>{const{Q}=plan(),q=v=>sep===';'?`"${String(v).replace(/^([=+@-])
 function labelsPdf(){
   const{Q}=plan(),a4=lab==='a4',W=a4?70:80,H=a4?37:50,d=new Pdf(a4?210:80,a4?297:50),s=a4?1:1.2;let i=0;
   for(const p of Q.parts)for(let c=1;c<=p.q;c++,i++){
-    const n=a4?i%24:0;if(i&&!n)d.page();const x=a4?(n%3)*70+5:5,y=a4?Math.floor(n/3)*37+4:5,w=W-10,tx=w-20*s;
+    const n=a4?i%24:0;if(i&&!n)d.page();const x=a4?(n%3)*70+5:5,y=a4?Math.floor(n/3)*37+4:5,w=W-10,tx=w-20*s;((d.cells??=[])[d.pages.length-1]??=[]).push({x:x-5,y:a4?y-4:0,w:W,h:H});
     d.text(x,y+5*s,`N.º ${p.id}`,14*s,{b:true});d.text(x+w,y+5*s,`${c} de ${p.q}`,9*s,{align:'r'});
     const fs=(d.width(p.name,10,true)*s>tx?8.2:10)*s;d.text(x,y+11*s,d.fit(p.name,fs,true,tx),fs,{b:true});d.text(x,y+17*s,`${mm(p.cL)} × ${mm(p.cA)} mm`,12*s,{b:true});
     d.text(x,y+21.5*s,d.fit(`${p.mat==='fondo'?'Fondo':M(p.mat).name} ${p.th} mm`,8*s,false,tx),8*s);d.text(x,y+25.2*s,edges(p).replace(/^./,z=>z.toUpperCase()),8*s);
@@ -1272,7 +1297,7 @@ function guidePdf(){
 }
 function tagsPdf(){ // ocho rótulos de 105 × 74 por hoja A4
   const d=new Pdf();let i=0;
-  J.mon.walls.forEach((w,wi)=>{for(const u of byPlace(onWall(wi))){const n=i++%8;if(i>1&&!n)d.page();const x=(n%2)*105,y=Math.floor(n/2)*74;d.rect(x,y,105,74,{stroke:'#c9cddd',lw:.15});
+  J.mon.walls.forEach((w,wi)=>{for(const u of byPlace(onWall(wi))){const n=i++%8;if(i>1&&!n)d.page();const x=(n%2)*105,y=Math.floor(n/2)*74;((d.cells??=[])[d.pages.length-1]??=[]).push({x,y,w:105,h:74});d.rect(x,y,105,74,{stroke:'#c9cddd',lw:.15});
     d.text(x+7,y+22,code(u.p),46,{b:true});d.text(x+98,y+12,d.fit(w.name,12,true,45),12,{b:true,align:'r'});d.text(x+98,y+18,d.fit(J.name,9,false,45),9,{align:'r',color:'#565d78'});d.text(x+7,y+31,d.fit(u.s.name,13,true,91),13,{b:true});
     d.text(x+7,y+37,`${Math.round(u.p.x)} mm desde la izquierda, ${u.p.y<1?'en el piso':`a ${Math.round(u.p.y)} mm del piso`}`,10);d.text(x+7,y+42,`${u.w} × ${u.h} × ${Math.round(u.d)} mm, unos ${weight(u)} kg`,9,{color:'#565d78'});
     const g=pdfWall(d,wi,x+7,y+46,91,22,u.p);d.line(x+7,g.Yb,x+98,g.Yb,.3)}});
@@ -1380,7 +1405,7 @@ const B={
   async copy(){try{await navigator.clipboard.writeText(list('\t'));note='Lista copiada. Puedes pegarla en una hoja de cálculo.'}catch{note='No se pudo copiar.'}panel()},
   ed(v){em=em===v?null:v;note='';panel()},addM(){const m=mat(uid(),'Melamina nueva','#d8d2c6',false),l=G.mats[G.mats.length-1];m.SL=l.SL;m.SA=l.SA;G.mats.push(m);em=m.id;note='';panel();store();const e=$(`i-M-${m.id}-name`);e.focus();e.select()},
   delM(v){if(G.mats.length>1&&!used(v)){G.mats=G.mats.filter(m=>m.id!==v);G.off=G.off.filter(o=>o.mat!==v);em=null;refresh();panel();store()}},
-  tex(v){imgFor=v;$('img').click()},logo(){imgFor='logo';$('img').click()},nologo(){G.biz.logo=null;panel();store()},
+  tex(v){imgFor=v;$('img').click()},logo(){imgFor='logo';$('img').click()},nologo(){G.biz.logo=null;panel();store()},wm(v){G.biz.wm=+v;panel();store()},
   notex(v){M(v).tex='';refresh();panel();store()},turn(v){const m=M(v),i=IMG.get(m.id)?.img;if(!i?.naturalWidth)return;m.tex=toJpeg(i,512,512,true);[m.tw,m.th]=[Math.round(clamp(m.th,LIM['M.tw'])),m.tw];refresh();panel();store()},
   eh(v){eh=eh===v?null:v;panel()},addH(){const h=hin(uid(),'Bisagra nueva',110,15,22);G.hinges.push(h);eh=h.id;panel();store();const e=$(`i-H-${h.id}-name`);e.focus();e.select()},
   delH(v){if(G.hinges.length>1&&!usedH(v)){G.hinges=G.hinges.filter(h=>h.id!==v);eh=null;refresh();panel();store()}},
@@ -1450,7 +1475,8 @@ const FI=[
 ['Taller','Añadir o editar bisagras','herraje modelo',{t:'g',s:'hin'}],
 ['Taller','Ancho de la sierra y canto','corte refilado disco',{t:'g',s:'cut'}],
 ['Taller','Guardar y usar retazos','sobrantes pedazos',{t:'g',s:'ret'}],
-['Taller','Logo, moneda, impuesto y condiciones','empresa taller datos',{t:'g',s:'biz'}],
+['Taller','Logo y marca de agua de los PDF','subir cargar imagen carpinteria empresa diagonal fondo sello',{t:'g',s:'logo'}],
+['Taller','Nombre, moneda, impuesto y condiciones','empresa taller datos contacto',{t:'g',s:'biz'}],
 ['Taller','Copia de seguridad','respaldo exportar importar restaurar',{t:'g',s:'copia'}],
 ['Taller','Versión y actualizaciones','actualizar novedades',{t:'g',s:'ver'}]].filter(x=>!(x[3].s==='copia'&&!canSave()));
 const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');let fq='';
@@ -1624,7 +1650,7 @@ function listP(){
 }
 function home(){
   if(wz){$('home').innerHTML=wiz();return}
-  const A=allP(),fin=A.filter(isDone).length,off=G.off.reduce((a,o)=>a+o.q,0),copy=+(()=>{try{return localStorage.getItem(CKEY)}catch{}})()||0,prep=[['Nombre, logo y moneda',!!(G.biz.name&&G.biz.cur),'g|biz'],['Tus melaminas',G.mats.some(m=>m.price>0||m.tex),'g|mats'],['Precio de tu hora y ganancia',G.biz.rate>0,'g|gan'],['Precios de tableros y herrajes',!!(G.pr.c||G.pr.s||G.pr.j),'g|prec']],old=A.length>2&&Date.now()-copy>30*864e5,k=J.key;
+  const A=allP(),fin=A.filter(isDone).length,off=G.off.reduce((a,o)=>a+o.q,0),copy=+(()=>{try{return localStorage.getItem(CKEY)}catch{}})()||0,prep=[['Nombre y moneda',!!(G.biz.name&&G.biz.cur),'g|biz'],['Logo de tu carpintería',!!G.biz.logo,'g|logo'],['Tus melaminas',G.mats.some(m=>m.price>0||m.tex),'g|mats'],['Precio de tu hora y ganancia',G.biz.rate>0,'g|gan'],['Precios de tableros y herrajes',!!(G.pr.c||G.pr.s||G.pr.j),'g|prec']],old=A.length>2&&Date.now()-copy>30*864e5,k=J.key;
   $('home').innerHTML=`<header><div class="in"><h1>Taller de melamina</h1><div class="hero"><button class="pic" data-h="open" data-v="${k}" aria-label="Abrir ${esc(J.name)}">${thumb(J.items,J.mon)}</button><div><p>${J.demo?'Proyecto de ejemplo':isDone(J)?'Último proyecto':'Sigue donde lo dejaste'}</p><h2>${esc(J.name)}</h2><p>${[J.client&&esc(J.client.split('\n')[0]),count(J),status(J)[1].toLowerCase(),!J.demo&&when(J.upd)].filter(Boolean).join(', ')}</p>
     ${hb('open',J.demo?'Explorar el ejemplo':'Seguir diseñando',k,'class="go"')}<div class="acts">${hb('view','Mostrar al cliente',k)}${hb('go','Cortes y etiquetas',k+'|c')}${hb('go','Presupuesto',k+'|p')}${hb('go','Armar e instalar',k+'|a')}</div></div></div></div></header>
   <main class="in">${newV?`<p class="tip">Hay una actualización lista${news[0]?`: versión ${esc(news[0].v)}`:''}. ${hb('shop','Ver cambios','ver')}</p>`:''}${full?'<p class="tip">No queda espacio en este dispositivo: los últimos cambios no se están guardando. Descarga una copia y borra algún proyecto o textura.</p>':''}
@@ -1724,8 +1750,8 @@ const canShare=()=>{try{return!dl&&matchMedia('(pointer:coarse)').matches&&!!nav
 function showPdf(name,make){
   clearTimeout(mtm);pdoc=null;pz=1;{const m=name.match(/^(.*) (guia de armado|guia de montaje|rotulos|etiquetas|plano de corte|presupuesto)\.pdf$/),k=m?m[2].replace('guia','guía').replace('rotulos','rótulos'):name;$('pvt').textContent=k[0].toUpperCase()+k.slice(1);pvs=m?m[1]:''}$('pvn').textContent=pvs;$('pvm').textContent='Preparando el documento…';pvb.replaceChildren();$('pvs').hidden=true;pvz();
   if(!pv.open)pv.showModal();
-  setTimeout(()=>{ // deja que se vea el aviso antes de crear un documento largo
-    if(!pv.open)return;let b;try{b=make()}catch{$('pvm').textContent='Este dispositivo no pudo crear el documento.';return}
+  setTimeout(async()=>{ // deja que se vea el aviso antes de crear un documento largo
+    let m=null;try{m=await wmark()}catch{}if(!pv.open)return;Pdf.mark=m&&{...m,a:WMA[G.biz.wm]};let b;try{b=make()}catch{$('pvm').textContent='Este dispositivo no pudo crear el documento.';return}
     pdoc={name,b,d:b.doc};$('pvm').textContent='';$('pvs').hidden=!canSave();$('pvs').textContent=canShare()?'Compartir':'Descargar';layPdf();
   },60);
 }
@@ -1811,7 +1837,7 @@ $('file').onchange=async e=>{
 $('img').onchange=async e=>{
   const f=e.target.files[0],to=imgFor;e.target.value='';if(!f||!to)return;
   try{const i=await loadImg(f),w=i.naturalWidth,h=i.naturalHeight;
-    if(to==='logo'){const k=Math.min(1,600/Math.max(w,h)),a=Math.max(1,Math.round(w*k)),b=Math.max(1,Math.round(h*k));G.biz.logo={d:toJpeg(i,a,b),w:a,h:b}}
+    if(to==='logo'){const k=Math.min(1,600/Math.max(w,h)),a=Math.max(1,Math.round(w*k)),b=Math.max(1,Math.round(h*k));G.biz.logo={d:logoJpeg(i,a,b),w:a,h:b}}
     else{const m=M(to);m.tex=toJpeg(i,512,512);m.th=m.tw*h/w;m.color=average(i)}note='';
   }catch{note='No se pudo leer esa imagen. Prueba con una foto JPG o PNG.'}
   refresh();store();panel();
