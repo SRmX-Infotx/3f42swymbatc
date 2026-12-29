@@ -1,5 +1,14 @@
 [
  {
+  "v": "1.40.0",
+  "f": "2026-12-29",
+  "c": [
+   "Cortes: el tablero se ve en la ventana grande, donde estaba el modelo 3D, con el corte que toca",
+   "Toca una pieza en el tablero o en la lista para ver cuál es, de qué mueble y en qué tablero sale",
+   "El dibujo se acerca con dos dedos, y el botón 3D vuelve al mueble"
+  ]
+ },
+ {
   "v": "1.39.0",
   "f": "2026-12-29",
   "c": [
