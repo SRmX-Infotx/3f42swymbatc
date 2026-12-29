@@ -1,5 +1,14 @@
 [
  {
+  "v": "1.43.0",
+  "f": "2026-12-29",
+  "c": [
+   "Tarja: ponla en cualquier mueble desde Detalles, con sus medidas, una o dos tinas y su llave",
+   "El mueble se adapta: amarres en lugar de techo, frente falso, y huecos para la tarja y la tubería en la lista de cortes",
+   "Nuevo mueble de inicio: Mueble para tarja"
+  ]
+ },
+ {
   "v": "1.42.0",
   "f": "2026-12-29",
   "c": [
