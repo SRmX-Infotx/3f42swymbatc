@@ -1535,11 +1535,13 @@ function shot(i,step,W,H,noF){
   const L=pieces(s,r,{put:b=>({x:b.x,y:b.y+(step<0?r.lg:0),z:b.z,piv:null}),inst:true,noF,ids:pids(i),steps:step<0?null:A,step}),v=[[(E.x0+E.x1)/2,(E.y1+r.lg)/2,E.d/2],Math.hypot(E.x1-E.x0,E.y1+r.lg,E.d)/2,{a:A[step]?.back?Math.PI-.6:.6,p:A[step]?.up?.7:.28,r:step>0?1.12:.95}];if(A[step]?.box){const q=boxView(r,A[step]);v[0]=q.c;v[1]=q.r;v[2].p=.5;v[2].r=.95}
   P3.build(L);P3.render(...v);return{url:P3.cv.toDataURL('image/jpeg',.82),W,H,m:marks3(P3,L,v,W,H,25)};
 }
+// Número de hoja en todas las páginas; se pone al final, cuando ya se sabe cuántas son
+function numP(d,x,y,pre=''){const P=d.pages,O=d.ops,n=P.length;for(let i=0;i<n;i++){d.pages=[P[i]];d.ops=[O[i]];d.text(x,y,`${pre}Hoja ${i+1} de ${n}`,10,{b:true,align:'r'})}d.pages=P;d.ops=O}
 function armadoPdf(list){
   const d=new Pdf(),gray='#565d78';let first=true;
   const pic=(g,x,y,w)=>{const k=w/g.W;d.image(g.url,g.W,g.H,x,y,w,g.H*k);d.rect(x,y,w,g.H*k,{stroke:'#c9cddd',lw:.2});for(const m of g.m){d.rect(x+(m.x-m.w/2)*k,y+(m.y-m.h/2)*k,m.w*k,m.h*k,{fill:'#ffd23f',stroke:'#141a33',lw:.15});d.text(x+m.x*k,y+m.y*k+25*k*.36,String(m.id),25*k*72/25.4,{b:true,align:'c'})}};
   for(const i of list){
-    const s=J.items[i],r=RS[i],A=seqSteps(s,r),ids=pids(i),E=r.ext,h=r.hw,foot=()=>d.text(105,290,`${named(i)}, ${J.name}. ${today()}`,8,{align:'c',color:gray});if(!first)d.page();first=false;
+    const s=J.items[i],r=RS[i],A=seqSteps(s,r),ids=pids(i),E=r.ext,h=r.hw,foot=()=>d.text(15,292,d.fit(`${named(i)}, ${J.name}. ${today()}`,8,false,145),8,{color:gray});if(!first)d.page();first=false;
     d.text(15,20,d.fit(`Guía de armado: ${s.name}`,18,true,180),18,{b:true});d.text(15,27,d.fit(`${J.mon.pl.length>1?codes(i).join(', ')+'. ':''}${E.x1-E.x0} × ${E.y1+r.lg} × ${Math.round(E.d)} mm${s.pat?', con patas':''}.${s.q>1?` Armar ${s.q} iguales.`:''} Secuencia: ${MODES[seqOf(s)][0].toLowerCase()}.`,11,false,180),11,{color:gray});
     pic(shot(i,-1,900,600),30,32,150);let y=139;const hs=[`unos ${h.screw} tornillos`,...Object.entries(h.ht).map(([k,n])=>{const[a,m]=k.split('|');return`${n} bisagras ${HG(a).name}, ${MOUNT[m][0]}s`}),...Object.entries(h.slide).map(([l,n])=>`${n} par${n>1?'es':''} de correderas de ${l} mm`),h.leg&&`${h.leg} patas de ${s.ph} mm`,h.ls&&`${h.ls} tornillos para las patas`,h.pin&&`${h.pin} soportes de repisa`,h.pull&&`${h.pull} agarradera${h.pull>1?'s':''}`,h.push&&`${h.push} pulsador${h.push>1?'es':''}`,h.lift&&`${h.lift} pistón o elevador`,h.stay&&`${h.stay} compás con freno`,h.rod&&`${h.rod} barra con soportes`].filter(Boolean),hl=d.wrap(`Herrajes por mueble: ${hs.join(', ')}.`,10,180);
     for(const l of hl){d.text(15,y,l,10);y+=4.8}y+=4;
@@ -1550,11 +1552,12 @@ function armadoPdf(list){
       for(const u of U){if(y>280){foot();d.page();y=20}d.rect(15,y-3.6,4.4,4.4,{stroke:'#141a33',lw:.3});d.text(24,y,u.ks.map(k=>ids.get(k).id).join(', '),11,{b:true});d.text(52,y,u.name+(u.at?`, ${u.at}`:''),10.5);y+=6.6}foot();
     }
     const pc=st=>st.un.length||st.box;let slot=3;A.forEach((st,n)=>{ // tres pasos por hoja, y más alto si el texto es largo
-      const tx=st.tx.map(t=>d.wrap(t,9.5,pc(st)?76:180)),need=Math.max(pc(st)?70:0,14+tx.reduce((a,t)=>a+t.length*4.3+1.6,0)+(pc(st)?12:0));if(slot===3||y+need>280){if(slot!==3)foot();d.page();y=15;slot=0}
+      const tx=st.tx.map(t=>d.wrap(t,9.5,pc(st)?76:180)),need=Math.max(pc(st)?70:0,14+tx.reduce((a,t)=>a+t.length*4.3+1.6,0)+(pc(st)?12:0));if(slot===3||y+need>280){if(n)foot();d.page();y=15;slot=0}
       d.text(15,y+5,`${n+1}. ${st.t}`,13,{b:true});const top=y+9;if(pc(st))pic(shot(i,n,760,560),15,top,94);let yy=top+4;const X=pc(st)?115:15;for(const t of tx){for(const l of t){d.text(X,yy,l,9.5);yy+=4.3}yy+=1.6}
       if(pc(st)){const c=new Map();for(const b of r.boxes)if(b.k&&inS(st,b))c.set(b.k,(c.get(b.k)||0)+1);for(const l of d.wrap('Piezas: '+[...c].map(([k,q])=>`n.º ${ids.get(k).id} (${q})`).join(', '),9.5,76)){d.text(X,yy+1,l,9.5,{b:true});yy+=4.3}}
-      y=Math.max(yy,pc(st)?top+70:0)+5;d.line(15,y,195,y,.15,'#c9cddd');y+=4;slot++});foot();
+      y=Math.max(yy,pc(st)?top+70:0)+5;if(y<284)d.line(15,y,195,y,.15,'#c9cddd');y+=4;slot++});foot();
   }
+  numP(d,195,292);
   return d.bytes();
 }
 // Dibuja una pared en el PDF; hi = mueble resaltado (los demás quedan en blanco)
@@ -1594,6 +1597,7 @@ function guidePdf(){
     let y=0;const wrap=(t,w)=>{const L=[];let l='';for(const p of t.split(' ')){if(l&&d.width(l+' '+p,10.5)>w){L.push(l);l=p}else l=l?l+' '+p:p}L.push(l);return L},head=()=>{d.page();d.text(12,16,'Orden de instalación',16,{b:true});d.text(285,16,`${J.name}. ${EMODES[eMode()][0]}`,10,{align:'r',color:gray});y=28};head();
     setSteps().forEach((s,i)=>{const L=s.tx.flatMap(t=>wrap(t,250)),h=7+L.length*5+4;if(y+h>200)head();d.rect(12,y-4,5,5,{stroke:'#141a33',lw:.3});d.text(21,y,`${i+1}. ${s.t}`,12,{b:true});y+=6;for(const l of L){d.text(21,y,l,10.5);y+=5}y+=4});
   }
+  numP(d,285,206,d.fit(J.name,10,true,40)+'   ');
   return d.bytes();
 }
 function tagsPdf(){ // ocho rótulos de 105 × 74 por hoja A4

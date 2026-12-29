@@ -1,5 +1,12 @@
 [
  {
+  "v": "1.42.0",
+  "f": "2026-12-29",
+  "c": [
+   "Los PDF de armado y de montaje llevan el número de hoja y el total en cada página, y el nombre del mueble en todas las hojas de armado"
+  ]
+ },
+ {
   "v": "1.41.0",
   "f": "2026-12-29",
   "c": [
