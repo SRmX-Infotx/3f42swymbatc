@@ -371,35 +371,129 @@ function seqSteps(S,R){
     body.push({t:u.name+(u.at?`, ${u.at}`:''),un:[id],sp:[u.sp],id,tx:tx.filter(Boolean),w,back:k==='F',up:k==='D'});on.add(id)}
   return[prep,...body,fin];
 }
-// Corte guillotina con tableros enteros (M) y retazos (stock). Prueba varios órdenes y usa los menos tableros posibles.
-function pack(parts,M,cut,rot,stock){
+// Corte guillotina con tableros enteros (M) y retazos (stock). Prueba muchos acomodos y devuelve el mejor de cada forma:
+// '' menos tableros y el sobrante más grande; 'c' los mismos tableros con menos cortes; 's' tiras a lo largo.
+// El azar es fijo: las mismas piezas dan siempre el mismo plano.
+const packs=new Map();
+function pack(parts,M,cut,rot,stock,mode=''){
+  const key=JSON.stringify([parts.map(p=>[p.id,p.q,p.cL,p.cA]),M.SL,M.SA,cut,!!rot,stock.map(o=>[o.id,o.q,o.l,o.a])]);
+  let e=packs.get(key);if(!e){e=packAll(parts,M,cut,rot,stock);if(packs.size>40)packs.clear();packs.set(key,e)}
+  return structuredClone(e[mode]||e['']);
+}
+function packAll(parts,M,cut,rot,stock){
   const K=cut.kerf,tr=cut.trim,L=M.SL-2*tr+K,A=M.SA-2*tr+K,items=[],bad=new Set();
   const offs=stock.flatMap(o=>Array.from({length:o.q},()=>o)).sort((p,q)=>p.l*p.a-q.l*q.a);
   const fits=(l,a,X,Y)=>(l<=X&&a<=Y)||(rot&&a<=X&&l<=Y);
   for(const p of parts)for(let i=0;i<p.q;i++){const l=p.cL+K,a=p.cA+K;fits(l,a,L,A)?items.push({id:p.id,l,a}):bad.add(p.id)}
   const sorts=[(p,q)=>q.l*q.a-p.l*p.a,(p,q)=>q.a-p.a||q.l-p.l,(p,q)=>q.l-p.l||q.a-p.a,(p,q)=>Math.max(q.l,q.a)-Math.max(p.l,p.a)];
-  let best=null;
-  for(const s of sorts)for(const split of[0,1,2]){
-    const bins=[],left=offs.slice();
-    const open=(l,a,t,off)=>bins.push({L:l,A:a,tr:t,off,free:[{x:0,y:0,l:l-2*t+K,a:a-2*t+K}],put:[]});
-    for(const it of items.slice().sort(s)){
+  const big=f=>Math.max(f.l,f.a)-K>=cut.minL&&Math.min(f.l,f.a)-K>=cut.minA;
+  const shop=()=>{const bins=[],left=offs.slice(),add=(l,a,t,off)=>{const b={L:l,A:a,tr:t,off,X:l-2*t+K,Y:a-2*t+K,cuts:0,put:[],free:[],st:[],u:0};bins.push(b);return b};
+    return{bins,open(it){const i=left.findIndex(o=>fits(it.l,it.a,o.l+K,o.a+K));if(i<0)return add(M.SL,M.SA,tr,'');const o=left.splice(i,1)[0];return add(o.l,o.a,0,o.id)}}};
+  const lay=(b,it,x,y,l,a)=>b.put.push({id:it.id,x:x+b.tr,y:y+b.tr,l:l-K,a:a-K});
+  // Pieza por pieza en el hueco libre donde menos sobra
+  const free=(list,split)=>{
+    const{bins,open}=shop();
+    for(const it of list){
       const find=()=>{let r=null;for(const sh of bins){sh.free.forEach((f,fi)=>{for(const o of rot?[0,1]:[0]){const l=o?it.a:it.l,a=o?it.l:it.a;if(l<=f.l&&a<=f.a){const sc=Math.min(f.l-l,f.a-a);if(!r||sc<r.sc)r={sc,sh,f,fi,l,a}}}});if(r)break}return r};
-      let r=find();
-      if(!r){const i=left.findIndex(o=>fits(it.l,it.a,o.l+K,o.a+K));if(i>=0){const o=left.splice(i,1)[0];open(o.l,o.a,0,o.id)}else open(M.SL,M.SA,tr,'');r=find()}
-      const{sh,f,fi,l,a}=r;sh.free.splice(fi,1);sh.put.push({id:it.id,x:f.x+sh.tr,y:f.y+sh.tr,l:l-K,a:a-K});
+      let r=find();if(!r){const b=open(it);b.free.push({x:0,y:0,l:b.X,a:b.Y});r=find()}
+      const{sh,f,fi,l,a}=r;sh.free.splice(fi,1);lay(sh,it,f.x,f.y,l,a);sh.cuts+=(f.l-l>.5)+(f.a-a>.5);
       const h=split===0?f.l-l<f.a-a:split===1;
       sh.free.push(...(h?[{x:f.x+l,y:f.y,l:f.l-l,a},{x:f.x,y:f.y+a,l:f.l,a:f.a-a}]:[{x:f.x+l,y:f.y,l:f.l-l,a:f.a},{x:f.x,y:f.y+a,l,a:f.a-a}]).filter(q=>q.l>K&&q.a>K));
     }
-    const nw=bins.filter(b=>!b.off),last=nw.length?nw[nw.length-1].put.reduce((m,p)=>m+p.l*p.a,0):0,sc=nw.length*1e9+last;
-    if(!best||sc<best.sc)best={sc,bins};
+    return bins;
+  };
+  // Tiras completas a lo largo; cada tira se trocea a lo ancho y en cada trozo se apilan piezas de largo parecido
+  const strips=(list,tol)=>{
+    const{bins,open}=shop(),ways=(it,b)=>(rot?[[it.l,it.a],[it.a,it.l]]:[[it.l,it.a]]).filter(([l,a])=>l<=b.X&&a<=b.Y);
+    for(const it of list){
+      let r=null;const see=o=>{if(!r||o.w<r.w)r=o};
+      for(const b of bins)for(const[l,a]of ways(it,b))for(const s of b.st){
+        for(const c of s.col)if(c.l>=l&&c.l-l<=60&&s.a-c.u>=a)see({w:(c.l-l)*a,b,s,c,l,a});
+        if(a<=s.a&&b.X-s.u>=l)see({w:(s.a-a)*l,b,s,l,a});
+      }
+      if(!r||r.w>it.l*it.a*tol){
+        let n=null;for(const b of bins){for(const[l,a]of ways(it,b))if(b.Y-b.u>=a&&(!n||a<n.a))n={b,l,a};if(n)break}
+        if(!n&&!r){const b=open(it),[l,a]=ways(it,b).sort((p,q)=>p[1]-q[1])[0];n={b,l,a}}
+        if(n){const s={y:n.b.u,a:n.a,u:0,col:[]};n.b.st.push(s);if(n.b.Y-n.b.u-n.a>.5)n.b.cuts++;n.b.u+=n.a;r={...n,s}}
+      }
+      const{b,s,l,a}=r;let c=r.c;
+      if(!c){c={x:s.u,l,u:0};s.col.push(c);s.u+=l;if(b.X-s.u>.5)b.cuts++}else if(c.l-l>.5)b.cuts++;
+      lay(b,it,c.x,s.y+c.u,l,a);c.u+=a;if(s.a-c.u>.5)b.cuts++;
+    }
+    for(const b of bins){b.free.push({x:0,y:b.u,l:b.X,a:b.Y-b.u});for(const s of b.st){b.free.push({x:s.u,y:s.y,l:b.X-s.u,a:s.a});for(const c of s.col)b.free.push({x:c.x,y:s.y+c.u,l:c.l,a:s.a-c.u})}}
+    return bins;
+  };
+  let sd=7;const rnd=()=>(sd=(sd*1103515245+12345)%2147483648)/2147483648;
+  const mix=(s,k)=>items.slice().sort(s).map((p,i)=>[p,k?i+(rnd()-.5)*items.length*k:i]).sort((p,q)=>p[1]-q[1]).map(p=>p[0]);
+  const best={},all={c:[],s:[]};
+  const see=(bins,ms)=>{
+    const n=bins.filter(b=>!b.off).length,no=bins.length-n,cuts=bins.reduce((s,b)=>s+b.cuts,0),g=Math.max(0,...bins.flatMap(b=>b.free.filter(big).map(f=>(f.l-K)*(f.a-K))));
+    for(const m of ms)if(m)all[m].push({n,no,cuts,bins});
+    for(const m of ms){const sc=m===''?[n,no,-g,cuts]:[n,no,cuts,-g],o=best[m],i=o?sc.findIndex((v,i)=>v!==o.sc[i]):0;if(!o||(i>=0&&sc[i]<o.sc[i]))best[m]={sc,bins}}
+  };
+  const tries=items.length?Math.max(24,Math.min(300,Math.floor(24000/items.length))):0;
+  if(items.length){
+    for(const s of sorts)for(const sp of[0,1,2])see(free(mix(s,0),sp),['','c']);
+    for(let k=0;k<tries;k++)see(free(mix(sorts[k%4],.35),k%3),['','c']);
+    const tols=[.35,.1,.9];
+    for(let k=0;k<Math.max(12,tries*.6);k++)see(strips(mix(sorts[k%4],k<12?0:.3),tols[Math.floor(k/4)%3]),['','c','s']);
   }
-  const big=f=>Math.max(f.l,f.a)>=cut.minL&&Math.min(f.l,f.a)>=cut.minA;
-  return{bad:[...bad],sheets:best.bins.sort((p,q)=>!!q.off-!!p.off).map(s=>({L:s.L,A:s.A,off:s.off,put:s.put,rest:s.free.map(f=>({x:f.x+s.tr,y:f.y+s.tr,l:Math.floor(f.l-K),a:Math.floor(f.a-K)})).filter(big)}))};
+  const done=bins=>bins.slice().sort((p,q)=>!!q.off-!!p.off).map(s=>{const o={L:s.L,A:s.A,off:s.off,put:s.put,rest:s.free.filter(big).map(f=>({x:f.x+s.tr,y:f.y+s.tr,l:Math.floor(f.l-K),a:Math.floor(f.a-K)}))};o.cuts=cutSeq(o,K)?.n||0;return o});
+  const out={},tot=S=>S.reduce((a,s)=>a+s.cuts,0);
+  for(const m of['','c','s'])out[m]=done(best[m]?.bins||[]);
+  // El recuento final es el de la secuencia real: se repasa con los mejores candidatos
+  for(const m of['c','s']){
+    const b=best[m];if(!b)continue;const L=all[m].filter(o=>o.n===b.sc[0]&&o.no===b.sc[1]).sort((p,q)=>p.cuts-q.cuts).slice(0,20).map(o=>done(o.bins));if(m==='c')L.push(out['']);
+    for(const S of L)if(tot(S)<tot(out[m]))out[m]=S;
+  }
+  for(const m in out)out[m]={bad:[...bad],sheets:out[m]};
+  return out;
 }
-function planAll(Q,G){
+// Orden de cortes de un tablero: siempre de lado a lado del trozo que se tiene en la mano.
+// Primero se separan las tiras; luego cada tira se termina entera antes de pasar a la siguiente.
+// Sale del plano ya hecho, así también sirve para los que se cortaron con una versión anterior.
+function cutSeq(s,K=4){
+  const its=[...s.put.map(p=>({...p,p:1})),...s.rest.map(r=>({...r}))];if(!s.put.length)return null;
+  const t=Math.min(...its.map(p=>p.x),...its.map(p=>p.y)),D={x:'l',y:'a'},O={x:'y',y:'x'},r1=v=>Math.round(v*10)/10;let bad=false;
+  const groups=(I,c)=>{const e=D[c],o=I.slice().sort((p,q)=>p[c]-q[c]),G=[];for(const p of o){const g=G[G.length-1];if(g&&p[c]<g.e+K-.6){g.I.push(p);g.e=Math.max(g.e,p[c]+p[e])}else G.push({s:p[c],e:p[c]+p[e],I:[p]})}return G};
+  const what=(I,R)=>{const P=I.filter(p=>p.p),q=I[0],z={l:r1(R.l),a:r1(R.a)};if(!I.length)return{k:'w',...z};
+    if(I.length===1&&Math.abs(q.l-R.l)<(q.p?.51:1.5)&&Math.abs(q.a-R.a)<(q.p?.51:1.5))return q.p?{k:'p',ids:[q.id],l:q.l,a:q.a}:{k:'r',l:q.l,a:q.a};
+    return{k:P.length>1?'g':P.length?'1':'r',ids:P.map(p=>p.id),...z}};
+  // Nodo: trozo R con sus piezas I. c es el eje a lo largo del que se van separando los grupos
+  const node=(R,I,c)=>{
+    // Los sobrantes se guardan en milímetros enteros: aquí llegan hasta el borde
+    I=I.map(p=>{if(p.p)return p;const q={...p};for(const k of['x','y']){const w=R[k]+R[D[k]]-q[k]-q[D[k]];if(w>0&&w<1.5)q[D[k]]+=w}return q});
+    const e=D[c],o=O[c],f=D[o],E=R[c]+R[e],F=R[o]+R[f],B={...R,ids:I.filter(p=>p.p).map(p=>p.id),cuts:[],kids:[]};let G=groups(I,c);
+    if(G.length<2&&groups(I,o).length>1)return node(R,I,o);if(G.length<2&&I.length>1){bad=true;return B}
+    const cut=(ax,at,m,out,left)=>{const h=ax==='y';B.cuts.push({d:h?'l':'a',m:r1(m),at:at+K/2,x1:h?R.x:at+K/2,x2:h?R.x+R.l:at+K/2,y1:h?at+K/2:R.y,y2:h?at+K/2:R.y+R.a,out,left})};
+    // Sobra pareja en el otro sentido: se quita de una vez, antes de separar
+    const mx=I.reduce((m,p)=>Math.max(m,p[o]+p[f]),0);
+    if(F-mx>.5&&(I.length===1||G.filter(g=>Math.abs(Math.max(...g.I.map(p=>p[o]+p[f]))-mx)<.01&&groups(g.I,o).length<2).length>1)){const Q={...R,[f]:mx-R[o]},W={...R,[o]:mx+K,[f]:F-mx-K};cut(o,mx,mx-R[o],what(I,Q),{k:'w',l:r1(W.l),a:r1(W.a)});R={...R,[f]:mx-R[o]}}
+    let pos=R[c];
+    // Hueco entre dos grupos: el corte va pegado al siguiente y lo que sobra se quita después a cada pieza
+    for(let i=0;i<G.length-1;i++)if(G[i+1].s-K-G[i].e>.5)G[i].e=G[i+1].s-K;
+    G.forEach((g,i)=>{
+      if(g.s-pos>.5){cut(c,g.s-K,g.s-K-pos,{k:'w',l:0,a:0});pos=g.s}
+      const Q={...R,[c]:pos,[e]:g.e-pos},n=G[i+1],end=E-g.e;
+      if(end>.5){const W={...R,[c]:g.e+K,[e]:end-K};cut(c,g.e,g.e-pos,what(g.I,Q),n?i===G.length-2&&E-n.e<=.5?what(n.I,W):null:{k:'w',l:r1(W.l),a:r1(W.a)})}
+      if(g.I.length>1||what(g.I,Q).k==='1')B.kids.push(node(Q,g.I,o));
+      pos=g.e+K;
+    });
+    return B;
+  };
+  const L=s.L-2*t,A=s.A-2*t,R={x:t,y:t,l:L,a:A},T=c=>{bad=false;const b=node(R,its,c),l=[],go=(b,d)=>{if(b.cuts.length)l.push({...b,d,kids:0});b.kids.forEach(k=>go(k,d+1))};go(b,0);let n=0;for(const b of l)for(const c of b.cuts)c.n=++n;return{t,n,blocks:l,bad}};
+  const a=T('y'),b=groups(its,'x').length>1?T('x'):null;let r=a.bad?b:!b||b.bad||a.n<=b.n?a:b;
+  return r&&!r.bad&&r.n?r:null;
+}
+function planAll(Q,G,mode){
   const keys=[...new Set(Q.parts.map(p=>p.mat+'|'+p.th))].sort((a,b)=>a.startsWith('fondo')-b.startsWith('fondo'));
   return keys.map(key=>{const[m,th]=key.split('|'),M=m==='fondo'?G.fondo:matIn(G,m);
-    return{key,mat:m,th:+th,...pack(Q.parts.filter(p=>p.mat===m&&p.th===+th),M,G.cut,m==='fondo'||!M.veta,G.off.filter(o=>o.mat===m&&o.t===+th))}});
+    return{key,mat:m,th:+th,...pack(Q.parts.filter(p=>p.mat===m&&p.th===+th),M,G.cut,m==='fondo'||!M.veta,G.off.filter(o=>o.mat===m&&o.t===+th),mode)}});
+}
+// Resumen de un plano: tableros nuevos, retazos usados, cortes y el sobrante más grande de melamina
+function packSum(P){
+  const sh=P.flatMap(g=>g.sheets),n=sh.filter(s=>!s.off).length,big=P.filter(g=>g.mat!=='fondo').flatMap(g=>g.sheets.flatMap(s=>s.rest)).sort((p,q)=>q.l*q.a-p.l*p.a)[0];
+  return{n,off:sh.length-n,cuts:sh.reduce((a,s)=>a+(s.cuts||0),0),big};
 }
 const r2=v=>Math.round((v+1e-9)*100)/100;
 // Los tableros nuevos se reparten entre los muebles según la superficie que usa cada uno.

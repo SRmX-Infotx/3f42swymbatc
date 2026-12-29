@@ -1,5 +1,22 @@
 [
  {
+  "v": "1.39.0",
+  "f": "2026-12-29",
+  "c": [
+   "Orden de cortes: cada tablero lleva sus cortes numerados, con la medida y lo que sale en cada uno",
+   "Los cortes se siguen paso a paso en pantalla y la app recuerda en cuál vas",
+   "El PDF del plano lleva los números y una hoja con la lista para ir marcando"
+  ]
+ },
+ {
+  "v": "1.38.0",
+  "f": "2026-12-29",
+  "c": [
+   "Plano de corte: elige entre retazos grandes, menos cortes o tiras a lo largo, y compara tableros, cortes y sobrante",
+   "El acomodo prueba muchas más combinaciones, y a veces ahorra un tablero"
+  ]
+ },
+ {
   "v": "1.37.0",
   "f": "2026-12-28",
   "c": [
