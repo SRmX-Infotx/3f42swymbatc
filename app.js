@@ -497,7 +497,7 @@ function pCuts(){
   return subC()+`<h2>${np} piezas</h2>${warns(Q.items.length>1?Q.items:[R])}<p class="mut">Medidas en mm. En las melaminas con veta, el largo de la pieza va siempre con ella. ${G.cut.canto?`Ya descuentan el canto de ${mm(G.cut.canto)} mm.`:'No descuentan el canto.'}</p>
   <div class="row">${btn('copy','Copiar lista')}${canSave()?btn('csv','Descargar CSV'):''}</div>
   ${say()}
-  ${P.map(g=>`<h2>${esc(nameOf(g))}</h2>${vetaQ(g)}<table><thead><tr><th>N.º</th><th>Pieza</th><th class="n">Cant.</th><th class="n">Largo × ancho</th></tr></thead><tbody>${Q.parts.filter(p=>p.mat===g.mat&&p.th===g.th).map(p=>`<tr data-a="cvp" data-v="${p.id}"${cpk===p.id&&bigCut()?' class="on"':''}><td><button class="pid" data-a="cvp" data-v="${p.id}" aria-label="Ver la pieza ${p.id} en el tablero">${p.id}</button></td><td>${p.name}<small>${many||J.mon.pl.length>1?esc(named(p.it))+', ':''}${edges(p)}${vetaM(g)?`, veta ${vetaP(Q,p)}`:''}</small></td><td class="n">${p.q}</td><td class="n"><b>${mm(p.cL)} × ${mm(p.cA)}</b></td></tr>`).join('')}</tbody></table>`).join('')}${recHTML()}<div id="drill">${drillHTML(Q)}</div>${nxt('Siguiente: plano de corte','cs','t')}`;
+  ${P.map((g,gi)=>`<h2 id="cutg${gi}">${esc(nameOf(g))}</h2>${vetaQ(g)}<table><thead><tr><th>N.º</th><th>Pieza</th><th class="n">Cant.</th><th class="n">Largo × ancho</th></tr></thead><tbody>${Q.parts.filter(p=>p.mat===g.mat&&p.th===g.th).map(p=>`<tr data-a="cvp" data-v="${p.id}"${cpk===p.id&&bigCut()?' class="on"':''}><td><button class="pid" data-a="cvp" data-v="${p.id}" aria-label="Ver la pieza ${p.id} en el tablero">${p.id}</button></td><td>${p.name}<small>${many||J.mon.pl.length>1?esc(named(p.it))+', ':''}${edges(p)}${vetaM(g)?`, veta ${vetaP(Q,p)}`:''}</small></td><td class="n">${p.q}</td><td class="n"><b>${mm(p.cL)} × ${mm(p.cA)}</b></td></tr>`).join('')}</tbody></table>`).join('')}${recHTML()}<div id="drill">${drillHTML(Q)}</div>${nxt('Siguiente: plano de corte','cs','t')}`;
 }
 // Hojas iguales de cada mueble, con las alturas de sus bisagras
 const sideOf=o=>o.dir==='up'?'se abre hacia arriba, bisagras en el borde superior':o.dir==='down'?'se abre hacia abajo, bisagras en el borde inferior':`bisagras a la ${o.left?'izquierda':'derecha'}`,fromOf=o=>o.dir==='side'?'':' desde la izquierda';
@@ -558,7 +558,7 @@ function cmsH(Q){
     return`<button data-a="cm" data-v="${v}" aria-pressed="${on}"><b>${n}</b><small>${t}</small><span>${o.n} tablero${o.n===1?'':'s'}${o.off?` y ${o.off} retazo${o.off>1?'s':''}`:''}, ${o.cuts} cortes</span><span>${o.big?`Sobrante mayor: ${o.big.l} × ${o.big.a}`:'Sin sobrante para guardar'}</span></button>`}).join('')}</div><p class="mut">Los cortes no cuentan emparejar los bordes del tablero.</p>`;
 }
 function sheetsHTML(P){const on=bigCut();return P.map((g,gi)=>{const nn=g.sheets.filter(s=>!s.off).length,no=g.sheets.length-nn;let i=0;
-  return`<h2>${esc(nameOf(g))}: ${nn} tablero${nn===1?'':'s'}${no?` y ${no} retazo${no>1?'s':''}`:''}</h2>${g.bad.length?`<p style="color:var(--bad)">No caben en el tablero: pieza ${g.bad.join(', ')}. Usa un tablero más grande${g.mat!=='fondo'&&M(g.mat).veta?' o cambia el sentido de la veta de ese mueble':''}.</p>`:''}${vetaT(g)}${vetaQ(g)}`+g.sheets.map((s,si)=>{const nm=s.off?'Retazo':`Tablero ${++i}`,rs=s.rest.length?`Sobran ${s.rest.map(r=>`${r.l} × ${r.a}`).join(', ')}`:'';
+  return`<h2 id="cutg${gi}">${esc(nameOf(g))}: ${nn} tablero${nn===1?'':'s'}${no?` y ${no} retazo${no>1?'s':''}`:''}</h2>${g.bad.length?`<p style="color:var(--bad)">No caben en el tablero: pieza ${g.bad.join(', ')}. Usa un tablero más grande${g.mat!=='fondo'&&M(g.mat).veta?' o cambia el sentido de la veta de ese mueble':''}.</p>`:''}${vetaT(g)}${vetaQ(g)}`+g.sheets.map((s,si)=>{const nm=s.off?'Retazo':`Tablero ${++i}`,rs=s.rest.length?`Sobran ${s.rest.map(r=>`${r.l} × ${r.a}`).join(', ')}`:'';
     return on?`<div id="cq${gi}-${si}"><button class="shb" data-a="cvs" data-v="${gi}-${si}" aria-pressed="${cvw.g===gi&&cvw.s===si}"><b>${nm}</b><span>${mm(s.L)} × ${mm(s.A)}, ${useP(s)}</span>${rs?`<small>${rs}</small>`:''}</button>${cutBox(s,gi,si)}</div>`
       :`<p class="mut" id="cq${gi}-${si}">${nm} de ${mm(s.L)} × ${mm(s.A)}: ${useP(s)}${rs?'. '+rs:''}</p>${boardSvg(g,gi,s,si)}${cutBox(s,gi,si)}`}).join('')}).join('')}
 // Un tablero dibujado. t es el tamaño de letra en mm: menor en la ventana grande, donde caben más datos
@@ -582,14 +582,24 @@ function cutView(){
   if(!on){if(!el.hidden){el.hidden=true;$('cutd').replaceChildren()}return}
   const{Q,P}=plan(),A=allSh(P);el.hidden=false;if(cvK!==J.key){cvK=J.key;cvw={g:0,s:0};cpk=0;cz={k:1,x:0,y:0}}
   if(cq)cvw={g:cq.g,s:cq.s};let i=A.findIndex(o=>o.gi===cvw.g&&o.si===cvw.s);if(i<0)i=0;const o=A[i];$('cutp').disabled=i<1;$('cutn').disabled=i>=A.length-1;
-  if(!o){$('cutt').textContent='Sin piezas para cortar';$('cutd').replaceChildren();$('cuti').textContent='';return}
-  cvw={g:o.gi,s:o.si};const{g,gi,s,si}=o,n=cqAt(gi,si)?cq.n:0,q=n?cutQ(s):null,pc=cpk&&!cq?cpk:0;
+  if(!o){$('cutm').hidden=true;$('cutt').textContent='Sin piezas para cortar';$('cutd').replaceChildren();$('cuti').textContent='';return}
+  cvw={g:o.gi,s:o.si};matRow(P);const{g,gi,s,si}=o,n=cqAt(gi,si)?cq.n:0,q=n?cutQ(s):null,pc=cpk&&!cq?cpk:0;
   $('cutt').innerHTML=`<b>${esc(nameOf(g))}, ${shName(g,si)}</b><span>${mm(s.L)} × ${mm(s.A)}, ${useP(s)}</span>`;
   const mk=pc?s.put.filter(p=>p.id===pc).map(p=>`<rect x="${p.x}" y="${p.y}" width="${p.l}" height="${p.a}" fill="#ffd23f" fill-opacity=".5" stroke="#c22a1f" stroke-width="16" pointer-events="none"/>`).join(''):'';
   $('cutd').innerHTML=boardSvg(g,gi,s,si,$('cutd').clientWidth>560?62:100,'bsh',mk);cutZ();
   const c=q&&q.blocks.flatMap(b=>b.cuts)[n-1];
   $('cuti').innerHTML=c?`<b>Corte ${n} de ${q.n}: ${DIRC[c.d].toLowerCase()}, a ${mm(c.m)} mm</b><span>Sale ${whatT(c.out)}.</span>`:q?'<b>Tablero terminado</b>':pc?pieceT(Q,P,pc):cq?`<span>Los números son el orden de los cortes.</span>`:'<span>Toca una pieza para ver cuál es. Usa dos dedos para acercar.</span>';
 }
+// Un botón por melamina, con su color, para saltar a sus tableros
+function matRow(P){
+  const L=P.map((g,gi)=>({g,gi,n:g.sheets.length})).filter(o=>o.n),el=$('cutm');el.hidden=L.length<2;
+  const h=el.hidden?'':L.map(({g,gi,n})=>{const m=g.mat==='fondo'?null:M(g.mat);return`<button data-m="${gi}" aria-pressed="${cvw.g===gi}"><i style="background:${m?m.color:FONDO}${m?.tex?` url('${m.tex}') center/cover`:''}"></i><b>${esc(nameOf(g))}</b><span>${n} tablero${n>1?'s':''}</span></button>`}).join('');
+  if(el.dataset.h!==h){const x=el.scrollLeft;el.innerHTML=h;el.dataset.h=h;el.scrollLeft=x;const b=el.querySelector('[aria-pressed=true]');if(b){const l=b.offsetLeft-el.offsetLeft;if(l<el.scrollLeft)el.scrollLeft=l-12;else if(l+b.offsetWidth>el.scrollLeft+el.clientWidth)el.scrollLeft=l+b.offsetWidth-el.clientWidth+12}}
+}
+// Lleva la lista de la derecha a esa melamina
+const toMat=(g,s)=>{const e=tab==='c'?$('cutg'+g):s?$(`cq${g}-${s}`):$('cutg'+g);e?.scrollIntoView({block:'start'})};
+// En el teléfono, la lista de piezas solo muestra el tablero con una pieza elegida: se elige la primera
+const keepP=s=>phone.matches&&tab==='c'?s?.put[0]?.id||0:0;
 function cutZ(){const v=$('cutd').firstElementChild;if(!v)return;const w=$('cutd').clientWidth,h=$('cutd').clientHeight;cz.k=clamp(cz.k,[1,8]);const mx=w*(cz.k-1),my=h*(cz.k-1);cz.x=clamp(cz.x,[-mx,0]);cz.y=clamp(cz.y,[-my,0]);v.style.transform=`translate(${cz.x}px,${cz.y}px) scale(${cz.k})`;$('cutc').hidden=cz.k<1.02}
 const goSh=(g,s)=>{if(cq&&(cq.g!==g||cq.s!==s))cq=null;if(cvw.g!==g||cvw.s!==s)cz={k:1,x:0,y:0};cvw={g,s}};
 function pickPc(id,go){cpk=cpk===id&&!go?0:id;if(!cpk)return;const A=allSh(plan().P),has=o=>o.s.put.some(p=>p.id===id);if(!A.some(o=>o.gi===cvw.g&&o.si===cvw.s&&has(o))){const o=A.find(has);if(o)goSh(o.gi,o.si)}}
@@ -603,7 +613,8 @@ function pickPc(id,go){cpk=cpk===id&&!go?0:id;if(!cpk)return;const A=allSh(plan(
   const end=e=>{if(!pt.delete(e.pointerId)||mv||e.type!=='pointerup'||cq)return;const t=document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.dataset?.p&&d.contains(x));if(t)pickPc(+t.dataset.p);else cpk=0;panel();if(cpk&&tab==='c')$('panel').querySelector('tr.on')?.scrollIntoView({block:'nearest'})};
   d.addEventListener('pointerup',end);d.addEventListener('pointercancel',end);
   d.addEventListener('wheel',e=>{e.preventDefault();const p=at(e);zoom(Math.exp(-e.deltaY*.002),p.x,p.y)},{passive:false});
-  const step=k=>{const A=allSh(plan().P),o=A[A.findIndex(o=>o.gi===cvw.g&&o.si===cvw.s)+k];if(!o)return;goSh(o.gi,o.si);cpk=0;panel();if(tab==='t')$(`cq${o.gi}-${o.si}`)?.scrollIntoView({block:'nearest'})};
+  const step=k=>{const A=allSh(plan().P),o=A[A.findIndex(o=>o.gi===cvw.g&&o.si===cvw.s)+k];if(!o)return;const g0=cvw.g;goSh(o.gi,o.si);cpk=keepP(o.s);panel();if(tab==='t'||g0!==o.gi)toMat(o.gi,o.si)};
+  $('cutm').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const g=+b.dataset.m;if(g!==cvw.g){goSh(g,0);cpk=keepP(plan().P[g].sheets[0])}panel();toMat(g,0)};
   $('cutp').onclick=()=>step(-1);$('cutn').onclick=()=>step(1);$('cutc').onclick=()=>{cz={k:1,x:0,y:0};cutZ()};$('cutb').onclick=()=>{if(!phone.matches)cutOn=true;else if(tab==='c')cpk=0;else cutOn=!cutOn;panel()};
   new ResizeObserver(()=>{if(!$('cutv').hidden)cutView()}).observe($('cutv'));
 }
