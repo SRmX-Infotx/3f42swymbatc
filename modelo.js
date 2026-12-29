@@ -15,7 +15,7 @@ const newG=()=>({
   biz:{name:'',info:'',logo:null,wm:2,cur:'',rate:0,margin:30,taxn:'IVA',tax:0,valid:15,terms:''}
 });
 const Z=(k,o)=>({k,h:0,s:0,n:3,d:1,side:'l',rod:false,i:0,ih:0,sp:[],hg:'',hn:0,dir:'side',rw:0,to:'',tp:'',ty:0,tq:'',tx:0,...o});
-const BASE={name:'',q:1,hrs:0,W:900,H:900,D:450,t:18,b:3,z:70,cb:'blanco',cf:'roble',fv:false,gd:0,gc:0,gm:0,top:'in',bot:'in',dl:'out',db:'out',dr:8,fo:true,bk:'out',dpos:'',pat:false,ph:100,tot:0,pn:0,ps:4,ll:false,lr:false,lt:false,lb:false,lc:true,cl:'',bs:'',bw:0,cols:[]};
+const BASE={name:'',q:1,hrs:0,W:900,H:900,D:450,t:18,b:3,z:70,cb:'blanco',cf:'roble',vg:'',gd:0,gc:0,gm:0,top:'in',bot:'in',dl:'out',db:'out',dr:8,fo:true,bk:'out',dpos:'',pat:false,ph:100,tot:0,pn:0,ps:4,ll:false,lr:false,lt:false,lb:false,lc:true,cl:'',bs:'',bw:0,cols:[]};
 const PRESETS={
  'Ropero':{W:1800,H:2100,D:580,cols:[{w:0,zones:[Z('open',{h:300}),Z('door',{d:2,rod:true,i:2})]},{w:0,zones:[Z('open',{h:300}),Z('door',{d:2,s:3}),Z('drawer',{h:480,n:2})]}]},
  'Cómoda':{W:1000,H:850,D:450,cols:[{w:0,zones:[Z('drawer',{n:4})]}]},
@@ -58,7 +58,9 @@ const handleAt=(b,H)=>{const h=handle(b,H);return`centro a ${Math.round(h.cx)} m
 const lbOn=S=>!!S.lb&&(S.pat||!S.z);
 // El techo tapa el costado d (l o r): S.top = in, ninguno; over, los dos; l o r, solo ese
 const topOn=(S,d)=>S.top==='over'||S.top===d;
+// Veta de puertas y frentes. S.vg: '' = puertas vertical, cajones y abatibles horizontal; v = todo vertical; h = todo horizontal
 function calc(S,C,HL=newHinges()){
+  const vV=S.vg==='v',vH=S.vg==='h';
   const {W,H,D,t}=S,bt=S.b,fo=S.fo!==false,bkIn=fo&&S.bk==='in',b=fo?bt:0,zo=bkIn?0:b,z=S.pat?0:S.z,gd=S.gd||C.gap,gc=S.gc||C.gapc,gm=S.gm||C.gapm,parts=[],boxes=[],cols=[],warn=[],err=[],doors=[],lens=lensOf(C),inset=(S.dpos||C.door)==='inset',ins=inset?t:0;
   // b = lo que ocupa el fondo del mueble: ahí empiezan repisas y divisiones. zo = donde empiezan costados, techo y piso: detrás del todo si el fondo va por dentro
   const dep=D-b,dpo=D-zo,Hi=H-z-2*t,y0=z+t,hw={leg:0,ls:0,hinge:0,ht:{},slide:{},pin:0,screw:0,pull:0,push:0,lift:0,stay:0,rod:0},minLen=lens[lens.length-1]||250;
@@ -78,7 +80,7 @@ function calc(S,C,HL=newHinges()){
   if(S.lt){pk=part('Forro superior',W,ld,cl,1,+!S.ll+ +!S.lr);box(0,H,0,W,t,ld,'l','x',{sp:'X',k:pk});hw.screw+=2*(Math.ceil(W/600)+1)}
   // Frente ciego: hoja fija que tapa bw mm de un lado. La puerta de esa columna empieza después
   const bl=S.bs?Math.max(0,Math.min(S.bw,W-2*t-150)):0,blL=S.bs==='l'?bl:0,blR=S.bs==='r'?bl:0;
-  if(bl>t+20){const g=gd/2,w=inset?bl-t-g-1:bl-g,h=inset?Hi-2:H-z,yy=inset?y0+1:z;pk=part('Frente ciego',h,w,S.cf,1,0);box(blL?(inset?t+1:0):W-bl+g,yy,inset?D-t:D+1,w,h,t,'l','y',{sp:'X',k:pk,bf:1});hw.screw+=6;ext.d=Math.max(ext.d,inset?D:D+1+t)}
+  if(bl>t+20){const g=gd/2,w=inset?bl-t-g-1:bl-g,h=inset?Hi-2:H-z,yy=inset?y0+1:z;pk=vH?part('Frente ciego',w,h,S.cf,0,1):part('Frente ciego',h,w,S.cf,1,0);box(blL?(inset?t+1:0):W-bl+g,yy,inset?D-t:D+1,w,h,t,'l',vH?'x':'y',{sp:'X',k:pk,bf:1});hw.screw+=6;ext.d=Math.max(ext.d,inset?D:D+1+t)}
   if(lb){pk=part('Forro inferior',W,ld,cl,1,+!S.ll+ +!S.lr);box(0,-t,0,W,t,ld,'l','x',{sp:'X',k:pk});hw.screw+=2*(Math.ceil(W/600)+1)}
   const zd=D-2*t-20-zo; // largo de los travesaños, entre el zócalo de delante y el de atrás
   if(z>0&&under){
@@ -160,7 +162,7 @@ function calc(S,C,HL=newHinges()){
       }
       if(q.k==='door'){
         const lw=Math.floor((X1-X0)/q.d-g),lh=Math.floor(Y1-Y0-(ht+hb)/2);
-        const flap=q.dir!=='side',up=q.dir==='up',pn=flap?['Puerta abatible',...(S.fv?[lh,lw]:[lw,lh])]:['Puerta',lh,lw];
+        const flap=q.dir!=='side',up=q.dir==='up',pn=flap?['Puerta abatible',...(vV?[lh,lw]:[lw,lh])]:['Puerta',...(vH?[lw,lh]:[lh,lw])];
         const kd=part(...pn,S.cf,2,2,q.d);
         // Bisagras según alto y peso (tablero de unos 680 kg/m³), lo que pida más
         const kg=lw*lh*t*6.8e-7,au=flap?(lw>=1800||kg>=20?4:lw>=1200||kg>=12?3:2):Math.max(lh<=900?2:lh<=1600?3:lh<=2000?4:5,kg<=6?2:kg<=12?3:kg<=17?4:5),nh=q.hn||au,base=Y0+hb/2;
@@ -182,21 +184,21 @@ function calc(S,C,HL=newHinges()){
         if(flap){
           const mt=inset?'interior':(up?zi===0:zi===nz-1)?'total':'medio',ty=hg.id+'|'+mt;hw.ht[ty]=(hw.ht[ty]||0)+nh;zs[zi].mt.push(mt);doors.push({L:lh,A:lw,pn,dir:q.dir,hg:hg.id,mt,left:false,pos:hp});
           for(const p of hp)box(X0+g/2+p-20,up?y+h-10:y,D-ins-60,40,10,45,'m','x',{hinge:1,sp:'H'});
-          box(X0+g/2,base,zf,lw,lh,t,'f',S.fv?'y':'x',{sp:'O',k:kd,sh:inset?0:t,ov:!inset,flap:up?1:-1,deg:up?Math.min(mt==='total'?105:90,hg.ang):90,nopull:hg.push,tr,mv:`p${ci}-${zi}-0`});
+          box(X0+g/2,base,zf,lw,lh,t,'f',vV?'y':'x',{sp:'O',k:kd,sh:inset?0:t,ov:!inset,flap:up?1:-1,deg:up?Math.min(mt==='total'?105:90,hg.ang):90,nopull:hg.push,tr,mv:`p${ci}-${zi}-0`});
         }else for(let i=0;i<q.d;i++){
           const hl=q.d===2?!i:q.side==='l',mt=inset?'interior':(hl?ci===0:ci===nc-1)?'total':'medio',ty=hg.id+'|'+mt;hw.ht[ty]=(hw.ht[ty]||0)+nh;
           if(!zs[zi].mt.includes(mt))zs[zi].mt.push(mt);doors.push({L:lh,A:lw,pn,dir:'side',hg:hg.id,mt,left:hl,pos:hp});
           // Junto a otro frente, una puerta no puede pasar de unos 110°
           const by=hl?gl:gr,ed=X0+g/2+i*(X1-X0)/q.d,ovl=hl?x-ed:ed+lw-x-w,deg=by?Math.min(95,hg.ang):mt==='total'?hg.ang:Math.min(110,hg.ang),zo=hl?zl:zr,hw3=(zo||!C.sup)&&q.i?1:10;
           for(const p of hp)box(hl?x:x+w-hw3,base+p-20,D-ins-60,hw3,40,45,'m','y',{hinge:1,sp:'H'});
-          box(X0+g/2+i*(X1-X0)/q.d,base,zf,lw,lh,t,'f','y',{sp:'O',k:kd,door:hl?1:-1,sh:inset?0:zo?Math.max(0,Math.min(t,ovl)):t,thr:zo,ov:!inset,deg,nopull:hg.push,tr,mv:`p${ci}-${zi}-${i}`})}
+          box(X0+g/2+i*(X1-X0)/q.d,base,zf,lw,lh,t,'f',vH?'x':'y',{sp:'O',k:kd,door:hl?1:-1,sh:inset?0:zo?Math.max(0,Math.min(t,ovl)):t,thr:zo,ov:!inset,deg,nopull:hg.push,tr,mv:`p${ci}-${zi}-${i}`})}
         if(!flap&&hg.ang>125&&(gl||gr))warn.push(`${at}: el forro llega hasta el frente y puede impedir que la puerta pase de unos 95°. Confirma con la ficha de tu bisagra de gran apertura.`);
         if(!flap&&lw>600)warn.push(`${at}: hoja de ${lw} mm de ancho. Por encima de 600 mm suele descolgarse; usa dos hojas.`);
         if(Math.min(lw,flap?lh:lw)<150)err.push(`${at}: puerta de solo ${flap?lh+' mm de alto':lw+' mm de ancho'}.`);
       }
       if(q.k==='drawer'){
         const sl=lens.find(v=>v<=dep-ins-C.rear),fs=(Y1-Y0-(ht+hb)/2+g)/q.n,fh=Math.floor(fs-g),fw=Math.floor(X1-X0-g),bw=Math.floor(w-2*rw),bh=Math.min(250,Math.floor(h/q.n-35-lift));
-        const kq=S.fv?part('Frente de cajón',fh,fw,S.cf,2,2,q.n):part('Frente de cajón',fw,fh,S.cf,2,2,q.n);let KD;hw.pull+=q.n;
+        const kq=vV?part('Frente de cajón',fh,fw,S.cf,2,2,q.n):part('Frente de cajón',fw,fh,S.cf,2,2,q.n);let KD;hw.pull+=q.n;
         zs[zi].bw=bw;const ok=sl&&bh>=60&&bw-2*t>=60;
         if(!sl)err.push(`${at}: la profundidad no alcanza para una corredera de ${minLen} mm. Usa al menos ${minLen+C.rear+ins+b} mm.`);
         else if(bh<60)err.push(`${at}: ${q.n} cajones no caben en ${h} mm de alto.`);
@@ -204,7 +206,7 @@ function calc(S,C,HL=newHinges()){
         else KD=drawerParts(bw,bh,sl,q.n);
         for(let i=0;i<q.n;i++){
           const o={slide:(sl||0)*Math.max(.2,.65-.12*i),mv:`c${ci}-${zi}-${i}`};
-          box(X0+g/2,Y0+hb/2+i*fs,zf,fw,fh,t,'f',S.fv?'y':'x',{...o,front:1,tr,sp:'Q',k:kq});
+          box(X0+g/2,Y0+hb/2+i*fs,zf,fw,fh,t,'f',vV?'y':'x',{...o,front:1,tr,sp:'Q',k:kq});
           if(ok)drawer(x+(w-bw)/2,y+i*h/q.n+18+lift,D-ins,bw,bh,sl,q.n,o,KD);
         }
       }

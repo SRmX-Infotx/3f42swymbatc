@@ -26,7 +26,7 @@ const fixH=s=>{if(s.pat&&s.tot)s.H=clamp(s.tot-s.ph,LIM['S.H'])};
 function cleanS(o){
   if(!o||!Array.isArray(o.cols)||!o.cols.length)return null;const r=structuredClone(BASE);r.name=str(o.name,50)||'Mueble';
   for(const k of['W','H','D','t','b','z','q'])r[k]=Math.round(numIn(o[k],LIM['S.'+k],r[k]));r.hrs=numIn(o.hrs,LIM['I.hrs'],0);
-  for(const k of['cb','cf'])if(isId(o[k]))r[k]=String(o[k]);r.fv=!!o.fv;for(const k of['gd','gc','gm'])r[k]=r2(numIn(o[k],LIM['S.'+k],0));r.top=['over','l','r'].includes(o.top)?o.top:'in';r.bot=o.bot==='under'?'under':'in';r.dpos=['over','inset'].includes(o.dpos)?o.dpos:'';r.fo=o.fo!==false;r.bk=o.bk==='in'?'in':'out';r.dl=o.dl==='in'?'in':'out';r.db=o.db==='in'?'in':'out';r.dr=Math.round(numIn(o.dr,LIM['S.dr'],8));r.pat=!!o.pat;if(+o.zp>0)r.zp=Math.round(clamp(+o.zp,[0,300]));for(const k of['ph','pn','ps'])r[k]=Math.round(numIn(o[k],LIM['S.'+k],r[k]));if(r.pat){r.z=0;r.tot=+o.tot>0?Math.round(numIn(o.tot,LIM['S.tot'],0)):0;fixH(r)}for(const k of['ll','lr','lt','lb'])r[k]=!!o[k];r.lc=o.lc!==false;if(isId(o.cl))r.cl=String(o.cl);
+  for(const k of['cb','cf'])if(isId(o[k]))r[k]=String(o[k]);r.vg=['v','h'].includes(o.vg)?o.vg:o.fv?'v':'';for(const k of['gd','gc','gm'])r[k]=r2(numIn(o[k],LIM['S.'+k],0));r.top=['over','l','r'].includes(o.top)?o.top:'in';r.bot=o.bot==='under'?'under':'in';r.dpos=['over','inset'].includes(o.dpos)?o.dpos:'';r.fo=o.fo!==false;r.bk=o.bk==='in'?'in':'out';r.dl=o.dl==='in'?'in':'out';r.db=o.db==='in'?'in':'out';r.dr=Math.round(numIn(o.dr,LIM['S.dr'],8));r.pat=!!o.pat;if(+o.zp>0)r.zp=Math.round(clamp(+o.zp,[0,300]));for(const k of['ph','pn','ps'])r[k]=Math.round(numIn(o[k],LIM['S.'+k],r[k]));if(r.pat){r.z=0;r.tot=+o.tot>0?Math.round(numIn(o.tot,LIM['S.tot'],0)):0;fixH(r)}for(const k of['ll','lr','lt','lb'])r[k]=!!o[k];r.lc=o.lc!==false;if(isId(o.cl))r.cl=String(o.cl);
   if(isId(o.id))r.id=o.id;r.bs=['l','r'].includes(o.bs)?o.bs:'';r.bw=Math.round(numIn(o.bw,LIM['S.bw'],0));if(r.bs&&!r.bw)r.bw=650;
   if(o.seq&&Object.hasOwn(MODES,o.seq.m)){const l=a=>(Array.isArray(a)?a:[]).filter(k=>typeof k==='string'&&/^[\w:-]{1,24}$/.test(k)).slice(0,300);r.seq={m:o.seq.m,o:l(o.seq.o),ok:l(o.seq.ok)}}
   r.cols=o.cols.slice(0,8).map(c=>({w:Math.max(0,+c?.w||0),zones:(Array.isArray(c?.zones)&&c.zones.length?c.zones:[{}]).slice(0,10).map(q=>{const s=Math.round(clamp(+q.s||0,[0,12]));return Z(['open','door','drawer'].includes(q.k)?q.k:'open',{h:Math.max(0,+q.h||0),s,n:Math.round(clamp(+q.n||1,[1,10])),d:q.d===2?2:1,side:q.side==='r'?'r':'l',rod:!!q.rod,i:Math.round(clamp(+q.i||0,[0,8])),ih:clamp(+q.ih||0,[0,3000]),dir:['up','down'].includes(q.dir)?q.dir:'side',to:['v','h'].includes(q.to)?q.to:'',tp:['t','m','b'].includes(q.tp)?q.tp:'',tq:['l','c','r'].includes(q.tq)?q.tq:'',tx:Math.round(clamp(+q.tx||0,[0,4000])),ty:Math.round(clamp(+q.ty||0,[0,4000])),rw:r2(clamp(+q.rw||0,[0,40])),hg:isId(q.hg)?String(q.hg):'',hn:Math.round(clamp(+q.hn||0,[0,8])),sp:Array.isArray(q.sp)&&q.sp.length===s&&q.sp.every(v=>v!==null&&isFinite(v))?q.sp.map(v=>clamp(+v,[0,3000])):[]})})}));
@@ -56,7 +56,7 @@ function cleanJ(o,keep){
 }
 function cleanM(o){
   if(!o||!isId(o.id)||o.id==='fondo')return null;const r=mat(String(o.id),str(o.name,40)||'Melamina',/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#cccccc',!!o.veta);
-  r.tex=isImg(o.tex)?o.tex:'';r.tw=numIn(o.tw,LIM['M.tw'],600);r.th=numIn(o.th,[10,12000],600);for(const k of['SL','SA','price'])r[k]=numIn(o[k],LIM['M.'+k],r[k]);return r;
+  r.tex=isImg(o.tex)?o.tex:'';if(o.liso)r.liso=true;r.tw=numIn(o.tw,LIM['M.tw'],600);r.th=numIn(o.th,[10,12000],600);for(const k of['SL','SA','price'])r[k]=numIn(o[k],LIM['M.'+k],r[k]);return r;
 }
 function cleanH(o){
   if(!o||!isId(o.id))return null;const r=hin(String(o.id),str(o.name,40)||'Bisagra',110,15,22);for(const k of['ang','tmin','tmax','price'])r[k]=numIn(o[k],LIM['H.'+k],r[k]);
@@ -90,15 +90,23 @@ const plan=()=>{const Q=project(J,G),P=J.frozen?J.frozen.P:planAll(Q,G);return{Q
 
 // ---------- Texturas ----------
 const IMG=new Map(); // id -> {src,img}
+// Veta dibujada: líneas de arriba abajo que casan al repetirse
+const GRN=new Map();
+function grainT(c){
+  if(GRN.has(c))return GRN.get(c);const N=512,v=document.createElement('canvas');v.width=v.height=N;const x=v.getContext('2d');x.fillStyle=c;x.fillRect(0,0,N,N);let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+  for(let i=0;i<46;i++){const X=rnd()*N,A=3+rnd()*9,f=1+(rnd()*2|0),h=rnd()*6.283,A2=rnd()*4;x.strokeStyle=rnd()<.62?`rgba(40,20,5,${.06+rnd()*.13})`:`rgba(255,240,215,${.05+rnd()*.12})`;x.lineWidth=1+rnd()*rnd()*9;
+    for(const o of[-N,0,N]){x.beginPath();for(let y=0;y<=N;y+=8){const t=y/N*6.283,q=X+o+A*Math.sin(f*t+h)+A2*Math.sin(3*t+h*2);y?x.lineTo(q,y):x.moveTo(q,y)}x.stroke()}}
+  const d=v.toDataURL('image/jpeg',.85);if(GRN.size>30)GRN.clear();GRN.set(c,d);return d;
+}
 function syncTex(){
   const defs=$('defs');
-  for(const m of G.mats){const o=IMG.get(m.id);if(o?.src===m.tex&&o.tw===m.tw&&o.th===m.th)continue;
-    defs.querySelectorAll(`[data-m="${m.id}"]`).forEach(e=>e.remove());if(!m.tex){IMG.delete(m.id);continue}
-    let img=o?.src===m.tex?o.img:null;if(!img){img=new Image();img.onload=()=>{if(is3)build3()};img.src=m.tex}
-    IMG.set(m.id,{src:m.tex,tw:m.tw,th:m.th,img});
+  for(const m of G.mats){const tx=m.tex||(m.veta?grainT(m.color):''),o=IMG.get(m.id);if(o?.src===tx&&o.tw===m.tw&&o.th===m.th)continue;
+    defs.querySelectorAll(`[data-m="${m.id}"]`).forEach(e=>e.remove());if(!tx){IMG.delete(m.id);continue}
+    let img=o?.src===tx?o.img:null;if(!img){img=new Image();img.onload=()=>{if(is3)build3()};img.src=tx}
+    IMG.set(m.id,{src:tx,tw:m.tw,th:m.th,img});
     for(const g of['y','x']){const p=document.createElementNS('http://www.w3.org/2000/svg','pattern'),i=document.createElementNS('http://www.w3.org/2000/svg','image');
       p.id=`t-${m.id}-${g}`;p.dataset.m=m.id;p.dataset.g=g;p.setAttribute('patternUnits','userSpaceOnUse');p.setAttribute('width',m.tw);p.setAttribute('height',m.th);
-      i.setAttribute('href',m.tex);i.setAttribute('width',m.tw);i.setAttribute('height',m.th);i.setAttribute('preserveAspectRatio','none');p.append(i);defs.append(p)}}
+      i.setAttribute('href',tx);i.setAttribute('width',m.tw);i.setAttribute('height',m.th);i.setAttribute('preserveAspectRatio','none');p.append(i);defs.append(p)}}
 }
 function loadImg(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no()};i.src=u})}
 function toJpeg(img,w,h,turn){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);if(turn){x.translate(w,0);x.rotate(Math.PI/2)}x.drawImage(img,0,0,turn?h:w,turn?w:h);return c.toDataURL('image/jpeg',.86)}
@@ -463,7 +471,7 @@ function pDesign(){
   ${sec('ord','Tamaño, orden y copia',`${num('q.h','Alto del espacio (mm)','Vacío = automático',g.h)}${num('c.w','Ancho de la columna (mm)','Vacío = automático',R.cols[sel.c].w)}
   <div class="row">${btn('split','Dividir en dos alturas')}${btn('up','Subir','',off(!sel.z))}${btn('down','Bajar','',off(sel.z===c.zones.length-1))}${btn('delZ','Quitar espacio','',off(c.zones.length<2))}${btn('dupC','Duplicar columna')}${btn('delC','Quitar columna','',off(S.cols.length<2))}</div>`)}
   ${nxt('Siguiente: materiales','ds','a')}`,
-  a:()=>`${pick('S.cb','Cuerpo',mats())}${pick('S.cf','Puertas y frentes',mats())}${pCl()}${num('S.t','Espesor del tablero (mm)','Lo habitual es 15 o 18')}${chk('S.fv','Veta vertical en frentes de cajón y puertas abatibles')}
+  a:()=>`${pick('S.cb','Cuerpo',mats())}${pick('S.cf','Puertas y frentes',mats())}${pCl()}${num('S.t','Espesor del tablero (mm)','Lo habitual es 15 o 18')}${M(S.cf).veta?`<div class="f w">${lbl('Veta de puertas y frentes',{v:'Todo de arriba abajo',h:'Todo de lado a lado'}[S.vg]||'Puertas de arriba abajo; cajones y abatibles de lado a lado')}${seg('vg',[['','Mixta'],['v','Vertical'],['h','Horizontal']],S.vg)}</div>${J.items.some(s=>s.vg!==S.vg&&M(s.cf).veta)?`<div class="row">${btn('vgAll','Usar esta veta en todos')}</div>`:''}`:''}
   <div class="row">${btn('goM','Añadir o editar melaminas del taller')}</div>${nxt('Siguiente: detalles','ds','x')}`,
   x:()=>`<p class="mut">Cómo se construye el mueble. Ya viene con lo habitual: cambia solo lo que necesites.</p>
   ${sec('cor','Techo, costados y base',`<div class="f w">${lbl('Techo',S.top==='l'||S.top==='r'?'Ahora es distinto en cada costado':'La altura total no cambia')}${seg('top',[['in','Entre los costados'],['over','Encima de los costados']],S.top)}</div>${[['l','Costado izquierdo'],['r','Costado derecho']].map(([d,n])=>`<div class="f w">${lbl(n,topOn(S,d)?'Queda debajo del techo':'Llega hasta arriba, junto al techo')}${seg('cst',[[d+'|0','Por fuera del techo'],[d+'|1','Por dentro']],d+'|'+ +topOn(S,d))}</div>`).join('')}<div class="f w">${lbl('Base',S.bot==='under'&&S.z?'Los costados se apoyan en ella y el zócalo pasa a ser un marco':'El piso del mueble. La altura total no cambia')}${seg('bot',[['in','Entre los costados'],['under','Debajo de los costados']],S.bot)}</div>`)}
@@ -485,10 +493,10 @@ const edges=p=>{const a=[p.el&&`${p.el} largo${p.el>1?'s':''}`,p.ea&&`${p.ea} an
 function pCuts(){
   const{Q,P}=plan(),many=J.items.length>1,np=Q.parts.reduce((a,p)=>a+p.q,0);
   if(cs==='e')return subC()+`<h2>${np} etiquetas</h2>${canSave()?`<p class="mut">Una por pieza, con su número, medidas y lados con canto.</p>${seg('lab',[['a4','Hoja A4, 24 de 70 × 37'],['roll','Rollo de 80 × 50']],lab)}<div class="row">${btn('labels',`Ver ${np} etiquetas (PDF)`,'','class="big"')}</div>`:noSave}${say()}${nxt('Siguiente: armar el mueble','tab','m')}`;
-  return subC()+`<h2>${np} piezas</h2>${warns(Q.items.length>1?Q.items:[R])}<p class="mut">Medidas en mm. El largo sigue la veta. ${G.cut.canto?`Ya descuentan el canto de ${mm(G.cut.canto)} mm.`:'No descuentan el canto.'}</p>
+  return subC()+`<h2>${np} piezas</h2>${warns(Q.items.length>1?Q.items:[R])}<p class="mut">Medidas en mm. En las melaminas con veta, el largo de la pieza va siempre con ella. ${G.cut.canto?`Ya descuentan el canto de ${mm(G.cut.canto)} mm.`:'No descuentan el canto.'}</p>
   <div class="row">${btn('copy','Copiar lista')}${canSave()?btn('csv','Descargar CSV'):''}</div>
   ${say()}
-  ${P.map(g=>`<h2>${esc(nameOf(g))}</h2><table><thead><tr><th>N.º</th><th>Pieza</th><th class="n">Cant.</th><th class="n">Largo × ancho</th></tr></thead><tbody>${Q.parts.filter(p=>p.mat===g.mat&&p.th===g.th).map(p=>`<tr><td>${p.id}</td><td>${p.name}<small>${many||J.mon.pl.length>1?esc(named(p.it))+', ':''}${edges(p)}</small></td><td class="n">${p.q}</td><td class="n"><b>${mm(p.cL)} × ${mm(p.cA)}</b></td></tr>`).join('')}</tbody></table>`).join('')}${recHTML()}<div id="drill">${drillHTML(Q)}</div>${nxt('Siguiente: plano de corte','cs','t')}`;
+  ${P.map(g=>`<h2>${esc(nameOf(g))}</h2>${vetaQ(g)}<table><thead><tr><th>N.º</th><th>Pieza</th><th class="n">Cant.</th><th class="n">Largo × ancho</th></tr></thead><tbody>${Q.parts.filter(p=>p.mat===g.mat&&p.th===g.th).map(p=>`<tr><td>${p.id}</td><td>${p.name}<small>${many||J.mon.pl.length>1?esc(named(p.it))+', ':''}${edges(p)}${vetaM(g)?`, veta ${vetaP(Q,p)}`:''}</small></td><td class="n">${p.q}</td><td class="n"><b>${mm(p.cL)} × ${mm(p.cA)}</b></td></tr>`).join('')}</tbody></table>`).join('')}${recHTML()}<div id="drill">${drillHTML(Q)}</div>${nxt('Siguiente: plano de corte','cs','t')}`;
 }
 // Hojas iguales de cada mueble, con las alturas de sus bisagras
 const sideOf=o=>o.dir==='up'?'se abre hacia arriba, bisagras en el borde superior':o.dir==='down'?'se abre hacia abajo, bisagras en el borde inferior':`bisagras a la ${o.left?'izquierda':'derecha'}`,fromOf=o=>o.dir==='side'?'':' desde la izquierda';
@@ -496,10 +504,22 @@ function drillRows(Q){
   const L=[];Q.items.forEach((R,it)=>R.doors.forEach(o=>{const k=[it,o.dir,o.L,o.A,o.hg,o.mt,o.left,o.pos].join('|'),r=L.find(x=>x.k===k);r?r.n+=J.items[it].q:L.push({...o,k,it,n:J.items[it].q,id:Q.parts.find(p=>p.it===it&&p.name===o.pn[0]&&p.L===o.pn[1]&&p.A===o.pn[2])?.id})}));return L;
 }
 const drillHTML=Q=>{const L=drillRows(Q);return L.length?`<h2>Perforado de puertas</h2><p class="mut">Del borde inferior de la hoja al centro de la cazoleta. En las que abren hacia arriba o abajo, desde el borde izquierdo, vista de frente. La distancia al borde de las bisagras depende del modelo: usa la de la ficha.</p><table><thead><tr><th>N.º</th><th>Hoja</th><th class="n">Cant.</th></tr></thead><tbody>${L.map(o=>`<tr><td>${o.id}</td><td>${o.L} × ${o.A}, ${sideOf(o)}<small>${J.items.length>1?esc(named(o.it))+'. ':''}${esc(HG(o.hg).name)}, ${MOUNT[o.mt][0]}, Ø${HG(o.hg).cup}</small><b>A ${joinY(o.pos)} mm${fromOf(o)}</b></td><td class="n">${o.n}</td></tr>`).join('')}</tbody></table>`:''};
+// ---------- Veta ----------
+const vetaM=g=>g.mat!=='fondo'&&M(g.mat).veta;
+// Cómo se ve la veta de una pieza ya puesta en el mueble. El largo de corte siempre va con ella
+const vetaP=(Q,p)=>({y:'vertical',x:'horizontal',z:'de frente a fondo'})[Q.items[p.it].boxes.find(b=>b.k===p.k)?.g]||'a lo largo';
+// Con textura y sin marcar: puede ser madera (con veta) o un color liso, y de eso depende que se giren las piezas
+const vetaQ=g=>{if(g.mat==='fondo')return'';const m=M(g.mat);return m.tex&&!m.veta&&!m.liso?`<div class="warn vq"><p>¿${esc(m.name)} tiene veta? Ahora está sin veta y sus piezas pueden salir giradas.</p><div class="row">${btn('vetaS','Sí, no girar las piezas',m.id)}${btn('vetaN','No, es lisa',m.id)}</div></div>`:''};
+const vetaT=g=>g.mat==='fondo'?'':`<p class="vt">${vetaM(g)?'<svg width="46" height="12" viewBox="0 0 46 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 6h42M7 1.500 2 6l5 4.500M39 1.500 44 6l-5 4.500"/></svg>La veta va a lo largo del tablero. No se gira ninguna pieza.':'Sin veta: las piezas se giran para aprovechar mejor el tablero.'}</p>`;
+// Relleno del plano: la textura acostada, a su tamaño real, o líneas a lo largo
+function vetaDef(g,i,c,ink){
+  const m=M(g.mat),k='vt'+i;return m.tex?`<pattern id="${k}" width="${m.th}" height="${m.tw}" patternUnits="userSpaceOnUse"><image href="${m.tex}" width="${m.tw}" height="${m.th}" preserveAspectRatio="none" transform="translate(${m.th} 0) rotate(90)"/></pattern>`
+    :`<pattern id="${k}" width="900" height="150" patternUnits="userSpaceOnUse"><rect width="900" height="150" fill="${c}"/><g fill="none" stroke="${ink}" stroke-opacity=".2" stroke-width="5"><path d="M0 22h900M0 74C220 74 250 58 450 58S680 74 900 74M0 122h900"/></g></pattern>`;
+}
 // ---------- Tableros ----------
-function sheetsHTML(P){let nr=0;return P.map(g=>{
-  const c=g.mat==='fondo'?FONDO:M(g.mat).color,ink=dark(c)?'#fff':'#141a33',nn=g.sheets.filter(s=>!s.off).length,no=g.sheets.length-nn;let i=0;
-  return`<h2>${esc(nameOf(g))}: ${nn} tablero${nn===1?'':'s'}${no?` y ${no} retazo${no>1?'s':''}`:''}</h2>${g.bad.length?`<p style="color:var(--bad)">No caben en el tablero: pieza ${g.bad.join(', ')}. Usa un tablero más grande${g.mat!=='fondo'&&M(g.mat).veta?' o quita la veta de esta melamina en los ajustes del taller':''}.</p>`:''}`+g.sheets.map(s=>`<p class="mut">${s.off?'Retazo':`Tablero ${++i}`} de ${mm(s.L)} × ${mm(s.A)}: ${fmt(s.put.reduce((a,p)=>a+p.l*p.a,0)/s.L/s.A*100)} % usado${s.rest.length?`. Sobran ${s.rest.map(r=>`${r.l} × ${r.a}`).join(', ')}`:''}</p><svg class="sh" viewBox="0 0 ${s.L} ${s.A}" role="img" aria-label="Plano de corte">${s.put.map(p=>{const f=Math.min(100,p.a*.8,p.l*.4),big=p.l>520&&p.a>190;return`<rect x="${p.x}" y="${p.y}" width="${p.l}" height="${p.a}" fill="${c}" stroke="#141a33" stroke-width="5"/><text x="${p.x+p.l/2}" y="${p.y+p.a/2+(big?-8:f*.35)}" font-size="${big?100:f}" font-weight="700" text-anchor="middle" fill="${ink}">${p.id}</text>${big?`<text x="${p.x+p.l/2}" y="${p.y+p.a/2+78}" font-size="74" text-anchor="middle" fill="${ink}">${mm(p.l)} × ${mm(p.a)}</text>`:''}`}).join('')}${s.rest.map(r=>`<rect x="${r.x+6}" y="${r.y+6}" width="${r.l-12}" height="${r.a-12}" fill="none" stroke="#3558cc" stroke-width="8" stroke-dasharray="40 24"/>`).join('')}</svg>`).join('')}).join('')}
+function sheetsHTML(P){let nr=0;return P.map((g,gi)=>{const vt=vetaM(g);
+  const c=g.mat==='fondo'?FONDO:M(g.mat).color,ink=dark(c)?'#fff':'#141a33',nn=g.sheets.filter(s=>!s.off).length,no=g.sheets.length-nn,halo=(f,b)=>vt?` stroke="${c}" stroke-width="${(b?100:f)*.28}" paint-order="stroke" stroke-linejoin="round"`:'';let i=0;
+  return`<h2>${esc(nameOf(g))}: ${nn} tablero${nn===1?'':'s'}${no?` y ${no} retazo${no>1?'s':''}`:''}</h2>${g.bad.length?`<p style="color:var(--bad)">No caben en el tablero: pieza ${g.bad.join(', ')}. Usa un tablero más grande${g.mat!=='fondo'&&M(g.mat).veta?' o cambia el sentido de la veta de ese mueble':''}.</p>`:''}${vetaT(g)}${vetaQ(g)}`+g.sheets.map(s=>`<p class="mut">${s.off?'Retazo':`Tablero ${++i}`} de ${mm(s.L)} × ${mm(s.A)}: ${fmt(s.put.reduce((a,p)=>a+p.l*p.a,0)/s.L/s.A*100)} % usado${s.rest.length?`. Sobran ${s.rest.map(r=>`${r.l} × ${r.a}`).join(', ')}`:''}</p><svg class="sh" viewBox="0 0 ${s.L} ${s.A}" role="img" aria-label="Plano de corte${vt?', con la veta a lo largo':''}">${vt?`<defs>${vetaDef(g,gi+'-'+i+(s.off||''),c,ink)}</defs>`:''}${s.put.map(p=>{const f=Math.min(100,p.a*.8,p.l*.4),big=p.l>520&&p.a>190;return`<rect x="${p.x}" y="${p.y}" width="${p.l}" height="${p.a}" fill="${vt?`url(#vt${gi}-${i}${s.off||''})`:c}" stroke="#141a33" stroke-width="5"/><text x="${p.x+p.l/2}" y="${p.y+p.a/2+(big?-8:f*.35)}" font-size="${big?100:f}" font-weight="700" text-anchor="middle" fill="${ink}"${halo(f,big)}>${p.id}</text>${big?`<text x="${p.x+p.l/2}" y="${p.y+p.a/2+78}" font-size="74" text-anchor="middle" fill="${ink}"${halo(74)}>${mm(p.l)} × ${mm(p.a)}</text>`:''}`}).join('')}${s.rest.map(r=>`<rect x="${r.x+6}" y="${r.y+6}" width="${r.l-12}" height="${r.a-12}" fill="none" stroke="#3558cc" stroke-width="8" stroke-dasharray="40 24"/>`).join('')}</svg>`).join('')}).join('')}
 function pSheets(){
   const{Q,P}=plan(),nr=P.reduce((a,g)=>a+g.sheets.reduce((b,s)=>b+s.rest.length,0),0),uo=P.reduce((a,g)=>a+g.sheets.filter(s=>s.off).length,0);
   return subC()+`<h2>Plano de corte</h2><p class="mut">Reúne las piezas de todos los muebles. Cada número es el de la lista de cortes. Lo punteado son retazos que se pueden guardar. Es una propuesta: confírmala con quien corte.</p>
@@ -1263,13 +1283,13 @@ function pArm(){
 // ---------- Taller ----------
 const sw=m=>`style="background-color:${m.color}${m.tex?`;background-image:url(${m.tex})`:''}"`,used=i=>[J,...Object.values(saved)].some(j=>j.items.some(s=>s.cb===i||s.cf===i||s.cl===i));
 const SHEETS=['2440x1220','2440x1830','2440x2150','2500x1830','2750x1830','2800x2070'];
-const board=p=>{const[o]=ref(p+'.SL'),v=o.SL+'x'+o.SA;return`<label class="f">${lbl('Tamaño del tablero')}<select id="${id(p+'.size')}" data-p="${p}.size">${[...new Set([...SHEETS,v])].map(x=>`<option value="${x}"${x===v?' selected':''}>${x.replace('x',' × ')}</option>`).join('')}</select></label>${num(p+'.SL','Largo del tablero (mm)')}${num(p+'.SA','Ancho del tablero (mm)')}${num(p+'.price','Precio por tablero')}`};
+const board=p=>{const[o]=ref(p+'.SL'),v=o.SL+'x'+o.SA;return`<label class="f">${lbl('Tamaño del tablero')}<select id="${id(p+'.size')}" data-p="${p}.size">${[...new Set([...SHEETS,v])].map(x=>`<option value="${x}"${x===v?' selected':''}>${x.replace('x',' × ')}</option>`).join('')}</select></label>${num(p+'.SL','Largo del tablero (mm)',p[0]==='M'&&o.veta?o.SL<o.SA?'Ojo: es menor que el ancho. La veta va con el largo':'En el sentido de la veta':'')}${num(p+'.SA','Ancho del tablero (mm)')}${num(p+'.price','Precio por tablero')}`};
 const matEd=m=>`<div class="box"><div class="sw big" id="swbig" ${sw(m)}></div>
   ${txt(`M.${m.id}.name`,'Nombre')}<label class="f">${lbl('Color',m.tex?'Se toma de la textura. Se ve en el plano de corte y en el presupuesto':'')}<input type="color" id="${id(`M.${m.id}.color`)}" data-p="M.${m.id}.color" data-t value="${m.color}"></label>
   <div class="row">${btn('tex',m.tex?'Cambiar textura':'Cargar textura',m.id,'class="big"')}${m.tex?btn('turn','Girar textura',m.id)+btn('notex','Quitar textura',m.id):''}</div>
   <p class="mut">${m.tex?'Las líneas de la veta deben verse de arriba abajo en la imagen. Si no, gírala.':'Usa una foto del tablero tomada de frente, con luz pareja y la veta de arriba abajo.'}</p>
   ${m.tex?num(`M.${m.id}.tw`,'Ancho real de la imagen (mm)','Cuánto tablero se ve en la foto, de lado a lado'):''}
-  ${chk(`M.${m.id}.veta`,'Tiene veta','No gira las piezas al cortar')}${board('M.'+m.id)}
+  ${chk(`M.${m.id}.veta`,'Tiene veta','Va a lo largo del tablero; las piezas no se giran al cortar')}${board('M.'+m.id)}
   <div class="row">${btn('delM','Quitar melamina',m.id,off(G.mats.length<2||used(m.id)))}${btn('ed','Listo',m.id)}</div>${used(m.id)?'<p class="mut">Está en uso en un proyecto, por eso no se puede quitar.</p>':''}</div>`;
 let eh=null;
 const usedH=i=>G.hw.hinge===i||[J,...Object.values(saved)].some(j=>j.items.some(s=>s.cols.some(c=>c.zones.some(q=>q.hg===i))));
@@ -1387,9 +1407,11 @@ function cutPdf(){
   const{Q,P}=plan(),d=new Pdf(297,210);let first=true;
   for(const g of P){let i=0;const n=g.sheets.filter(s=>!s.off).length;for(const s of g.sheets){if(!first)d.page();first=false;
     d.text(12,14,d.fit(`${nameOf(g)}, ${s.off?'retazo':`tablero ${++i} de ${n}`}`,16,true,170),16,{b:true});d.text(285,14,`${mm(s.L)} × ${mm(s.A)} mm`,12,{align:'r'});d.text(12,20,d.fit(`${J.name}. ${today()}. Medidas en mm, propuesta por confirmar antes de cortar.`,9,false,270),9,{color:'#565d78'});
-    const k=Math.min(273/s.L,174/s.A),X=12,Yy=26,c=g.mat==='fondo'?FONDO:M(g.mat).color,ink=dark(c)?'#ffffff':'#141a33';d.rect(X,Yy,s.L*k,s.A*k,{fill:'#f1f2f8',stroke:'#141a33',lw:.3});
-    for(const p of s.put){const w=p.l*k,h=p.a*k;d.rect(X+p.x*k,Yy+p.y*k,w,h,{fill:c,stroke:'#141a33',lw:.25});const f=Math.max(4,Math.min(13,h*2,w*1.2)),cx=X+(p.x+p.l/2)*k,cy=Yy+(p.y+p.a/2)*k,two=w>24&&h>10;
+    const k=Math.min(273/s.L,174/s.A),X=12,Yy=26,c=g.mat==='fondo'?FONDO:M(g.mat).color,ink=dark(c)?'#ffffff':'#141a33',vt=vetaM(g),vc=mix(c,ink,.22);d.rect(X,Yy,s.L*k,s.A*k,{fill:'#f1f2f8',stroke:'#141a33',lw:.3});
+    for(const p of s.put){const w=p.l*k,h=p.a*k;d.rect(X+p.x*k,Yy+p.y*k,w,h,{fill:c,stroke:'#141a33',lw:.25});if(vt)for(let y=2.2;y<h-1;y+=3.2)d.line(X+p.x*k+.8,Yy+p.y*k+y,X+p.x*k+w-.8,Yy+p.y*k+y,.15,vc);const f=Math.max(4,Math.min(13,h*2,w*1.2)),cx=X+(p.x+p.l/2)*k,cy=Yy+(p.y+p.a/2)*k,two=w>24&&h>10;
+      if(vt){const tw=two?24:String(p.id).length*f*.22+1.2,th=two?10:f*.36+.8;d.rect(cx-tw/2,two?cy-5:cy+f*.12-f*.27-.4,tw,th,{fill:c})}
       d.text(cx,cy+(two?-.5:f*.12),String(p.id),f,{b:true,align:'c',color:ink});if(two)d.text(cx,cy+4,`${mm(p.l)} × ${mm(p.a)}`,8,{align:'c',color:ink})}
+    if(g.mat!=='fondo'){const y=Yy+s.A*k+4.5;if(vt){d.line(X,y-1.1,X+22,y-1.1,.4);for(const[a,b]of[[X,2.4],[X+22,-2.4]])for(const e of[-1.4,1.4])d.line(a,y-1.1,a+b,y-1.1+e,.4);d.text(X+25,y,'Veta a lo largo del tablero. No girar ninguna pieza.',9,{b:true})}else d.text(X,y,'Sin veta: las piezas se pueden girar.',9,{color:'#565d78'})}
     for(const r of s.rest){d.rect(X+r.x*k+.6,Yy+r.y*k+.6,r.l*k-1.2,r.a*k-1.2,{stroke:'#3558cc',lw:.4,dash:true});if(r.l*k>24&&r.a*k>6)d.text(X+(r.x+r.l/2)*k,Yy+(r.y+r.a/2)*k+1,`Sobra ${r.l} × ${r.a}`,8,{align:'c',color:'#3558cc'})}
   }}
   const dr=drillRows(Q);let y=999;for(const o of dr){if(y>190){d.page();d.text(12,14,'Perforado de puertas',16,{b:true});d.text(12,20,'Hojas: alto × ancho. Medidas en mm desde el borde inferior, o desde el izquierdo si se indica, al centro de la cazoleta. La distancia al otro borde, según la ficha.',9,{color:'#565d78'});y=32}
@@ -1523,6 +1545,7 @@ const A={ // cambian el diseño: se pueden deshacer
   dir(c,q,v){if(v!==q.dir)noTr(q);q.dir=v;q.i=0;q.ih=0;q.d=v==='side'&&R.cols[sel.c].w>600?2:1},
   k(c,q,v){if(gapN()>=0){if(v!==q.k)carve(c,q,gapN(),v);return}if(v!==q.k)noTr(q);q.k=v;if(v==='door'&&q.dir==='side')q.d=R.cols[sel.c].w>600?2:1},d(c,q,v){q.d=+v},side(c,q,v){q.side=v},
   's+'(c,q){sel.g=-1;addShelf(q)},'s-'(c,q){sel.g=-1;if(q.s){if(q.sp.length===q.s)q.sp.pop();q.s--}},'i+'(c,q){q.i=Math.min(8,q.i+1)},'i-'(c,q){q.i=Math.max(0,q.i-1);if(!q.i)q.ih=0},'n+'(c,q){q.n=Math.min(10,q.n+1)},'n-'(c,q){q.n=Math.max(1,q.n-1)},
+  vg(c,q,v){S.vg=v},vgAll(){for(const s of J.items)s.vg=S.vg;note='Veta cambiada en todos los muebles.'},
   top(c,q,v){S.top=v},cst(c,q,v){const[d,x]=v.split('|'),l=d==='l'?+x:+topOn(S,'l'),r=d==='r'?+x:+topOn(S,'r');S.top=l&&r?'over':l?'l':r?'r':'in'},bot(c,q,v){S.bot=v},fo(c,q,v){S.fo=v==='1'},dpos(c,q,v){S.dpos=v},dpAll(){const v=isIn()?'inset':'over';for(const s of J.items)s.dpos=v;note='Posición cambiada en todos los muebles.'},bk(c,q,v){S.bk=v},dl(c,q,v){S.dl=v},db(c,q,v){S.db=v},clAll(){for(const s of J.items)if(hasF(s))s.cl=S.cl;note='Color cambiado en todos los muebles con forro.'},djAll(){for(const s of J.items)for(const k of['dl','db','dr'])s[k]=S[k];note='Cajones cambiados en todos los muebles.'},
   sup(c,q,v){ // entre zócalo y patas se conserva el alto total: el cuerpo gana o pierde lo que medía el apoyo
     const was=S.pat?'p':S.z?'z':'n';if(v===was)return;if(was==='z')S.zp=S.z;
@@ -1578,7 +1601,7 @@ const B={
   ed(v){em=em===v?null:v;note='';panel()},addM(){const m=mat(uid(),'Melamina nueva','#d8d2c6',false),l=G.mats[G.mats.length-1];m.SL=l.SL;m.SA=l.SA;G.mats.push(m);em=m.id;note='';panel();store();const e=$(`i-M-${m.id}-name`);e.focus();e.select()},
   delM(v){if(G.mats.length>1&&!used(v)){G.mats=G.mats.filter(m=>m.id!==v);G.off=G.off.filter(o=>o.mat!==v);em=null;refresh();panel();store()}},
   tex(v){imgFor=v;$('img').click()},logo(){imgFor='logo';$('img').click()},nologo(){G.biz.logo=null;panel();store()},wm(v){G.biz.wm=+v;panel();store()},
-  notex(v){M(v).tex='';refresh();panel();store()},turn(v){const m=M(v),i=IMG.get(m.id)?.img;if(!i?.naturalWidth)return;m.tex=toJpeg(i,512,512,true);[m.tw,m.th]=[Math.round(clamp(m.th,LIM['M.tw'])),m.tw];refresh();panel();store()},
+  vetaS(v){M(v).veta=true;note='Listo: sus piezas ya no se giran.';refresh();panel();store()},vetaN(v){M(v).liso=true;panel();store()},notex(v){M(v).tex='';refresh();panel();store()},turn(v){const m=M(v),i=IMG.get(m.id)?.img;if(!i?.naturalWidth)return;m.tex=toJpeg(i,512,512,true);[m.tw,m.th]=[Math.round(clamp(m.th,LIM['M.tw'])),m.tw];refresh();panel();store()},
   eh(v){eh=eh===v?null:v;panel()},addH(){const h=hin(uid(),'Bisagra nueva',110,15,22);G.hinges.push(h);eh=h.id;panel();store();const e=$(`i-H-${h.id}-name`);e.focus();e.select()},
   delH(v){if(G.hinges.length>1&&!usedH(v)){G.hinges=G.hinges.filter(h=>h.id!==v);eh=null;refresh();panel();store()}},
   addO(){const g=k=>Math.round(parseFloat($('o-'+k).value.replace(',','.'))||0),o={id:uid(),mat:$('o-mat').value,t:g('t'),l:g('l'),a:g('a'),q:g('q')||1};if(o.t>0&&o.l>=50&&o.a>=50){G.off.push(o);note=''}else note='Escribe el espesor, el largo y el ancho del retazo.';const y=$('panel').scrollTop;panel();$('panel').scrollTop=y;store()},
@@ -1610,6 +1633,7 @@ const FI=[
 ['Diseño','Puertas que abren hacia arriba o abajo','abatible elevable piston',{t:'d',d:'e',k:'door',f:'[data-a=dir]'}],
 ['Diseño','Zócalo o patas','base apoyo piso altura tornillos pata cocina',{t:'d',d:'m',f:'[data-a=sup]'}],
 ['Diseño','Color del forro distinto al de las puertas','melamina exterior lateral combinar',{t:'d',d:'a'}],
+['Diseño','Veta vertical u horizontal en puertas y cajones','sentido direccion madera girar linea',{t:'d',d:'a'}],
 ['Diseño','Cambiar la melamina o el color','material textura tablero madera veta',{t:'d',d:'a',f:'#i-S-cb'}],
 ['Diseño','Cambiar el espesor del tablero','grosor grueso 15 18 mm',{t:'d',d:'a',f:'#i-S-t'}],
 ['Diseño','Techo y base: entre los costados o por fuera','piso tapa superior inferior',{t:'d',d:'x',s:'cor'}],
@@ -1992,7 +2016,7 @@ function setPR(t,final){if(!ref(t.dataset.p)[0])return;const p=t.dataset.p,W=p==
 $('panel').addEventListener('input',e=>{const t=e.target;if(!t.dataset.p)return;setPR(t);if($('swbig')&&t.type==='color')$('swbig').style.backgroundColor=t.value});
 $('panel').addEventListener('change',e=>{const t=e.target;if(t.dataset.nj){const k=t.dataset.nj;J.mon.nj=(J.mon.nj||[]).filter(x=>x!==k);if(!t.checked)J.mon.nj.push(k);SC=null;panel();commit();return}if(t.dataset.ok){markP(t.dataset.ok,'ok',t.checked);return}if(t.dataset.arm){markP(t.dataset.arm,'arm',t.checked);return}
   if(t.dataset.ag){const[k,e,f]=t.dataset.ag.split('|');modP(k,j=>{const a=j.asg.find(a=>a.e===e);a[f]=isDay(t.value);if(a.d&&a.f&&a.f<a.d)a[f==='d'?'f':'d']=a[f]});panel();return}
-  if('agn'in t.dataset||'agp'in t.dataset){if(!t.value)return;const k=t.dataset.agn||t.value,e=t.dataset.agn?t.value:t.dataset.agp;modP(k,j=>{(j.asg??=[]).push({e,r:EM(e).r,d:'',f:'',s:0,h:'',t:0})});panel();return}if(t.dataset.aj){const n=+t.dataset.aj;t.checked?aj.no.delete(n):aj.no.add(n);panel();return}if('ajau'in t.dataset){aj.au=t.checked;panel();return}if(!t.dataset.p)return;setPR(t,true);const au=/^(V\.\d+\.w|W\.w|Q\.(fr|hg))$/.test(t.dataset.p)&&ajAuto();commit();if(au)panel();if(/^S\.(l[lrtb]|cl)$/.test(t.dataset.p))panel()});
+  if('agn'in t.dataset||'agp'in t.dataset){if(!t.value)return;const k=t.dataset.agn||t.value,e=t.dataset.agn?t.value:t.dataset.agp;modP(k,j=>{(j.asg??=[]).push({e,r:EM(e).r,d:'',f:'',s:0,h:'',t:0})});panel();return}if(t.dataset.aj){const n=+t.dataset.aj;t.checked?aj.no.delete(n):aj.no.add(n);panel();return}if('ajau'in t.dataset){aj.au=t.checked;panel();return}if(!t.dataset.p)return;setPR(t,true);const au=/^(V\.\d+\.w|W\.w|Q\.(fr|hg))$/.test(t.dataset.p)&&ajAuto();commit();if(au)panel();if(/^S\.(l[lrtb]|c[lf])$/.test(t.dataset.p))panel()});
 document.querySelector('nav').addEventListener('click',e=>{const t=e.target.closest('[data-tab]')?.dataset.tab;if(t)setTab(t);if(t==='h'&&matchMedia('(pointer:fine)').matches)$('fq').focus()});
 $('name').maxLength=50;let wasName='';$('name').addEventListener('focus',()=>{wasName=S.name});$('name').addEventListener('input',e=>{(nameJ()?J:S).name=e.target.value});$('name').addEventListener('change',()=>{if(nameJ()){J.name=J.name.trim()||'Proyecto';$('name').value=J.name;commit();return}S.name=S.name.trim()||'Mueble';if(J.items.length===1&&J.name.replace(/ \d+$/,'')===wasName)J.name=S.name;$('name').value=S.name;commit();for(const b of document.querySelectorAll(`.chips [data-a=item][data-v="${J.cur}"]`))b.textContent=S.name+(b.dataset.n>1?` × ${b.dataset.n}`:'')});
 const jump=d=>{if(!hist[hi+d])return;hi+=d;J=JSON.parse(hist[hi]);refresh();panel();store()};
@@ -2011,9 +2035,9 @@ $('file').onchange=async e=>{
 };
 $('img').onchange=async e=>{
   const f=e.target.files[0],to=imgFor;e.target.value='';if(!f||!to)return;
-  try{const i=await loadImg(f),w=i.naturalWidth,h=i.naturalHeight;
+  let nt='';try{const i=await loadImg(f),w=i.naturalWidth,h=i.naturalHeight;
     if(to==='logo'){const k=Math.min(1,600/Math.max(w,h)),a=Math.max(1,Math.round(w*k)),b=Math.max(1,Math.round(h*k));G.biz.logo={d:logoJpeg(i,a,b),w:a,h:b}}
-    else{const m=M(to);m.tex=toJpeg(i,512,512);m.th=m.tw*h/w;m.color=average(i)}note='';
+    else{const m=M(to),nu=!m.tex&&!m.veta;m.tex=toJpeg(i,512,512);m.th=m.tw*h/w;m.color=average(i);if(nu){m.veta=true;nt='La marqué con veta, para que sus piezas no se giren al cortar. Si es un color liso, quita esa casilla.'}}note=nt;
   }catch{note='No se pudo leer esa imagen. Prueba con una foto JPG o PNG.'}
   refresh();store();panel();
 };
