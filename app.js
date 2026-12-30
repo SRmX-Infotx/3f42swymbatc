@@ -13,7 +13,7 @@ const M=id=>matIn(G,id),HG=id=>hingeIn(G.hinges,id,G.hw.hinge),dark=c=>parseInt(
 const nameOf=g=>(g.mat==='fondo'?'Fondo':M(g.mat).name)+` ${g.th} mm`,uid=()=>'m'+Math.random().toString(36).slice(2,9);
 
 // ---------- Lectura segura de lo guardado y de archivos ----------
-const LIM={'U.x':[0,20000],'U.y':[0,4000],'W.w':[0,20000],'V.w':[0,20000],'O.x':[0,20000],'O.xr':[0,20000],'O.y':[0,3500],'O.w':[20,6000],'O.h':[20,3500],'O.d':[0,1200],'Q.h':[0,4000],'Q.fr':[0,20000],'Q.hg':[0,100],'Q.dl':[300,1200],'Q.dh':[150,800],'Q.pas':[600,2000],'Q.c.f':[0,200],'Q.c.e':[600,1400],'S.bw':[60,1500],'S.skw':[250,1300],'S.skd':[200,700],'S.skh':[80,350],'S.skx':[0,4000],'S.skp':[0,1e6],'S.W':[200,4000],'S.H':[200,3000],'S.D':[150,1200],'S.t':[12,36],'S.b':[3,18],'S.z':[0,300],'S.ph':[20,400],'S.pn':[0,24],'S.tot':[220,3400],'S.dr':[0,12],'S.ps':[1,12],'S.q':[1,99],'I.hrs':[0,999],
+const LIM={'CT.th':[6,120],'CT.ov':[0,400],'CT.sd':[0,400],'CT.bs':[0,700],'CT.pr':[0,1e6],'U.x':[0,20000],'U.y':[0,4000],'W.w':[0,20000],'V.w':[0,20000],'O.x':[0,20000],'O.xr':[0,20000],'O.y':[0,3500],'O.w':[20,6000],'O.h':[20,3500],'O.d':[0,1200],'Q.h':[0,4000],'Q.fr':[0,20000],'Q.hg':[0,100],'Q.dl':[300,1200],'Q.dh':[150,800],'Q.pas':[600,2000],'Q.c.f':[0,200],'Q.c.e':[600,1400],'S.bw':[60,1500],'S.skw':[250,1300],'S.skd':[200,700],'S.skh':[80,350],'S.skx':[0,4000],'S.skp':[0,1e6],'S.W':[200,4000],'S.H':[200,3000],'S.D':[150,1200],'S.t':[12,36],'S.b':[3,18],'S.z':[0,300],'S.ph':[20,400],'S.pn':[0,24],'S.tot':[220,3400],'S.dr':[0,12],'S.ps':[1,12],'S.q':[1,99],'I.hrs':[0,999],
  'M.tw':[50,3000],'M.SL':[600,4000],'M.SA':[600,3000],'M.price':[0,1e6],'G.fondo.SL':[600,4000],'G.fondo.SA':[600,3000],'G.fondo.price':[0,1e6],
  'G.hw.rail':[0,40],'G.hw.rear':[0,100],'G.hw.gap':[1,12],'G.hw.gapc':[1,12],'G.hw.gapm':[1,12],'S.gd':[0,12],'S.gc':[0,12],'S.gm':[0,12],'G.hw.shelf':[0,10],'G.hw.back':[0,100],'G.hw.sup':[0,3],
  'G.cut.kerf':[0,10],'G.cut.trim':[0,50],'G.cut.canto':[0,3],'G.cut.minL':[50,2000],'G.cut.minA':[50,2000],
@@ -43,7 +43,7 @@ function cleanRoom(o){
 function cleanMon(o){
   const walls=(Array.isArray(o?.walls)?o.walls:[]).slice(0,6).map((w,i)=>({name:str(w?.name,30)||`Pared ${i+1}`,w:Math.round(numIn(w?.w,LIM['W.w'],0)),o:cleanO(w?.o)}));if(!walls.length)return undefined;const cs=new Set();
   const K=a=>(Array.isArray(a)?a:[]).filter(k=>typeof k==='string'&&k.length<90).slice(0,400);
-  return{room:cleanRoom(o.room),fix:!!o.fix,seq:o.seq&&Object.hasOwn(EMODES,o.seq.m)?{m:o.seq.m,o:K(o.seq.o)}:undefined,nj:K(o.nj),aj:(Array.isArray(o.aj)?o.aj:[]).slice(0,12).filter(a=>a&&walls[a.w]).map(a=>({w:+a.w,row:a.row==='h'?'h':'f',m:a.m==='e'?'e':'s',no:(Array.isArray(a.no)?a.no:[]).slice(0,400).map(Number).filter(n=>n>0)})),walls,pl:(Array.isArray(o.pl)?o.pl:[]).slice(0,400).filter(p=>p&&isId(p.id)&&p.n>0&&p.c>0&&p.c<1e4&&!cs.has(+p.c)&&cs.add(+p.c)).map(p=>({id:p.id,n:Math.round(+p.n),c:Math.round(+p.c),w:clamp(Math.round(+p.w||0),[0,walls.length-1]),x:Math.round(numIn(p.x,LIM['U.x'],0)),y:Math.round(numIn(p.y,LIM['U.y'],0)),ok:!!p.ok,arm:!!p.arm}))};
+  return{room:cleanRoom(o.room),ct:cleanCt(o.ct),fix:!!o.fix,seq:o.seq&&Object.hasOwn(EMODES,o.seq.m)?{m:o.seq.m,o:K(o.seq.o)}:undefined,nj:K(o.nj),aj:(Array.isArray(o.aj)?o.aj:[]).slice(0,12).filter(a=>a&&walls[a.w]).map(a=>({w:+a.w,row:a.row==='h'?'h':'f',m:a.m==='e'?'e':'s',no:(Array.isArray(a.no)?a.no:[]).slice(0,400).map(Number).filter(n=>n>0)})),walls,pl:(Array.isArray(o.pl)?o.pl:[]).slice(0,400).filter(p=>p&&isId(p.id)&&p.n>0&&p.c>0&&p.c<1e4&&!cs.has(+p.c)&&cs.add(+p.c)).map(p=>({id:p.id,n:Math.round(+p.n),c:Math.round(+p.c),w:clamp(Math.round(+p.w||0),[0,walls.length-1]),x:Math.round(numIn(p.x,LIM['U.x'],0)),y:Math.round(numIn(p.y,LIM['U.y'],0)),ok:!!p.ok,arm:!!p.arm}))};
 }
 // Nombre para una copia: el mismo con el siguiente número libre. 'Mueble' → 'Mueble 2'; 'Mueble 2' → 'Mueble 3'
 function numNm(name,used,max=50){
@@ -116,7 +116,7 @@ const average=img=>{const c=document.createElement('canvas');c.width=c.height=32
 
 // ---------- Dibujo de frente ----------
 // La tarja vista de frente: contorno de la tina y su ceja
-const sinkF=(R,r,dx=0,dy=0)=>{const k=R.sink;return k?r(k.x-k.bw/2+dx,k.yb+dy,k.bw,k.y1-k.yb,'none','stroke="#ffd23f" stroke-width="2" stroke-dasharray="6 4" pointer-events="none"')+r(k.x-k.bw/2-20+dx,k.y1+dy,k.bw+40,8,'#d3d9e1','pointer-events="none"'):''};
+const sinkF=(R,r,dx=0,dy=0,up=0)=>{const k=R.sink;dy+=up;return k?r(k.x-k.bw/2+dx,k.yb+dy,k.bw,k.y1-k.yb,'none','stroke="#ffd23f" stroke-width="2" stroke-dasharray="6 4" pointer-events="none"')+r(k.x-k.bw/2-20+dx,k.y1+dy,k.bw+40,8,'#d3d9e1','pointer-events="none"'):''};
 function draw(){
   const sv=$('front'),w=sv.clientWidth,h=sv.clientHeight;if(!w||!h||!S)return;syncTex();if(isSet()){drawMon();return}
   const E=R.ext,TW=E.x1-E.x0,k=Math.min((w-96)/TW,(h-78)/(E.y1+R.lg)),ox=(w-TW*k)/2+14,gd=h-38,fl=gd-R.lg*k,X=x=>ox+(x-E.x0)*k,Y=y=>fl-y*k,sq=cur()[1],seen=q=>q.k==='open'||(q.k==='door'&&opened);K=k;
@@ -320,12 +320,13 @@ function go3(){
 function build3(){
   if(!T)return;syncTex();const floor=inst()?'#1f3a99':des()?'#d3daec':'#d9d0c3';
   if(isSet()){
-    const seen=setSeen(),st=seen&&setSteps()[sst],fz=u=>st?.un.includes(pkey(u.p))&&play?flyOf(pkey(u.p)):0,pair=st?.j&&[st.j.a.p,st.j.b.p],q=rm3(),wc=inst()?'#2f4db8':des()?'#eaeefa':'#efe9df';solids=[];VK=visK();
+    const seen=setSeen(),st=seen&&setSteps()[sst],fz=u=>st?.un.includes(pkey(u.p))&&play?flyOf(pkey(u.p)):0,pair=st?.j&&[st.j.a.p,st.j.b.p],q=rm3(),tp=!st||st.top?tops():[],wc=inst()?'#2f4db8':des()?'#eaeefa':'#efe9df';solids=[];VK=visK();
     for(const w of isLU()?J.mon.walls.keys():[mw]){
       const pv=relW(w),U=onWall(w).filter(u=>(!seen||seen.has(pkey(u.p)))&&fz(u)!==null);if(room()&&slab(w))solids.push({x:0,y:0,z:-14,w:wid(w)||q.x1,h:q.y1,d:12,color:wc,g:'y',piv:pv});if(showW(w)&&slab(w)||deep(w).length&&showW(w))solids.push(...featS(w,pv,wc));
       if(!showW(w)){for(const u of U)if(rowOf(u)==='f')solids.push({x:u.p.x,y:0,z:0,w:u.w,h:3,d:u.d,color:mix(floor,'#141a33',.18),g:'y',piv:pv});continue}
-      solids.push(...U.flatMap(u=>pieces(u.s,u.r,{put:b=>{const m=b.mv&&!st&&rmv.get(pkey(u.p)+'#'+b.mv);if(m?.v){const q=placeR(pose(b,ez(m.v)),{x:u.p.x-u.E.x0,y:u.p.y+u.r.lg,wv:pv});return q.piv?q:{...q,piv:pv,wv:null}}return{x:b.x+u.p.x-u.E.x0,y:b.y+u.p.y+u.r.lg,z:b.z+fz(u)*1400,piv:pv}},pale:pair&&!pair.includes(u.p),u:pkey(u.p),gh:ghost()})));
-      if(!st||st.end&&st.w>=w)for(const f of strips())if(f.w===w){const m=M(f.u.s.cf),i=IMG.get(m.id)?.img;solids.push({x:f.x,y:f.y,z:f.z,w:f.wd,h:f.h,d:f.d,color:m.color,img:i?.complete&&i.naturalWidth?i:null,tw:m.tw,th:m.th,g:'y',piv:pv})}
+      solids.push(...U.flatMap(u=>pieces(u.s,u.r,{put:b=>{const m=b.mv&&!st&&rmv.get(pkey(u.p)+'#'+b.mv);if(m?.v){const q=placeR(pose(b,ez(m.v)),{x:u.p.x-u.E.x0,y:u.p.y+u.r.lg,wv:pv});return q.piv?q:{...q,piv:pv,wv:null}}return{x:b.x+u.p.x-u.E.x0,y:b.y+u.p.y+u.r.lg+(b.sk&&tp.length?sinkUp(b,u,topOf(u,tp)):0),z:b.z+fz(u)*1400,piv:pv}},pale:pair&&!pair.includes(u.p),u:pkey(u.p),gh:ghost()})));
+      for(const t of tp)if(t.w===w)solids.push(...topS(t,pv));
+      if(!st||st.top||st.end&&st.w>=w)for(const f of strips())if(f.w===w){const m=M(f.u.s.cf),i=IMG.get(m.id)?.img;solids.push({x:f.x,y:f.y,z:f.z,w:f.wd,h:f.h,d:f.d,color:m.color,img:i?.complete&&i.naturalWidth?i:null,tw:m.tw,th:m.th,g:'y',piv:pv})}
     }
     T.build(solids,[(q.x0+q.x1)/2,(q.z0+q.z1)/2,Math.max(q.x1-q.x0,q.y1,q.z1-q.z0)*(perOn()&&!isLU()?1.05:.9),floor]);render3();return}
   const up=(p,l)=>l?{...p,y:p.y+l,piv:p.piv&&p.piv.y!==undefined?{...p.piv,y:p.piv.y+l}:p.piv}:p;if(isArm())unitsOf(S,R);const st=isArm()&&stp>=0,done=play&&stp===stepsOf(J.cur).length-1,lg=st&&!done?R.lb:R.lg;solids=pieces(S,R,{put:b=>up(st||!b.mv?{x:b.x,y:b.y,z:b.z,piv:null}:pose(b,ez(amt(b.mv).v)),lg),inst:inst()||des(),hinges:true,gh:ghost(),ids:inst()||des()?pids(J.cur):null,steps:st&&!done?stepsOf(J.cur):null,step:stp,fly:play?flyOf:null,...(isArm()&&stp<0?{noF:noF&&track(),gone:track()?goneOf():null,pk:track()?pk:null}:{})});
@@ -369,10 +370,10 @@ gl.addEventListener('wheel',e=>{e.preventDefault();if(!T)return;zoom3(e.clientX,
 
 // ---------- Campos: data-p dice qué dato cambia ----------
 // S = mueble actual, I.n = mueble n, M.id = melamina, G = taller, J = proyecto, q/c = espacio y columna elegidos
-function ref(p){const a=p.split('.');let o={S,G,J,U:curU(),W:wall(),V:J.mon.walls,Q:room(),O:oRef(),I:J.items,q:cur()[1],c:cur()[0]}[a[0]];if(a[0]==='M'||a[0]==='H'||a[0]==='E'){o=a[0]==='M'?M(a[1]):a[0]==='H'?HG(a[1]):EM(a[1]);a.splice(1,1)}for(const k of a.slice(1,-1))o=o?.[k];return[o,a[a.length-1]]}
+function ref(p){const a=p.split('.');let o={S,G,J,U:curU(),W:wall(),V:J.mon.walls,Q:room(),CT:J.mon.ct,O:oRef(),I:J.items,q:cur()[1],c:cur()[0]}[a[0]];if(a[0]==='M'||a[0]==='H'||a[0]==='E'){o=a[0]==='M'?M(a[1]):a[0]==='H'?HG(a[1]):EM(a[1]);a.splice(1,1)}for(const k of a.slice(1,-1))o=o?.[k];return[o,a[a.length-1]]}
 const lim=p=>LIM[p.replace(/^([MH])\.[^.]+/,'$1').replace(/^I\.\d+/,'I').replace(/^V\.\d+/,'V').replace(/^Q\.c\.\d+/,'Q.c')],id=p=>'i-'+p.replaceAll('.','-');
 const lbl=(l,s)=>`<span>${l}${s?`<small>${s}</small>`:''}</span>`;
-const num=(p,l,s='',ph='')=>{const[o,k]=ref(p),z=/^(q\.(h|ih|hn|rw|tx|ty)|c\.w)$|price$|\.pr\.|rate$|extra$|hrs$|^S\.(g[dcm]|pn|skx|skp)$|^W\.w$|^V\.\d+\.w$|^Q\.(h|fr)$/.test(p)&&!o[k]||o[k]==null;return`<label class="f">${lbl(l,s)}<input type="text" inputmode="decimal" autocomplete="off" id="${id(p)}" data-p="${p}" value="${z?'':o[k]}" placeholder="${ph||(z?0:'')}"></label>`};
+const num=(p,l,s='',ph='')=>{if(pinLk()&&PMON.test(p))return'';const[o,k]=ref(p),z=/^(q\.(h|ih|hn|rw|tx|ty)|c\.w)$|price$|\.pr\.|rate$|extra$|hrs$|^CT\.pr$|^S\.(g[dcm]|pn|skx|skp)$|^W\.w$|^V\.\d+\.w$|^Q\.(h|fr)$/.test(p)&&!o[k]||o[k]==null;return`<label class="f">${lbl(l,s)}<input type="text" inputmode="decimal" autocomplete="off" id="${id(p)}" data-p="${p}" value="${z?'':o[k]}" placeholder="${ph||(z?0:'')}"></label>`};
 const txt=(p,l,s='',area=0,ph='')=>{const[o,k]=ref(p);return`<label class="f w">${lbl(l,s)}${area?`<textarea rows="3" id="${id(p)}" data-p="${p}" data-t placeholder="${ph}">${esc(o[k])}</textarea>`:`<input type="text" id="${id(p)}" data-p="${p}" data-t value="${esc(o[k])}" placeholder="${ph}">`}</label>`};
 const pick=(p,l,list,s='')=>{const[o,k]=ref(p);return`<label class="f">${lbl(l,s)}<select id="${id(p)}" data-p="${p}">${list.map(([v,n])=>`<option value="${v}"${v==o[k]?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`};
 const chk=(p,l,s='')=>{const[o,k]=ref(p);return`<label class="f">${lbl(l,s)}<input type="checkbox" id="${id(p)}" data-p="${p}"${o[k]?' checked':''}></label>`};
@@ -391,6 +392,8 @@ const plus=a=>a.filter(Boolean).join(', ');
 const mil=v=>fmt(v,v%1?1:0),lights=(a,b,c)=>a===b&&b===c?`${mil(a)} mm`:`${mil(a)}, ${mil(b)} y ${mil(c)} mm`;
 const isIn=(s=S)=>(s.dpos||G.hw.door)==='inset',posSeg=()=>seg('dpos',[['over','Por fuera'],['inset','Por dentro']],isIn()?'inset':'over'); // frentes por fuera del cuerpo o entre las paredes
 const SUM={
+  cub:()=>J.mon?.ct?`${J.mon.ct.n}, ${ctM(J.mon.ct.mm)}`:'No lleva',
+  pin:()=>!cnd?'Sin candado':pinLk()?'Cerrado':'Abierto ahora',
   luz:()=>`${isIn()?'Por dentro':'Por fuera'}, luz `+lights(S.gd||G.hw.gap,S.gc||G.hw.gapc,S.gm||G.hw.gapm),
   med:()=>`${S.W} × ${S.pat&&S.tot?S.H+S.ph:S.H} × ${S.D} mm${S.q>1?`, ${S.q} iguales`:''}`,mel:()=>`${M(S.cb).name}${S.cf!==S.cb?` y ${M(S.cf).name}`:''}, ${S.t} mm`,for:()=>plus([S.ll&&'izquierdo',S.lr&&'derecho',S.lt&&'arriba',lbOn(S)&&'abajo'])+(hasF(S)&&S.cl&&S.cl!==S.cf?`, ${M(S.cl).name}`:'')||'Sin forro',
   tar:()=>S.sk?`${S.skn===2?'Dos tinas':'Una tina'}, ${S.skw} × ${S.skd} mm`:'No lleva',
@@ -498,7 +501,7 @@ function pDesign(){
   ${sec('cie','Frente ciego para esquina',`<p class="mut">Una tira fija tapa la parte del mueble que queda detrás del vecino. La puerta va en la parte libre.</p>${seg('bs',[['','No'],['l','A la izquierda'],['r','A la derecha']],S.bs||'')}${S.bs?num('S.bw','Ancho ciego (mm)','Fondo del mueble vecino, con sus puertas, más el relleno'):''}`)}
   ${sec('luz','Puertas y frentes',`<div class="f w">${lbl('Posición',isIn()?'Entre las paredes, al ras con el frente. Vale también para los cajones':'Tapan el canto de las paredes. Vale también para los cajones')}${posSeg()}</div>${n>1?`<div class="row">${btn('dpAll','Usar en todos los muebles')}</div>`:''}<h3>Luces</h3><p class="mut">Vacío = la del taller. Puertas y cajones cambian de tamaño para dejar esa separación.</p>${num('S.gd','Entre puertas (mm)','También en sus bordes de fuera',mil(G.hw.gap))}${num('S.gc','Entre cajones (mm)','También en sus bordes de fuera',mil(G.hw.gapc))}${isIn()?'':num('S.gm','Entre cajón y puerta (mm)','Cuando uno va encima del otro',mil(G.hw.gapm))}`)}
   ${S.cols.some(c=>c.zones.some(q=>q.k==='drawer'&&!q.ff||q.k==='door'&&q.i))?sec('cjs','Armado de los cajones',`<div class="f w">${lbl('Laterales de la caja',S.dl==='in'?'El frente y la trasera pasan de lado a lado':'El frente y la trasera van entre los dos')}${seg('dl',[['out','Por fuera'],['in','Por dentro']],S.dl)}</div><div class="f w">${lbl('Base de la caja',S.db==='in'?'Entre las cuatro piezas, a 10 mm del borde de abajo':'Clavada por debajo, de borde a borde')}${seg('db',[['out','Externa'],['in','Interna']],S.db)}</div>${S.db==='in'?num('S.dr','Ranura para la base (mm)',`Lo que entra en cada pieza, hasta ${Math.floor(S.t/2)}. 0 = sin ranura, sobre listones`):''}<p class="mut">El ancho y el fondo de la caja no cambian; los cortes de sus piezas, sí.</p>${J.items.length>1?`<div class="row">${btn('djAll','Usar en todos los muebles')}</div>`:''}`):''}
-${nxt('Siguiente: ver el precio','tab','p')}`};
+${pinLk()?nxt('Siguiente: ver los cortes','tab','c'):nxt('Siguiente: ver el precio','tab','p')}`};
   return`${pHead()}
   ${adding?`<div class="box"><p>Elige con qué empezar. Se suma al proyecto.</p><div class="row">${Object.keys(PRESETS).map(x=>btn('addI',x,x)).join('')}</div></div>`:''}
   ${inRoom()?`<div class="fed"><h3>${code(curU())}, en ${esc(wall().name)}</h3>${S.q>1?`<p class="mut">Es uno de ${S.q} iguales: lo que cambies vale para todos.</p><div class="row">${btn('sepU','Cambiar solo este')}</div>`:''}</div>`:''}
@@ -639,20 +642,60 @@ function pSheets(){
   ${J.frozen?`<div class="warn" style="padding-left:14px">Proyecto cortado el ${esc(J.frozen.date)}. El plano quedó fijo.${J.frozen.sig!==Q.sig?' <span class="e">El diseño cambió después de cortar.</span>':''}<div class="row">${btn('thaw','Volver a calcular')}</div><span class="mut">Los retazos guardados no se deshacen; revísalos en Ajustes.</span></div>`:
   `<div class="row">${btn('cutdone',`Ya corté: ${nr?`guardar ${nr} retazo${nr>1?'s':''}`:'cerrar el plano'}${uo?` y descontar ${uo}`:''}`)}${canSave()?btn('pdfcut','Ver plano (PDF)'):''}</div>`}${J.frozen&&canSave()?`<div class="row">${btn('pdfcut','Ver plano (PDF)')}</div>`:''}${J.frozen?'':cmsH(Q)}${say()}<div id="out">${sheetsHTML(P)}</div>${nxt('Siguiente: etiquetas','cs','e')}`;
 }
+// ---------- Candado de precios ----------
+// Oculta precios, costos y ganancia en un dispositivo que comparten el encargado y los ayudantes.
+// Solo se guarda la huella del PIN, aparte de los proyectos, así que no viaja en copias ni enlaces.
+const NKEY='taller-melamina-candado',PMON=/(^|\.)(price|rate|margin|extra|rt|mg|skp|hrs)$|\.pr\.|^CT\.pr$/;let cnd=null,pinA=false,pinT=0,pinR='',pinM='',pinF=false,pinW=false;
+try{const o=JSON.parse(localStorage.getItem(NKEY));if(o&&typeof o.s==='string'&&typeof o.h==='string'&&typeof o.r==='string')cnd={s:o.s,h:o.h,r:o.r,f:+o.f||0,u:+o.u||0}}catch{}
+const pinLk=()=>!!cnd&&!pinA&&!wk,pinSv=()=>{try{cnd?localStorage.setItem(NKEY,JSON.stringify(cnd)):localStorage.removeItem(NKEY);return true}catch{return false}};
+const hex=u=>[...new Uint8Array(u)].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function pinH(t,s){const e=new TextEncoder();try{const k=await crypto.subtle.importKey('raw',e.encode(t),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode(s),iterations:200000},k,256))}catch{let a=7,b=11;for(let n=0;n<20000;n++)for(const c of s+t+n%7){a=Math.imul(a^c.charCodeAt(0),16777619);b=Math.imul(b+c.charCodeAt(0),2654435761)^a>>>5}return'f'+(a>>>0).toString(16)+(b>>>0).toString(16)}}
+const pinI=(i,l,s='',a='')=>`<label class="f">${lbl(l,s)}<input type="text" class="pin" id="${i}" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" ${a||'inputmode="numeric"'}></label>`,pinE=()=>pinM?`<p class="pine" role="alert">${pinM}</p>`:'';
+const pLock=()=>`<h2>Precios con candado</h2><p>Solo los ve el encargado del taller. El diseño, los cortes y el armado siguen abiertos.</p>
+  ${pinF?`${pinI('pinc','Código de rescate','El que anotaste al poner el candado','inputmode="text"')}${pinE()}<div class="row">${btn('pinO','Abrir y quitar el PIN','','class="big"')}${btn('pinB','Volver')}</div>`:`${pinI('pini','PIN del encargado')}${pinE()}<div class="row">${btn('pinO','Abrir','','class="big"')}${btn('pinB','Olvidé el PIN')}</div>`}`;
+const pinNew=t=>`${pinI('pin1',cnd?'PIN nuevo':'PIN','De 4 a 8 números')}${pinI('pin2','Repite el PIN')}${pinE()}<div class="row">${btn('pinS',t,'','class="big"')}</div>`;
+const pPin=()=>pinR?`<div class="box"><p><b>Anota este código de rescate</b></p><p class="pinr">${pinR}</p><p>Es la única forma de entrar si olvidas el PIN. Guárdalo fuera de este dispositivo: no se vuelve a mostrar.</p><div class="row">${btn('pinK','Ya lo anoté','','class="big"')}</div></div>`
+  :!cnd?`<p class="mut">Para un iPad que usan varios. Con candado, solo quien tenga el PIN ve Precio, los precios de materiales, las horas y la ganancia, y puede hacer presupuestos y copias.</p>${pinNew('Poner candado')}`
+  :pinLk()?`<p>Está cerrado.</p><div class="row">${btn('pinG','Abrir con el PIN')}</div>`
+  :`<p>Está abierto ahora. Se cierra solo tras 5 minutos sin tocar la app, al dejarla un minuto o al cerrarla.</p><div class="row">${btn('pinL','Cerrar ahora','','class="big"')}${btn('pinX','Quitar el candado')}</div><h3>Cambiar el PIN</h3>${pinNew('Cambiar PIN')}`;
+// Aviso arriba de Precio: cerrar el candado, o cómo ponerlo
+const pinTop=()=>cnd?`<div class="row">${btn('pinL','Cerrar candado')}</div>`:'',pinTip=()=>cnd?'':`<h3>¿Comparten este dispositivo?</h3><p class="mut">Ponle un PIN a los precios para que solo los vea el encargado.</p><div class="row">${btn('pinN','Poner candado a los precios')}</div>`;
+const pinBody=()=>document.body.classList.toggle('plk',pinLk());
+function pinShut(){if(!cnd||!pinA)return;pinA=false;pinM='';pinF=false;pinR='';if($('pv').open)$('pv').close();pinBody();if(!$('home').hidden)home();panel()}
+const pinAsk=()=>{note='';edit();setTab('p')};
+async function pinOpen(){
+  if(pinW||!cnd)return;const t=($(pinF?'pinc':'pini')?.value||'').toUpperCase().replace(/[^0-9A-Z]/g,''),left=Math.ceil((cnd.u-Date.now())/1000);
+  if(left>0){pinM=`Demasiados intentos. Espera ${left} segundos.`;panel();return}if(!t)return;
+  pinW=true;const h=await pinH(t,cnd.s);pinW=false;if(!cnd)return;
+  if(h===(pinF?cnd.r:cnd.h)){cnd.f=0;cnd.u=0;pinM='';pinA=true;pinT=Date.now();if(pinF){cnd=null;pinF=false;pinSv();pinBody();goShop('pin','p');note='Candado quitado. Pon un PIN nuevo.';panel();return}pinSv();pinBody();panel();return}
+  cnd.f++;if(cnd.f>=5){cnd.u=Date.now()+Math.min(900,30*2**(cnd.f-5))*1000;pinM='Demasiados intentos. Espera antes de probar otra vez.'}else pinM=pinF?'Ese código no es.':'Ese PIN no es.';pinSv();panel();
+}
+async function pinSet(){
+  if(pinW||pinLk())return;const a=$('pin1').value.trim(),b=$('pin2').value.trim();if(!/^\d{4,8}$/.test(a)){pinM='Usa de 4 a 8 números.';panel();return}if(a!==b){pinM='Los dos no son iguales.';panel();return}
+  pinW=true;const r=crypto.getRandomValues(new Uint8Array(24)),A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',s=hex(r.slice(8)),c=[...r.slice(0,8)].map(x=>A[x%32]).join(''),h=await pinH(a,s),rh=await pinH(c,s);pinW=false;
+  const old=cnd;cnd={s,h,r:rh,f:0,u:0};if(!pinSv()){cnd=old;pinM='No se pudo guardar en este dispositivo.';panel();return}pinM='';pinA=true;pinT=Date.now();pinR=c.slice(0,4)+'-'+c.slice(4);pinBody();panel();
+}
+{
+  const hit=()=>{if(pinA)pinT=Date.now()};for(const e of['pointerdown','keydown','input','wheel'])addEventListener(e,hit,{capture:true,passive:true});let hid=0;
+  setInterval(()=>{if(cnd&&pinA&&Date.now()-pinT>3e5)pinShut()},5000);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(cnd&&pinA&&(Date.now()-hid>6e4||Date.now()-pinT>3e5))pinShut()});
+  $('panel').addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='pini'||e.target.id==='pinc'){e.preventDefault();pinOpen()}else if(e.target.id==='pin2'){e.preventDefault();pinSet()}});
+}
 // ---------- Precio ----------
 function costOut(){
   const{Q,P,C}=plan(),b=G.biz,t=C.tot,miss=noPrice(C);
   return`<p class="tot">${money(C.total)}</p><p class="mut">${b.tax?`Precio al cliente con ${esc(b.taxn)} de ${fmt(b.tax,b.tax%1?1:0)} %.`:'Precio al cliente, sin impuestos.'}</p>${miss.length?`<ul class="warn"><li class="e">El total está incompleto. Falta el precio de: ${esc(joinY(miss))}.</li></ul><div class="row">${btn('goP','Poner los precios','','class="big"')}</div>`:''}
-  <div class="sum"><span>Tableros</span><span class="n">${money(C.mat)}</span><span>Herrajes y canto</span><span class="n">${money(C.hw)}</span><span>Mano de obra</span><span class="n">${money(C.lab)}</span><b>Costo</b><b class="n">${money(C.cost)}</b><span>Ganancia, ${fmt(mgOf(J,G),mgOf(J,G)%1?1:0)} % sobre el costo</span><span class="n">${money(C.profit)}</span>${J.extra?`<span>Transporte e instalación</span><span class="n">${money(J.extra)}</span>`:''}${b.tax?`<span>${esc(b.taxn)}</span><span class="n">${money(C.tax)}</span>`:''}</div>
-  <p class="mut">Para comprar: ${[...C.boards.map(x=>x.n&&`${x.n} tablero${x.n>1?'s':''} de ${esc(nameOf(x))}`),t.edge&&`${Math.ceil(t.edge)} m de canto (con 10 % extra)`,...Object.entries(t.ht).map(([k,n])=>{const[h,m]=k.split('|');return`${n} bisagras ${esc(HG(h).name)}, ${MOUNT[m][0]}s`}),t.push&&`${t.push} pulsador${t.push>1?'es':''} de apertura`,t.lift&&`${t.lift} ${t.lift>1?'pistones o elevadores':'pistón o elevador'}`,t.stay&&`${t.stay} ${t.stay>1?'compases':'compás'} con freno`,...Object.entries(t.slide).map(([l,n])=>`${n} par${n>1?'es':''} de correderas de ${l} mm`),t.pull&&`${t.pull} agarradera${t.pull>1?'s':''}`,t.rod&&`${t.rod} barra${t.rod>1?'s':''} con soportes`,...Object.entries(t.leg).map(([l,n])=>`${n} pata${n>1?'s':''} de ${l} mm`),t.ls&&`${t.ls} tornillos para las patas`,...t.sink.map(({q,S})=>`${q} tarja${q>1?'s':''} de ${S.skw} × ${S.skd} mm, ${S.skn===2?'dos tinas':'una tina'}${S.skf?', con llave':''}`),t.sink.length&&'cespol, desagüe y silicón',t.pin&&`${t.pin} soportes de repisa`,`unos ${t.screw} tornillos`,...Object.entries(joinN()).map(([l,n])=>`${n} tornillos de ${l} mm para unir los muebles`)].filter(Boolean).join(', ')}.</p>`;
+  <div class="sum"><span>Tableros</span><span class="n">${money(C.mat)}</span><span>Herrajes y canto</span><span class="n">${money(C.hw)}</span><span>Mano de obra</span><span class="n">${money(C.lab)}</span>${C.top.cost?`<span>Cubierta</span><span class="n">${money(C.top.cost)}</span>`:''}<b>Costo</b><b class="n">${money(C.cost)}</b><span>Ganancia, ${fmt(mgOf(J,G),mgOf(J,G)%1?1:0)} % sobre el costo</span><span class="n">${money(C.profit)}</span>${J.extra?`<span>Transporte e instalación</span><span class="n">${money(J.extra)}</span>`:''}${b.tax?`<span>${esc(b.taxn)}</span><span class="n">${money(C.tax)}</span>`:''}</div>
+  <p class="mut">Para comprar: ${[...C.boards.map(x=>x.n&&`${x.n} tablero${x.n>1?'s':''} de ${esc(nameOf(x))}`),t.edge&&`${Math.ceil(t.edge)} m de canto (con 10 % extra)`,...Object.entries(t.ht).map(([k,n])=>{const[h,m]=k.split('|');return`${n} bisagras ${esc(HG(h).name)}, ${MOUNT[m][0]}s`}),t.push&&`${t.push} pulsador${t.push>1?'es':''} de apertura`,t.lift&&`${t.lift} ${t.lift>1?'pistones o elevadores':'pistón o elevador'}`,t.stay&&`${t.stay} ${t.stay>1?'compases':'compás'} con freno`,...Object.entries(t.slide).map(([l,n])=>`${n} par${n>1?'es':''} de correderas de ${l} mm`),t.pull&&`${t.pull} agarradera${t.pull>1?'s':''}`,t.rod&&`${t.rod} barra${t.rod>1?'s':''} con soportes`,...Object.entries(t.leg).map(([l,n])=>`${n} pata${n>1?'s':''} de ${l} mm`),t.ls&&`${t.ls} tornillos para las patas`,...t.sink.map(({q,S})=>`${q} tarja${q>1?'s':''} de ${S.skw} × ${S.skd} mm, ${S.skn===2?'dos tinas':'una tina'}${S.skf?', con llave':''}`),t.sink.length&&'cespol, desagüe y silicón',J.mon?.ct?.mm&&`${ctM(J.mon.ct.mm)} de cubierta de ${esc(J.mon.ct.n)}${J.mon.ct.pr?'':', sin precio'}`,t.pin&&`${t.pin} soportes de repisa`,`unos ${t.screw} tornillos`,...Object.entries(joinN()).map(([l,n])=>`${n} tornillos de ${l} mm para unir los muebles`)].filter(Boolean).join(', ')}.</p>`;
 }
 function pCost(){
-  return`<h2>Presupuesto</h2><div id="out">${costOut()}</div>
+  if(pinLk())return pLock();
+  return`${pinTop()}<h2>Presupuesto</h2><div id="out">${costOut()}</div>
   ${canSave()?`<div class="row">${btn('quote','Ver presupuesto (PDF)','','class="big"')}</div>`:noSave}${say()}<p class="mut">El PDF muestra al cliente el precio de cada mueble. No incluye tus costos ni tu ganancia.</p>
   ${sec('cli','Proyecto y cliente',`${txt('J.name','Nombre del proyecto')}${txt('J.client','Cliente','Nombre y contacto')}${txt('J.num','Número de presupuesto')}`)}
   ${sec('mano','Mano de obra y ganancia',`${J.items.map((s,i)=>num(`I.${i}.hrs`,`Horas para ${esc(s.name)}`,s.q>1?`Por cada uno; son ${s.q}`:'')).join('')}
   ${num('J.rt','Precio por hora','Vacío = el de tu taller',String(G.biz.rate))}${num('J.mg','Ganancia sobre el costo (%)','Vacío = la de tu taller',String(G.biz.margin))}${num('J.extra','Transporte e instalación','Se suma sin ganancia')}`,1)}
-  <h3>Del taller, para todos los proyectos</h3><div class="row">${btn('goP','Precios de materiales')}${btn('goG','Hora y ganancia normales')}${btn('goB','Logo, impuesto y condiciones')}</div>${nxt('Siguiente: ver los cortes','tab','c')}`;
+  <h3>Del taller, para todos los proyectos</h3><div class="row">${btn('goP','Precios de materiales')}${btn('goG','Hora y ganancia normales')}${btn('goB','Logo, impuesto y condiciones')}</div>${pinTip()}${nxt('Siguiente: ver los cortes','tab','c')}`;
 }
 // ---------- Montaje: todos los muebles en su sitio, pared por pared ----------
 // J.mon.pl: un registro por mueble físico. id+n = mueble y unidad; c = número fijo (M1, M2…); x = desde la izquierda, y = desde el piso
@@ -670,7 +713,7 @@ function syncMon(){
   // Mientras nadie haya colocado ni impreso nada, siguen en fila y numerados en el orden del proyecto
   if(!m.fix){m.pl.sort((a,b)=>J.items.findIndex(s=>s.id===a.id)-J.items.findIndex(s=>s.id===b.id)||a.n-b.n);let x=0;m.pl.forEach((p,i)=>{p.c=i+1;p.x=x;x+=unit(p).w})}
   if(!curU())mk=m.pl[0]?pkey(m.pl[0]):'';if(os>=feats().length)os=-1;
-  const F=strips();m.fill=F.length?F.map(f=>({id:f.u.s.id,L:Math.round(f.h),A:f.wd,cd:code(f.u.p)})):undefined;
+  const F=strips();m.fill=F.length?F.map(f=>({id:f.u.s.id,L:Math.round(f.h),A:f.wd,cd:code(f.u.p)})):undefined;if(m.ct)m.ct.mm=topMm(tops());
 }
 const codes=i=>J.mon.pl.filter(p=>p.id===J.items[i].id).sort((a,b)=>a.n-b.n).map(code),named=i=>J.items[i].name+(J.mon.pl.length>1?` (${codes(i).join(', ')})`:'');
 const setExt=(w=mw)=>{const U=onWall(w),W=wid(w);return{x0:0,x1:Math.max(W,...U.map(u=>u.p.x+u.w))||1000,y1:Math.max(0,...U.map(u=>u.p.y+u.h))||1000,d:Math.max(0,...U.map(u=>u.d))||600}};
@@ -690,14 +733,15 @@ function drawMon(){
   let o=`<rect x="0" y="${fl-1}" width="${w}" height="80" fill="var(--floor)"/>`;if(W)o+=r(0,0,W,rh||E.y1,'#ffffff14','stroke="#ffffff80" stroke-dasharray="6 5"');
   for(const sd of['l','r']){const c=cor(mw,sd);if(!c)continue;if(c.c.t==='esq'){const e=c.c.e;o+=r(sd==='l'?0:W-e,0,e,rh,'#ffd23f1f','stroke="#ffd23f" stroke-dasharray="3 4"')}for(const u of onWall(c.w))if((c.sd==='l'?u.p.x:wid(c.w)-u.p.x-u.w)<700){const d=depU(u),x=sd==='l'?0:W-d;o+=r(x,u.p.y,d,u.h,'#0f1c5266','stroke="#ffffff66"');if(d*k>28)o+=`<text x="${X(x+d/2)}" y="${Y(u.p.y+u.h/2)+5}" opacity=".8">${code(u.p)}</text>`}}
   for(const f of feats())o+=feat2(f,r);
-  U.sort((a,b)=>(pkey(a.p)===mk)-(pkey(b.p)===mk));
+  const TP=tops();U.sort((a,b)=>(pkey(a.p)===mk)-(pkey(b.p)===mk));
   for(const u of U){
     const dx=u.p.x-u.E.x0,dy=u.p.y+u.r.lg,mb=M(u.s.cb),mf=M(u.s.cf),ml=M(u.s.cl||u.s.cf);for(const b of u.r.legs)o+=r(b.x+dx,b.y+dy,b.w,b.h,LEGC);o+=r(dx,dy,u.s.W,u.s.H,fill(mb,'y'))+r(dx,dy,u.s.W,u.s.H,'#000','opacity=".38"');
     for(const b of u.r.boxes.filter(b=>b.mat==='b'&&b.slide===undefined).sort((a,b)=>a.z+a.d-b.z-b.d))o+=r(b.x+dx,b.y+dy,b.w,b.h,fill(mb,b.g),st);
     for(const b of u.r.boxes)if(b.mat==='l')o+=r(b.x+dx,b.y+dy,b.w,b.h,fill(b.bf?mf:ml,b.g),st);
     for(const b of u.r.boxes)if(b.mat==='f'){o+=r(b.x+dx,b.y+dy,b.w,b.h,fill(mf,b.g),st);if(!b.nopull){const t=handle(b,u.s.H);o+=r(t.x+dx,t.y+dy,t.w,t.h,dark(mf.color)?'#e9e9ec':'#22252e')}}
-    o+=sinkF(u.r,r,dx,dy);
+    o+=sinkF(u.r,r,dx,dy,u.r.sink&&u.s.skm!=='e'?topOf(u,TP):0);
   }
+  for(const t of TP)if(t.w===mw){const C=J.mon.ct;o+=r(t.x,t.y,t.l,C.th,C.c,st+' pointer-events="none"');if(C.bs)o+=r(t.bx,t.y+C.th,t.be-t.bx,C.bs,C.c,st+' opacity=".85" pointer-events="none"')}
   for(const f of strips())if(f.w===mw)o+=r(f.x,f.y,f.wd,f.h,fill(M(f.u.s.cf),'y'),st);
   for(const u of U){const on=pkey(u.p)===mk&&!(lug()&&os>=0),bad=U.some(v=>v!==u&&clash(u,v))||(W&&u.p.x+u.w>W+.5)||!!clashO(u),cx=X(u.p.x+u.w/2),cy=Y(u.p.y+u.h/2),t=code(u.p),tw=t.length*11+14;
     o+=`<g pointer-events="none"><rect x="${cx-tw/2}" y="${cy-15}" width="${tw}" height="30" rx="6" fill="${on?'#ffd23f':'#fff'}" stroke="#141a33"/><text style="fill:#141a33;font-size:18px;font-weight:700" x="${cx}" y="${cy+6}">${t}</text></g>`+r(u.p.x,u.p.y,u.w,u.h,'transparent',`class="u" data-u="${pkey(u.p)}" ${bad?'stroke="#ff6b5e" stroke-width="4"':on?'stroke="#ffd23f" stroke-width="4"':''}`)}
@@ -817,6 +861,57 @@ function strips(){
     for(const u of onWall(w)){const N=atEnd(ow,os,u.p.y,u.p.y+u.h).filter(v=>!v.ob);if(!N.length)continue;const d=Math.max(...N.map(depU)),g=Math.round(sd==='r'?wid(w)-d-u.p.x-u.w:u.p.x-d);if(g<5||g>200)continue;
       const y=u.p.y+u.r.lg+(u.s.pat?0:u.s.z),ex=c.t==='cer'&&sd==='r'?u.s.t:0;L.push({w,u,x:sd==='r'?u.p.x+u.w:d,wd:g+ex,y,h:u.p.y+u.h-y,z:depU(u)-u.s.t,d:u.s.t})}}});return L;
 }
+// ---------- Cubierta ----------
+// J.mon.ct = {n: material, c: color, th: grueso, ov: vuelo al frente, sd: vuelo en los lados libres, bs: alto del zoclo, br: pasar sobre huecos, pr: precio por metro, mm: largo total ya calculado}
+// Va sobre los muebles apoyados en el piso, de hasta TOPH de alto. Los seguidos del mismo alto comparten una pieza.
+const TOPH=1100,CTM=[['Granito gris','#85888c'],['Granito negro','#2b2c30'],['Cuarzo blanco','#ece9e2'],['Mármol beige','#d6c8ae'],['Madera','#a8733f']];
+const newCt=()=>({n:CTM[0][0],c:CTM[0][1],th:20,ov:20,sd:10,bs:100,br:false,pr:0,mm:0}),isTop=u=>u.p.y<1&&u.h<=TOPH&&u.h>=300;
+function cleanCt(o){if(!o||typeof o!=='object')return undefined;const r=newCt();r.n=str(o.n,40)||r.n;if(/^#[0-9a-f]{6}$/i.test(o.c))r.c=o.c;for(const k of['th','ov','sd','bs','pr'])r[k]=numIn(o[k],LIM['CT.'+k],r[k]);r.br=!!o.br;r.mm=Math.round(numIn(o.mm,[0,2e5],0));return r}
+// Piezas: {w: pared, x, l: largo, d: fondo, y: alto donde se apoya, U: muebles, ho: huecos de tarja, bx: desde dónde va el zoclo, j: se une a la pieza de la otra pared}
+function tops(C=J.mon?.ct){
+  const T=[];T.no=[];if(!C)return T;const LU=isLU();
+  J.mon.walls.forEach((_,w)=>{
+    const U=onWall(w).filter(isTop).sort((a,b)=>a.p.x-b.p.x),W=wid(w),block=[...onWall(w).filter(u=>!isTop(u)),...deep(w)];let t=null;
+    for(const u of U){
+      const g=t?u.p.x-t.e:0,hit=t&&g>1&&block.some(v=>v.p.y<t.y&&v.p.x<u.p.x-1&&v.p.x+v.w>t.e+1);
+      if(t&&Math.abs(u.h-t.y)>2&&g<=100)T.no.push([t.U[t.U.length-1],u]);
+      if(!t||Math.abs(u.h-t.y)>2||hit||g>(C.br?700:100)){t={w,x:u.p.x,e:u.p.x+u.w,y:u.h,U:[u]};T.push(t)}else{if(g>100)t.gap=true;t.U.push(u);t.e=Math.max(t.e,u.p.x+u.w)}
+    }
+    const L=T.filter(t=>t.w===w);L.forEach((t,i)=>{t.d=Math.round(Math.max(...t.U.map(depU))+C.ov);const near=(a,b)=>[...block,...U.filter(u=>!t.U.includes(u))].some(v=>v.p.y<t.y+C.th&&v.p.x<b&&v.p.x+v.w>a);
+      // Hasta la pared si está cerca; si el lado queda libre, sobresale un poco
+      if(t.x<=60)t.x=0;else if(!near(t.x-C.sd-20,t.x))t.x-=C.sd;if(W&&W-t.e<=60&&W-t.e>=-1)t.e=W;else if(!near(t.e,t.e+C.sd+20))t.e+=C.sd});
+  });
+  if(LU)for(let i=0;i<J.mon.walls.length-1;i++){
+    const A=T.filter(t=>t.w===i).pop(),B=T.find(t=>t.w===i+1),W=wid(i);if(!A||!B||Math.abs(A.y-B.y)>2)continue;const c=room().c[i];
+    const ra=W-A.U[A.U.length-1].p.x-A.U[A.U.length-1].w,rb=B.U[0].p.x;if(ra>B.d+250||rb>A.d+250)continue; // no llegan a la esquina
+    if(c.t!=='ciego')A.cor=true;
+    if(c.o==='b'){B.x=0;A.e=W-B.d;A.j=B;A.be=W}else{A.e=W;B.x=A.d;B.j=A;B.bx=0}
+  }
+  for(const t of T){t.x=Math.round(t.x);t.l=Math.round(t.e-t.x);t.bx??=t.x;t.be??=t.e;t.ho=t.U.filter(u=>u.r.sink).map(u=>{const k=u.r.sink,x=u.p.x-u.E.x0+k.x;return{x:x-k.cw/2,z:k.cz,w:k.cw,d:k.cd,u}})}
+  return T;
+}
+const topOf=(u,T=tops())=>T.some(t=>t.U.some(v=>v.p===u.p))?J.mon.ct.th:0,topMm=T=>T.reduce((a,t)=>a+t.l,0),topC=i=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i]||String(i+1),ctM=mm=>`${fmt(mm/1000,2)} m`;
+const holesOf=(b,H)=>H.reduce((L,h)=>L.flatMap(q=>holed({...q,ho:h})),[b]);
+// La tarja sube con la cubierta. Bajo cubierta, la tina se queda y solo sube la llave
+const sinkUp=(b,u,th)=>th&&b.sk&&(u.s.skm!=='e'||b.sk===2)?th:0;
+function topS(t,pv){const C=J.mon.ct,z={color:C.c,g:'x',piv:pv,top:1},L=holesOf({x:t.x,y:t.y,z:0,w:t.l,h:C.th,d:t.d,...z},t.ho);if(C.bs)L.push({x:t.bx,y:t.y+C.th,z:0,w:t.be-t.bx,h:C.bs,d:Math.min(C.th,25),...z});return L}
+function topW(T){
+  const C=J.mon.ct,L=[],add=(e,t)=>L.push([e,t]);
+  for(const[a,b]of T.no)add(0,`${code(a.p)} mide ${Math.round(a.h)} mm de alto y ${code(b.p)}, ${Math.round(b.h)}: la cubierta se corta entre los dos.`);
+  for(const t of T){const y1=t.y+C.th,nm=J.mon.walls[t.w].name;
+    for(const u of onWall(t.w))if(u.p.y>=1&&u.p.x<t.e&&u.p.x+u.w>t.x&&u.p.y<y1+(C.bs||0))add(1,`${code(u.p)} choca con la cubierta${u.p.y<y1?'':' o su zoclo'}. Súbelo.`);
+    for(const f of featU(t.w)){if(f.p.x>=t.e||f.p.x+f.w<=t.x||f.ob.t==='est'||f.ob.t==='ref')continue;const g=FT[f.ob.t].g;if(f.p.y<y1&&f.p.y+f.h>y1&&f.ob.k!=='rec')add(1,`La cubierta tapa parte de ${g} de ${nm}.`);else if(C.bs&&f.p.y>=y1&&f.p.y<y1+C.bs)add(0,`El zoclo tapa parte de ${g} de ${nm}.`)}
+    if(t.gap)add(0,'La cubierta pasa sobre un hueco sin mueble: pon refuerzo o un apoyo ahí.');if(t.cor)add(0,'En la esquina cerrada no hay mueble debajo: pon un listón en la pared para apoyar la cubierta.');
+  }
+  return L;
+}
+const topInfo=()=>{const T=tops(),C=J.mon.ct;return!T.length?`<p>No hay muebles donde ponerla. Va sobre los apoyados en el piso de entre 300 y ${TOPH} mm de alto.</p>`:`${warnL(topW(T))}${T.no.length?`<div class="row">${btn('ctE','Igualar los altos')}</div>`:''}<h3>Piezas para pedir</h3>${T.map((t,i)=>`<div class="f"><span>${topC(i)}, ${esc(J.mon.walls[t.w].name)}<small>Sobre ${joinY(t.U.map(u=>code(u.p)))}${t.ho.length?`. Con ${t.ho.length>1?t.ho.length+' huecos':'hueco'} de tarja`:''}</small></span><b>${t.l} × ${t.d}</b></div>`).join('')}<p class="mut">En total ${ctM(topMm(T))}, a ${Math.round(T[0].y+C.th)} mm del piso${T.some(t=>Math.abs(t.y-T[0].y)>2)?' en la primera pieza':''}. Las medidas salen también en la guía de montaje.</p>`};
+function pTop(){
+  const C=J.mon.ct;return sec('cub','Cubierta',`${seg('ctO',[['0','Sin cubierta'],['1','Con cubierta']],C?'1':'0')}${C?`
+  <div class="chips">${CTM.map(([n,c],i)=>btn('ctM',`<i class="ctc" style="background:${c}"></i>${n}`,i,`aria-pressed="${C.n===n&&C.c===c}"`)).join('')}</div>
+  ${txt('CT.n','Material')}<label class="f">${lbl('Color')}<input type="color" id="i-CT-c" data-p="CT.c" data-t value="${C.c}"></label>
+  ${num('CT.th','Grueso (mm)')}${num('CT.ov','Vuelo al frente (mm)','Lo que sobresale de las puertas')}${num('CT.sd','Vuelo a los lados (mm)','Solo donde el lado queda libre')}${num('CT.bs','Alto del zoclo (mm)','La tira contra la pared. 0 = sin zoclo')}
+  ${chk('CT.br','Pasar sobre huecos','De hasta 700 mm, por ejemplo para una lavavajillas. En la estufa siempre se corta')}${num('CT.pr','Precio por metro','Lo que te cuesta. Vacío = no se incluye en el presupuesto')}<div id="ctinfo">${topInfo()}</div>`:'<p class="mut">Una cubierta corrida sobre los muebles del piso que tienen el mismo alto.</p>'}`)}
 // ---------- Lo que ya hay en la pared: ventanas, tomas, estufa… ----------
 // J.mon.walls[i].o = [{t, x, y, w, h, d: cuánto sale de la pared, r: se mide desde la derecha, k: ev (dejar libre) | rec (recortar el fondo del mueble)}]
 // m: aire a cada lado al dejarlo libre; c: margen del recorte; e: se puede elegir entre dejar libre y recortar; b: siempre en el piso
@@ -928,7 +1023,7 @@ function planO(){
     // Sitio del nombre: si hay colgados sobre muebles de piso, el colgado lo lleva junto a la pared y el de piso junto a su frente. t = margen en mm
     at:t=>{const d=depU(u),both=U.some(v=>rowOf(v)!==rowOf(u)&&v.p.x<u.p.x+u.w-1&&v.p.x+v.w>u.p.x+1);return spin([u.p.x+u.w/2,0,!both?d/2:rowOf(u)==='h'?Math.min(t,d/2):Math.max(d-t,d/2)],isLU()?relW(w,b):null)},up:isLU()&&(w-b)%2!==0,...q(w,u.p.x,0,u.p.x+u.w,depU(u)),sk:u.r.sink&&(k=>{const x=u.p.x-u.E.x0+k.x-k.bw/2;return q(w,x,k.z,x+k.bw,k.z+k.bd)})(u.r.sink)}))}),fe=W.flatMap(w=>featU(w).map(u=>({o:u.ob,...(u.d>100?q(w,u.p.x,0,u.p.x+u.w,u.d):q(w,u.p.x,-90,u.p.x+u.w,['ven','pue'].includes(u.ob.t)?0:40))}))),fill=strips().map(s=>q(s.w,s.x,s.z,s.x+s.wd,s.z+s.d));
   const res=isLU()?room().c.slice(0,n-1).flatMap((c,i)=>c.t==='esq'?[q(i,wid(i)-c.e,0,wid(i),c.e)]:[]):[],A=[...walls,...units,...fe.filter(f=>f.o.d>100)];
-  return{walls,units,fill,res,fe,x0:Math.min(...A.map(a=>a.x)),x1:Math.max(...A.map(a=>a.x+a.w)),z0:Math.min(...A.map(a=>a.z)),z1:Math.max(1100,...A.map(a=>a.z+a.d))};
+  return{walls,units,fill,res,fe,tops:tops().map((t,i)=>({t,i})).filter(o=>W.includes(o.t.w)).map(({t,i})=>({t,i,...q(t.w,t.x,0,t.e,t.d)})),x0:Math.min(...A.map(a=>a.x)),x1:Math.max(...A.map(a=>a.x+a.w)),z0:Math.min(...A.map(a=>a.z)),z1:Math.max(1100,...A.map(a=>a.z+a.d))};
 }
 // Busca sitio para un nombre sin tapar otro: lo corre a lo largo de su pared
 function spot(L,x,y,w,h,up){for(const i of[0,1,-1,2,-2,3,-3]){const p=up?[x,y+i*h]:[x+i*w,y];if(!L.some(s=>Math.abs(s[0]-p[0])<w&&Math.abs(s[1]-p[1])<h)){L.push(p);return p}}L.push([x,y]);return[x,y]}
@@ -936,7 +1031,7 @@ let plv='a'; // qué se ve en la planta: a = todo, f = en el piso, h = colgados
 function planSVG(pick=true){
   const P=planO(),X=P.x1-P.x0,Z=P.z1-P.z0,k=Math.min(330/X,230/Z),f=v=>v.toFixed(1),px=x=>(x-P.x0)*k+26,pz=z=>(z-P.z0)*k+26,rc=(r,a)=>`<rect x="${f(px(r.x))}" y="${f(pz(r.z))}" width="${f(r.w*k)}" height="${f(r.d*k)}" ${a}/>`;let o='';
   for(const r of P.res)o+=rc(r,'class="re"');const v=pick&&P.units.some(u=>u.hung)&&P.units.some(u=>!u.hung)?plv:'a',off=u=>v!=='a'&&(v==='h')!==u.hung,on=u=>pick&&pkey(u.u.p)===mk&&!(des()&&is3&&lug()),pk=u=>pick&&!off(u)?` data-a="mpick2" data-v="${pkey(u.u.p)}"`:'',ord=[...P.units.filter(u=>!u.hung),...P.units.filter(u=>u.hung)];
-  for(const u of ord)o+=rc(u,`class="${u.hung?'hu':'fu'}${off(u)?' dim':''}"${pk(u)}`);for(const u of ord)if(u.sk&&!off(u))o+=rc(u.sk,'rx="3" fill="#b9c0ca" stroke="#141a33" pointer-events="none"');for(const u of ord)if(on(u)&&!off(u))o+=rc(u,'class="sl"');for(const r of P.fill)o+=rc(r,'class="fi"');
+  for(const u of ord)o+=rc(u,`class="${u.hung?'hu':'fu'}${off(u)?' dim':''}"${pk(u)}`);for(const u of ord)if(u.sk&&!off(u))o+=rc(u.sk,'rx="3" fill="#b9c0ca" stroke="#141a33" pointer-events="none"');for(const u of ord)if(on(u)&&!off(u))o+=rc(u,'class="sl"');for(const r of P.fill)o+=rc(r,'class="fi"');if(v!=='h')for(const t of P.tops)o+=rc(t,'fill="none" stroke="#141a33" stroke-width="2" pointer-events="none"');
   const f0=f;for(const f of P.fe)if(f.o.d>100)o+=rc(f,'class="fe dp"');
   const seen=[];for(const f of P.fe)if(f.o.d>100){const x=px(f.x+f.w/2),y=pz(f.z+f.d/2);seen.push([x,y]);o+=`<text x="${f0(x)}" y="${f0(y+4)}">${{est:'Est.',ref:'Refri',col:''}[f.o.t]}</text>`}for(const u of ord){if(off(u))continue;const t=code(u.u.p),w=t.length*8+8,a=u.at(v==='a'?(u.up?w/2+4:12)/k:1e9),[x,y]=spot(seen,px(a[0]),pz(a[2]),w+2,18,u.up);o+=`<g class="pt ${u.hung?'h':'f'}${on(u)?' on':''}"${pk(u)}><rect x="${f(x-w/2)}" y="${f(y-8.5)}" width="${f(w)}" height="17" rx="4"/><text x="${f(x)}" y="${f(y+4)}">${t}</text></g>`}
   for(const w of P.walls){const v=w.d>w.w,cx=px(w.x+w.w/2),cy=pz(w.z+w.d/2),n=J.mon.walls[w.k];o+=rc(w,`class="wa${pick&&(w.k===mw)?' on':''}"${pick?` data-a="mwall" data-v="${w.k}"`:''}`);const t=`${n?.name||''}: ${w.len}`;o+=v?`<text class="wt" transform="translate(${f(cx+(w.x<=P.x0+1?-9:17))} ${f(cy)}) rotate(-90)">${esc(t)}</text>`:`<text class="wt" x="${f(cx)}" y="${f(cy-9)}">${esc(t)}</text>`}
@@ -1014,6 +1109,7 @@ function pRoom(){
   ${r.f==='U'?num('Q.fr','Ancho en la boca de la U (mm)','Vacío = igual que al fondo. Se usa el menor'):''}${num('Q.h','Alto del techo (mm)','Vacío = no comprobar')}
   <p class="mut">Mide cada pared a dos alturas y usa la menor.</p>
   ${n>1?`<div class="chips wch">${W.map((w,i)=>btn('mwall',nm(i),i,`aria-pressed="${i===mw}"`)).join('')}</div>`:''}${pFeat()}
+  ${pTop()}
   <h2>Qué ancho cabe</h2>${n>1?`<div class="chips">${W.map((w,i)=>btn('mwall',nm(i),i,`aria-pressed="${i===mw}"`)).join('')}</div>`:''}
   ${seg('rrow',[['f','En el piso'],['h','Colgados']],rrow)}<div id="rfree">${freeH()}</div>
   ${n>1?'<h2>Esquinas</h2>'+r.c.slice(0,n-1).map((c,i)=>sec('esq'+i,`${nm(i)} con ${nm(i+1)}`,`${seg('ct',Object.entries(CT).map(([k,t])=>[i+'|'+k,t]),i+'|'+c.t)}
@@ -1113,6 +1209,8 @@ function setSteps(){
     for(const j of J1)L.push({t:joinT(j),w,un:[],j,tx:joinTx(j)});
     if(!--left[w])L.push({t:`Fijar y revisar${many?` ${W.name}`:''}`,w,un:[],end:true,tx:[...strips().filter(f=>f.w===w).map(f=>`Cierra la esquina junto a ${code(f.u.p)} con el relleno de ${f.wd} × ${Math.round(f.h)} mm, al ras de las puertas.`),'Comprueba el nivel de todo el conjunto y corrige con cuñas o patas.','Fija a la pared los muebles del piso, sobre todo los altos, para que no se vuelquen.','Ajusta las puertas hasta que las luces queden parejas entre un mueble y otro.','Abre y cierra todo: nada debe rozar.']});
   }
+  {const T=tops(),C=J.mon.ct,W=[...new Set(T.map(t=>t.w))].sort((a,b)=>a-b);for(const w of isLU()&&W.length?[W[W.length-1]]:W){const Tw=isLU()?T:T.filter(t=>t.w===w);
+    L.push({t:`Colocar la cubierta${!isLU()&&W.length>1?` de ${J.mon.walls[w].name}`:''}`,w,un:[],top:true,tx:['Antes de pedirla o cortarla, mide otra vez con los muebles ya fijos y nivelados. Las paredes casi nunca están a escuadra.',...Tw.map(t=>`Pieza ${topC(T.indexOf(t))}: ${t.l} × ${t.d} × ${C.th} mm, sobre ${joinY(t.U.map(u=>code(u.p)))}${t.ho.length?`, con hueco para la tarja de ${joinY(t.ho.map(h=>code(h.u.p)))}`:''}.`),Tw.some(t=>t.j)&&'Presenta las dos piezas de la esquina sin pegar y revisa que la unión cierre parejo.',Tw.some(t=>t.cor)&&'En la esquina cerrada, fija antes un listón a la pared para apoyarla.',Tw.some(t=>t.gap)&&'Pon un refuerzo donde pasa sobre un hueco sin mueble.','Pégala a los muebles con puntos de silicón. La piedra pesa mucho: muévela entre varias personas y de canto.',C.bs&&`Coloca el zoclo de ${C.bs} mm.`,'Sella con silicón la unión con la pared.'].filter(Boolean)})}}
   return SC=L;
 }
 const PS=()=>isSet()?setSteps():stepsOf(J.cur),stepNow=()=>isSet()?sst:stp;
@@ -1186,7 +1284,7 @@ function syncMode(){
   if(tab==='g')return; // el dibujo no se ve: al volver sigue como estaba
   const k=isSet()?'m':isArm()?'a':'d';if(k===modeK)return;const was=modeK;modeK=k;cam.r=1;cam.t=[0,0,0];if(k==='m')aimC();else if(was!=='d')[cam.a,cam.p]=[.6,.28];if(was==='a'){stp=-1;sed=false;pk=null}shown=null;sst=-1;SC=null;if(isArm()&&!is3)go3();syncView();draw();if(is3)build3();
 }
-function setTab(t){stopPlay();tab=t;note='';syncMode();$('panel').scrollTop=0;panel()}
+function setTab(t){if(t!==tab){pinM='';pinF=false}if(t!=='g')pinR='';stopPlay();tab=t;note='';syncMode();$('panel').scrollTop=0;panel()}
 const nameJ=()=>isSet()&&!inRoom();
 // En el 3D los muebles solo se arrastran en Diseñador y con Mover muebles activado, para no moverlos al girar la vista
 let mvOn=false;const canMv=()=>is3&&des()&&isSet()&&sst<0&&!wk&&!document.body.classList.contains('show');
@@ -1439,9 +1537,9 @@ function pLogo(){
   <div class="row">${btn('logo',g?'Cambiar logo':'Cargar logo','',g?'':'class="big"')}${g?btn('nologo','Quitar logo'):''}</div>
   ${g?`<div class="f w">${lbl('Marca de agua en los PDF','El logo en diagonal, en todas las páginas')}${seg('wm',[[0,'No'],[1,'Suave'],[2,'Media'],[3,'Fuerte']],G.biz.wm)}</div><div class="wmp" aria-hidden="true">${'<i></i>'.repeat(9)}${a?`<img id="wmi" src="${WMC?.k===g.d?WMC.d:g.d}" style="opacity:${a}" alt="">`:''}</div>`:''}`;
 }
-const SHOP=[['mats','Melaminas y fondo'],['prec','Precios de materiales'],['ret','Retazos'],['puer','Puertas y frentes'],['hin','Bisagras'],['caj','Cajones y correderas'],['rep','Repisas móviles'],['cut','Sierra y canto'],['gan','Mano de obra y ganancia'],['logo','Logo y marca de agua'],['biz','Datos, moneda y condiciones'],['copia','Copia de seguridad'],['ver','Versión y actualizaciones']];
+const SHOP=[['mats','Melaminas y fondo'],['prec','Precios de materiales'],['ret','Retazos'],['puer','Puertas y frentes'],['hin','Bisagras'],['caj','Cajones y correderas'],['rep','Repisas móviles'],['cut','Sierra y canto'],['pin','Candado de precios'],['gan','Mano de obra y ganancia'],['logo','Logo y marca de agua'],['biz','Datos, moneda y condiciones'],['copia','Copia de seguridad'],['ver','Versión y actualizaciones']];
 let shopFrom='h',shopDs='m'; // h: se abrió desde el inicio; si no, la pestaña del diseño a la que se vuelve
-function goShop(i,from){pg='shop';shopFrom=from;shopDs=ds;for(const[k]of SHOP)OPEN[k]=k===i;setTab('g');if(from==='h')edit();requestAnimationFrame(()=>{const e=$('s-'+i),p=$('panel');if(e)p.scrollTop+=e.getBoundingClientRect().top-p.getBoundingClientRect().top-72})}
+function goShop(i,from){if(pinLk()&&['prec','gan','copia'].includes(i))return pinAsk();if(i==='pin'){pinM='';pinF=false}pg='shop';shopFrom=from;shopDs=ds;for(const[k]of SHOP)OPEN[k]=k===i;setTab('g');if(from==='h')edit();requestAnimationFrame(()=>{const e=$('s-'+i),p=$('panel');if(e)p.scrollTop+=e.getBoundingClientRect().top-p.getBoundingClientRect().top-72})}
 function leaveShop(){if(shopFrom==='h'){location.hash='inicio';showHome(true);return}ds=shopDs;setTab(shopFrom)}
 // Materiales sin precio que este proyecto necesita
 function noPrice(C){
@@ -1453,7 +1551,7 @@ function pShop(){
   ${G.mats.map(m=>`<button class="mat" data-a="ed" data-v="${m.id}" aria-expanded="${em===m.id}"><span class="sw" ${sw(m)}></span><span>${esc(m.name)}<br><span class="mut" style="font-weight:400">${m.tex?'Con textura, ':''}${m.SL} × ${m.SA}</span></span><span class="mut">${em===m.id?'Cerrar':'Editar'}</span></button>${em===m.id?matEd(m):''}`).join('')}
   <div class="row">${btn('addM','+ Añadir melamina','','class="big"')}</div>
   <h3>Tablero de fondo</h3>${board('G.fondo')}`)}
-  ${sec('prec','Precios de materiales',`<h3>Tableros, por pieza entera</h3>${G.mats.map(m=>num(`M.${m.id}.price`,esc(m.name),`${m.SL} × ${m.SA} mm`)).join('')}${num('G.fondo.price','Fondo',`${G.fondo.SL} × ${G.fondo.SA} mm`)}
+  ${pinLk()?'':sec('prec','Precios de materiales',`<h3>Tableros, por pieza entera</h3>${G.mats.map(m=>num(`M.${m.id}.price`,esc(m.name),`${m.SL} × ${m.SA} mm`)).join('')}${num('G.fondo.price','Fondo',`${G.fondo.SL} × ${G.fondo.SA} mm`)}
   <h3>Bisagras, por unidad</h3>${G.hinges.map(h=>num(`H.${h.id}.price`,esc(h.name))).join('')}
   <h3>Lo demás</h3>${num('G.pr.c','Canto','Por metro')}${num('G.pr.s','Correderas','Por par')}${num('G.pr.j','Agarradera','Por unidad')}${num('G.pr.e','Pulsador de apertura','Por unidad')}${num('G.pr.l','Pistón o elevador','Por unidad')}${num('G.pr.b','Compás con freno','Por unidad')}${num('G.pr.r','Barra con soportes','Por unidad')}${num('G.pr.p','Pata','Por unidad, con sus tornillos')}${num('G.pr.x','Tornillería y varios','Por mueble')}`)}
   ${sec('ret','Retazos',`<p class="mut">El plano de corte los usa antes de abrir un tablero nuevo.</p>
@@ -1469,8 +1567,8 @@ function pShop(){
   ${sec('caj','Cajones y correderas',`${num('G.hw.rail','Ancho del riel (mm)','Por lado. Lo estándar es 12,7 (½ pulgada). La caja mide el hueco menos dos rieles')}${txt('G.hw.lens','Largos de corredera que usas (mm)','Separados por comas')}${num('G.hw.rear','Espacio libre detrás del cajón (mm)')}${num('G.hw.sup','Tiras de suplemento','Capas de melamina junto a la bisagra, para cajones detrás de puertas')}`)}
   ${sec('rep','Repisas móviles',`${num('G.hw.shelf','Holgura (mm)','Total, sumando los dos lados')}${num('G.hw.back','Retiro (mm)','Lo que queda más atrás que el borde')}`)}
   ${sec('cut','Sierra y canto',`${num('G.cut.kerf','Ancho de la sierra (mm)')}${num('G.cut.trim','Refilado del borde (mm)')}${pick('G.cut.canto','Descontar canto',[[0,'No (canto delgado)'],[1,'1 mm'],[2,'2 mm']])}`)}
-  <h2>Tu negocio</h2>${sec('gan','Mano de obra y ganancia',`${num('G.biz.rate','Precio por hora')}${num('G.biz.margin','Ganancia sobre el costo (%)')}<p class="mut">Un proyecto puede llevar otros valores, en Precio.</p>`)}${sec('logo','Logo y marca de agua',pLogo())}${sec('biz','Datos, moneda y condiciones',`${txt('G.biz.name','Nombre del taller')}${txt('G.biz.info','Dirección y contacto','',1)}${txt('G.biz.cur','Moneda','',0,'CHF, €, S/…')}${txt('G.biz.taxn','Nombre del impuesto')}${num('G.biz.tax','Impuesto (%)','0 = no aparece')}${num('G.biz.valid','Días de validez')}${txt('G.biz.terms','Condiciones','Forma de pago, plazo, garantía',1)}`)}
-  ${canSave()?`<h2>Tus datos</h2>`:''}${canSave()?sec('copia','Copia de seguridad',`<p class="mut">Guarda melaminas, texturas, herrajes, retazos y proyectos en un archivo.</p><div class="row">${btn('backup','Descargar copia')}${btn('imp','Restaurar copia')}</div>`):''}
+  <h2>Tu negocio</h2>${sec('pin','Candado de precios',pPin())}${pinLk()?'':sec('gan','Mano de obra y ganancia',`${num('G.biz.rate','Precio por hora')}${num('G.biz.margin','Ganancia sobre el costo (%)')}<p class="mut">Un proyecto puede llevar otros valores, en Precio.</p>`)}${sec('logo','Logo y marca de agua',pLogo())}${sec('biz','Datos, moneda y condiciones',`${txt('G.biz.name','Nombre del taller')}${txt('G.biz.info','Dirección y contacto','',1)}${txt('G.biz.cur','Moneda','',0,'CHF, €, S/…')}${txt('G.biz.taxn','Nombre del impuesto')}${num('G.biz.tax','Impuesto (%)','0 = no aparece')}${num('G.biz.valid','Días de validez')}${txt('G.biz.terms','Condiciones','Forma de pago, plazo, garantía',1)}`)}
+  ${canSave()&&!pinLk()?`<h2>Tus datos</h2>`:''}${canSave()&&!pinLk()?sec('copia','Copia de seguridad',`<p class="mut">Guarda melaminas, texturas, herrajes, retazos y proyectos en un archivo.</p><div class="row">${btn('backup','Descargar copia')}${btn('imp','Restaurar copia')}</div>`):''}
   ${sec('ver','Versión y actualizaciones',`<p><b>Versión ${APP}</b></p><p class="mut">Última actualización: ${new Date(VERSION).toLocaleString('es',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}</p><p>${navigator.serviceWorker?.controller?'Guardada en este dispositivo: funciona sin internet.':'Todavía no está guardada para usarla sin internet. Déjala abierta un momento con conexión.'}</p><div class="row">${newV?btn('apply','Aplicar actualización','','class="big"'):btn('upd','Buscar actualizaciones')}</div>${newV?`<p>${news[0]?`La versión ${esc(news[0].v)} está lista.`:'Hay una versión nueva lista.'} Se aplica solo cuando la confirmes.</p>${news.length?`<ul>${news.flatMap(x=>x.c).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}`:''}<p class="mut" role="status" id="updmsg"></p>
   ${prevV?back?`<div class="box"><p>¿Volver a la versión ${esc(prevV.v)}? Tus diseños se conservan, pero lo que hayas usado de las funciones nuevas puede perderse. Descarga antes una copia.</p><div class="row">${btn('goback','Volver a esa versión')}${btn('noback','Cancelar')}</div></div>`:`<div class="row">${btn('askback',`Volver a la versión ${esc(prevV.v)}`)}</div>`:''}
   ${HIST.length?`<details><summary style="padding:12px 0;font-weight:600;cursor:pointer">Historial de cambios</summary>${HIST.map(x=>`<p style="margin-bottom:0"><b>${esc(x.v)}</b> <span class="mut">${/^\d{4}-\d\d-\d\d$/.test(x.f)?new Date(x.f+'T12:00').toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'}):''}</span></p><ul style="margin:4px 0 12px">${x.c.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`).join('')}</details>`:''}`)}`;
@@ -1478,7 +1576,7 @@ function pShop(){
 // Al redibujar, el navegador avisa del campo que se va; lo escrito ya se aplicó y el campo puede ser de algo que ya no existe
 let redraw=false;window.addEventListener('change',e=>{if(redraw)e.stopImmediatePropagation()},true);
 function panel(){
-  syncMode();cutView();
+  syncMode();cutView();pinBody();
   document.body.classList.toggle('wide','pcth'.includes(tab));
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===(tab==='t'?'c':tab)));
   const p=$('panel'),y=p.scrollTop,cx=[...p.querySelectorAll('.chips')].map(c=>c.scrollLeft),ht=({h:pFind,d:pDesign,m:()=>wk?pWork():`${sub('ms',[['a','Armar'],['u','Colocar'],['q','Equipo']],ms)}`+(ms==='a'?pArm():ms==='q'?pCrew():pMon()),c:pCuts,t:pSheets,p:pCost,g:()=>pg==='team'?pTeam():pShop()})[tab]();redraw=true;try{p.innerHTML=ht}finally{redraw=false}
@@ -1490,8 +1588,8 @@ let chipK='';function showChip(){const k=tab+J.key+J.cur+(ds==='l');if(k===chipK
 // No vuelve a crear botones si nada cambió: se perdería el toque que se está haciendo
 const same=(i,f)=>{const e=$(i);if(!e)return;const t=document.createElement('template');t.innerHTML=f();if(t.innerHTML!==e.innerHTML)e.innerHTML=t.innerHTML};
 function live(){
-  for(const e of $('panel').querySelectorAll('[data-sum]'))e.textContent=SUM[e.dataset.sum]();if(isSet())monLive();same('fit',fitH);if(aj&&$('ajb'))same('ajb',ajBody);if(room()){same('rplan',planSVG);same('rfree',freeH);same('rwarn',()=>warnL(roomWarns()));same('rfix',tapaH)}
-  if($('warns')){$('warns').innerHTML=warnE();$('tips').innerHTML=warnT()}if(tab==='p'&&$('out'))$('out').innerHTML=costOut();
+  for(const e of $('panel').querySelectorAll('[data-sum]'))e.textContent=SUM[e.dataset.sum]();if(isSet())monLive();same('fit',fitH);if(aj&&$('ajb'))same('ajb',ajBody);if(room()){same('rplan',planSVG);same('rfree',freeH);same('rwarn',()=>warnL(roomWarns()));same('rfix',tapaH);if(J.mon.ct)same('ctinfo',topInfo)}
+  if($('warns')){$('warns').innerHTML=warnE();$('tips').innerHTML=warnT()}if(tab==='p'&&!pinLk()&&$('out'))$('out').innerHTML=costOut();
   const z=zone();if($('i-q-h')){$('i-q-h').placeholder=z.h;$('i-c-w').placeholder=R.cols[sel.c].w;z.pos?.forEach((p,i)=>{const e=$('i-q-sp-'+i);if(e&&e!==document.activeElement)e.value=Math.round(p)});}if($('linfo'))$('linfo').textContent=linfo();if($('skinfo')){$('skinfo').textContent=skI();$('i-S-skx').placeholder=Math.round(R.sink?.x||0)}if($('pinfo')){$('pinfo').textContent=pinfo();$('i-S-pn').placeholder=R.hw.leg}if($('tinfo')){const q=cur()[1],b=fronts()[0];if(b){const h=handle(b,S.H);$('tinfo').textContent=tinfo();for(const[k,v]of[['tx',h.cx],['ty',h.cy]]){const e=$('i-q-'+k);e.placeholder=Math.round(v);if(e!==document.activeElement)e.value=q[k]||''}for(const e of $('panel').querySelectorAll('[data-a=tp],[data-a=tq]')){const y=e.dataset.a==='tp';e.setAttribute('aria-pressed',!(y?q.ty:q.tx)&&e.dataset.v===(q[e.dataset.a]||(y?q.k==='drawer'?'m':'':'c')))}const n=$('panel').querySelector('[data-a=trNo]');if(n)n.disabled=!hasTr(q)}}if($('binfo'))$('binfo').textContent=boxInfo();if($('hinfo')){$('hinfo').textContent=hinfo(z).replace(/&\w+;/g,'');$('i-q-hn').placeholder=z.hn}if($('i-q-ih'))$('i-q-ih').placeholder=z.ih
 }
 
@@ -1586,14 +1684,24 @@ function pdfWall(d,w,x,y,W,H,hi){
     if(hi){rc({x:u.E.x0,y:-u.r.lg,w:u.w,h:u.h},u.p===hi?'#ffd23f':'#ffffff',.25);continue}
     for(const b of u.r.legs)rc(b,LEGC);rc({x:0,y:0,w:u.s.W,h:u.s.H},'#8d8f99');u.r.boxes.filter(b=>b.mat==='b'&&b.slide===undefined).sort((a,b)=>a.z+a.d-b.z-b.d).forEach(b=>rc(b,M(u.s.cb).color));
     for(const b of u.r.boxes)if(b.mat==='l')rc(b,FCL(u.s,b).color);for(const b of u.r.boxes)if(b.mat==='f'){rc(b,M(u.s.cf).color);if(!b.nopull)rc(handle(b,u.s.H),dark(M(u.s.cf).color)?'#e9e9ec':'#22252e',.05)}}
+  if(!hi)for(const t of tops())if(t.w===w){const C=J.mon.ct,rc=(a,b,W,H)=>d.rect(X+a*k,Yb-(b+H)*k,W*k,H*k,{fill:C.c,stroke:'#141a33',lw:.15});rc(t.x,t.y,t.l,C.th);if(C.bs)rc(t.bx,t.y+C.th,t.be-t.bx,C.bs)}
   return{X,Yb,k,E,U};
+}
+// Hoja para pedir la cubierta: cada pieza vista desde arriba, con la pared del lado de arriba
+function topPdf(d){
+  const T=tops(),C=J.mon.ct,gray='#565d78';if(!T.length)return;const head=()=>{d.page();d.text(12,14,'Cubierta',16,{b:true});d.text(285,14,today(),10,{align:'r'});d.text(12,20,d.fit(`${C.n}, ${C.th} mm de grueso. ${ctM(topMm(T))} en total. Medidas en mm, vistas desde arriba, con la pared arriba.`,10,true,270),10,{b:true});d.text(12,25,'Confirma las medidas en el lugar, con los muebles ya fijos y nivelados. Usa la plantilla de la tarja para su hueco.',9.5,{color:gray})};
+  const s=Math.min(230/Math.max(...T.map(t=>t.l)),42/Math.max(...T.map(t=>t.d)));let y=0;head();y=36;
+  T.forEach((t,i)=>{const h=t.d*s;if(y+h+22>198){head();y=36}const X=30;d.text(12,y+4,topC(i),20,{b:true});d.text(X,y,d.fit(`${J.mon.walls[t.w].name}, sobre ${joinY(t.U.map(u=>code(u.p)))}, a ${Math.round(t.y)} mm del piso`,9.5,false,230),9.5,{color:gray});const Y=y+3;d.rect(X,Y,t.l*s,h,{fill:'#f1f2f8',stroke:'#141a33',lw:.4});d.line(X,Y,X+t.l*s,Y,1.2);
+    for(const o of t.ho){d.rect(X+(o.x-t.x)*s,Y+o.z*s,o.w*s,o.d*s,{fill:'#ffffff',stroke:'#141a33',lw:.3});const cx=X+(o.x-t.x+o.w/2)*s;d.text(cx,Y+(o.z+o.d/2)*s+1,`${Math.round(o.w)} × ${Math.round(o.d)}`,8,{align:'c'})}
+    d.text(X+t.l*s/2,Y+h+5,String(t.l),11,{b:true,align:'c'});d.text(X+t.l*s+3,Y+h/2+1.5,String(t.d),11,{b:true});
+    const n=[...t.ho.map(o=>`Hueco de la tarja de ${code(o.u.p)}: a ${Math.round(o.x-t.x)} del lado izquierdo y ${Math.round(t.d-o.z-o.d)} del frente`),t.j&&`Se une en la esquina con la pieza ${topC(T.indexOf(t.j))}`,C.bs&&`Zoclo de ${Math.round(t.be-t.bx)} × ${C.bs}`].filter(Boolean).join('. ');d.text(X,Y+h+10,d.fit(n&&n+'.',9.5,false,250),9.5);y=Y+h+22});
 }
 function guidePdf(){
   const d=new Pdf(297,210);let first=true,gray='#565d78';
   if(isLU()){ // planta de todo el lugar
     first=false;d.text(12,14,'Planta del lugar',16,{b:true});d.text(285,14,today(),10,{align:'r'});d.text(12,20,d.fit(`${J.name}. Medidas en mm, visto desde arriba. Los colgados van con línea de rayas y su número junto a la pared.`,9.5,false,270),9.5,{color:gray});
     const P=planO(),k=Math.min(245/(P.x1-P.x0),160/(P.z1-P.z0)),X0=(297-(P.x1-P.x0)*k)/2,px=x=>X0+(x-P.x0)*k,pz=z=>34+(z-P.z0)*k,rc=(q,o)=>d.rect(px(q.x),pz(q.z),q.w*k,q.d*k,o),used=[];
-    for(const q of P.res)rc(q,{stroke:'#8a90a8',lw:.2});for(const u of P.units)if(!u.hung){rc(u,{fill:'#dfe5f8',stroke:'#141a33',lw:.35});if(u.sk)rc(u.sk,{fill:'#c3c8d0',stroke:'#141a33',lw:.2})}for(const u of P.units)if(u.hung)rc(u,{stroke:'#565d78',lw:.25,dash:true});for(const q of P.fill)rc(q,{fill:'#ffd23f',stroke:'#141a33',lw:.15});
+    for(const q of P.res)rc(q,{stroke:'#8a90a8',lw:.2});for(const u of P.units)if(!u.hung){rc(u,{fill:'#dfe5f8',stroke:'#141a33',lw:.35});if(u.sk)rc(u.sk,{fill:'#c3c8d0',stroke:'#141a33',lw:.2})}for(const u of P.units)if(u.hung)rc(u,{stroke:'#565d78',lw:.25,dash:true});for(const q of P.fill)rc(q,{fill:'#ffd23f',stroke:'#141a33',lw:.15});for(const q of P.tops)rc(q,{stroke:'#141a33',lw:.7});
     for(const f of P.fe)if(f.o.d>100){rc(f,{fill:'#c3c8d0',stroke:'#141a33',lw:.25});d.text(px(f.x+f.w/2),pz(f.z+f.d/2)+1.5,FT[f.o.t].n,8,{align:'c'})}
     for(const w of P.walls){rc(w,{fill:'#141a33'});const t=`${J.mon.walls[w.k].name}: ${w.len}`,v=w.d>w.w;d.text(v?(w.x<=P.x0+1?px(w.x)-3:px(w.x+w.w)+3):px(w.x+w.w/2),v?pz(w.z+w.d/2):pz(w.z)-3,t,11,{b:true,align:v?(w.x<=P.x0+1?'r':'l'):'c'})}
     for(const f of P.fe)if(!(f.o.d>100))rc(f,{fill:f.o.t==='ven'?'#a9d3f5':f.o.t==='pue'?'#ffffff':'#ffd23f',stroke:'#141a33',lw:.15});
@@ -1615,6 +1723,7 @@ function guidePdf(){
     let y=0;const wrap=(t,w)=>{const L=[];let l='';for(const p of t.split(' ')){if(l&&d.width(l+' '+p,10.5)>w){L.push(l);l=p}else l=l?l+' '+p:p}L.push(l);return L},head=()=>{d.page();d.text(12,16,'Orden de instalación',16,{b:true});d.text(285,16,`${J.name}. ${EMODES[eMode()][0]}`,10,{align:'r',color:gray});y=28};head();
     setSteps().forEach((s,i)=>{const L=s.tx.flatMap(t=>wrap(t,250)),h=7+L.length*5+4;if(y+h>200)head();d.rect(12,y-4,5,5,{stroke:'#141a33',lw:.3});d.text(21,y,`${i+1}. ${s.t}`,12,{b:true});y+=6;for(const l of L){d.text(21,y,l,10.5);y+=5}y+=4});
   }
+  topPdf(d);
   numP(d,285,206,d.fit(J.name,10,true,40)+'   ');
   return d.bytes();
 }
@@ -1641,6 +1750,7 @@ function quotePdf(){
     let yl=y+15;for(const t of inf)for(const l of t?d.wrap(t,9.5,86):[]){d.text(68,yl,l,9.5,{color:gray});yl+=4.6}
     d.text(Rr,y+9,money(C.rows[i].sale),12,{b:true,align:'r'});y+=44});
   if(y>235){d.page();y=20}d.line(L,y,Rr,y,.2,'#c9cddd');y+=7;const row=(t,v,o={})=>{d.text(130,y,t,o.s||10.5,{b:o.b});d.text(Rr,y,money(v),o.s||10.5,{b:o.b,align:'r'});y+=o.s?9:6};
+  if(J.mon?.ct?.mm){const c=J.mon.ct;d.text(L,y,d.fit(`Cubierta de ${c.n}, ${c.th} mm, ${ctM(c.mm)}${c.bs?`, con zoclo de ${c.bs} mm`:''}`,10.5,false,135),10.5);d.text(Rr,y,C.top.sale?money(C.top.sale):'No incluida',10.5,{align:'r'});y+=8}
   if(J.extra){d.text(L,y,'Transporte e instalación',10.5);d.text(Rr,y,money(J.extra),10.5,{align:'r'});y+=8}
   if(b.tax){row('Subtotal',C.sub);row(`${b.taxn} ${fmt(b.tax,b.tax%1?1:0)} %`,C.tax);y+=2}row('Total',C.total,{b:true,s:15});
   if(b.terms){y+=4;const ls=d.wrap(b.terms,9.5,174);if(y+8+ls.length*4.6>285){d.page();y=20}d.text(L,y,'Condiciones',10.5,{b:true});y+=5.5;for(const l of ls){d.text(L,y,l,9.5);y+=4.6}}
@@ -1657,6 +1767,9 @@ const goto=i=>{sel={c:0,z:0};J.cur=i};
 const A={ // cambian el diseño: se pueden deshacer
   feA(c,q,v){const W=wall();(W.o??=[]).push(newO(v,mw));os=W.o.length-1},feD(){wall().o.splice(os,1);os=-1},feC(){const L=wall().o,o=structuredClone(L[os]),W=wid();o.x=o.x+2*o.w+30<=W?o.x+o.w+30:Math.max(0,o.x-o.w-30);L.push(o);os=L.length-1},feR(c,q,v){const o=feats()[os];if(+v)o.r=1;else delete o.r},feK(c,q,v){const o=feats()[os];if(v==='rec')o.k=v;else delete o.k},
   refit(){const n=refit();note=n?'Listo: los muebles se repartieron en los espacios libres. Si no te gusta, usa deshacer.':''},
+  ctO(c,q,v){J.mon.ct=v==='1'?newCt():undefined;OPEN.cub=true},ctM(c,q,v){[J.mon.ct.n,J.mon.ct.c]=CTM[+v]},
+  ctE(){const U=J.mon.walls.flatMap((_,w)=>onWall(w)).filter(isTop),n={};for(const u of U)n[u.h]=(n[u.h]||0)+1;const h=+Object.keys(n).sort((a,b)=>n[b]-n[a]||a-b)[0],ch=[];
+    J.items.forEach((s,i)=>{const u=U.find(u=>u.i===i);if(!u||Math.abs(u.h-h)<.5)return;s.H=Math.round(clamp(s.H+h-u.h,LIM['S.H']));ch.push(s.name)});note=ch.length?`${joinY(ch)} ahora ${ch.length>1?'miden':'mide'} ${h} mm de alto, como los demás.`:''},
   rf(c,q,v){os=-1;setForm(v);if(isLU())aimC()},rs(c,q,v){if((room().s||'r')===v)return;flipL();aimC();setV=null;note='La esquina cambió de lado. Los muebles y lo que hay en la pared quedaron a la misma distancia de ella.'},delR(){J.mon.room=undefined},ct(c,q,v){const[i,t]=v.split('|');room().c[i].t=t},co(c,q,v){const[i,o]=v.split('|');room().c[i].o=o},
   bs(c,q,v){S.bs=v;if(v){if(!S.bw)S.bw=Math.min(room()?room().dl+50:650,Math.max(60,S.W-300));for(const z of S.cols[v==='l'?0:S.cols.length-1].zones){z.i=0;if(z.k==='drawer')Object.assign(z,{k:'door',dir:'side',s:0,sp:[]})}}},
   ajA(){const o={...aj,w:mw},e=ajDo(o);if(e){note=e;return}J.mon.aj=(J.mon.aj||[]).filter(a=>a.w!==mw||a.row!==aj.row);if(aj.au)J.mon.aj.push({w:mw,row:aj.row,m:aj.m,no:[...aj.no]});note=`Listo: los muebles de ${wall().name} llenan el ancho. Si no te gusta, usa deshacer.`;aj=null;$('panel').scrollTop=0},
@@ -1736,9 +1849,10 @@ const B={
   agX(v){const[k,e]=v.split('|');modP(k,j=>{j.asg=j.asg.filter(a=>a.e!==e)});panel()},agR(v){const[k,e,r]=v.split('|');modP(k,j=>{j.asg.find(a=>a.e===e).r=r});panel()},agS(v){sendJob(...v.split('|'))},agO(k){if(openP(k)){ms='q';setTab('m')}},
   async rcv(){const e=$('rcv');if(!e?.value.trim())return;const ok=await recv(e.value);if(ok)refresh();panel();$('panel').scrollTop=0},wkS(){wkSend()},
   toHome(){location.hash='inicio';showHome(true)},
-  imp(){$('file').click()},exp(){expJ(J)},
-  async backup(){keep();if(await give('Copia del taller.json',JSON.stringify({v:2,app:APP,J,G,saved}))){try{localStorage.setItem(CKEY,Date.now())}catch{}}},csv(){give(fname(J.name)+' cortes.csv','\ufeff'+list(';'))},
-  labels(){J.mon.fix=true;commit();showPdf(fname(J.name)+' etiquetas.pdf',()=>labelsPdf())},pdfcut(){showPdf(fname(J.name)+' plano de corte.pdf',()=>cutPdf())},quote(){showPdf(fname(J.name)+' presupuesto.pdf',()=>quotePdf())},
+  imp(){$('file').click()},exp(){pinLk()?pinAsk():expJ(J)},
+  pinO(){pinOpen()},pinB(){pinF=!pinF;pinM='';panel()},pinS(){pinSet()},pinK(){pinR='';panel()},pinG(){pinAsk()},pinL(){pinShut()},pinN(){goShop('pin','p')},pinX(){if(pinLk())return;cnd=null;pinA=false;pinSv();pinBody();note='Candado quitado.';panel()},
+  async backup(){if(pinLk())return pinAsk();keep();if(await give('Copia del taller.json',JSON.stringify({v:2,app:APP,J,G,saved}))){try{localStorage.setItem(CKEY,Date.now())}catch{}}},csv(){give(fname(J.name)+' cortes.csv','\ufeff'+list(';'))},
+  labels(){J.mon.fix=true;commit();showPdf(fname(J.name)+' etiquetas.pdf',()=>labelsPdf())},pdfcut(){showPdf(fname(J.name)+' plano de corte.pdf',()=>cutPdf())},quote(){if(pinLk())return pinAsk();showPdf(fname(J.name)+' presupuesto.pdf',()=>quotePdf())},
   async copy(){try{await navigator.clipboard.writeText(list('\t'));note='Lista copiada. Puedes pegarla en una hoja de cálculo.'}catch{note='No se pudo copiar.'}panel()},
   ed(v){em=em===v?null:v;note='';panel()},addM(){const m=mat(uid(),'Melamina nueva','#d8d2c6',false),l=G.mats[G.mats.length-1];m.SL=l.SL;m.SA=l.SA;G.mats.push(m);em=m.id;note='';panel();store();const e=$(`i-M-${m.id}-name`);e.focus();e.select()},
   delM(v){if(G.mats.length>1&&!used(v)){G.mats=G.mats.filter(m=>m.id!==v);G.off=G.off.filter(o=>o.mat!==v);em=null;refresh();panel();store()}},
@@ -1764,6 +1878,7 @@ const FI=[
 ['Diseño','Ajustar los muebles al ancho de la pared','agrandar estirar llenar repartir mismo tamaño automatico sobra falta',{t:'d',d:'l',f:'[data-a=ajO]'}],
 ['Diseño','Tarja o fregadero, con su llave','lavabo sink hueco cubierta plomeria tuberia desague cespol tina frente falso amarre',{t:'d',d:'x',s:'tar'}],
 ['Diseño','Lugar para estufa o refrigerador','electrodomestico nevera cocina horno',{t:'d',d:'l',f:'.ftg'}],
+['Diseño','Cubierta de la cocina','encimera barra granito cuarzo marmol piedra zoclo salpicadero tapa superficie',{t:'d',d:'l',s:'cub'}],
 ['Diseño','Resolver una esquina','ciego esquinero relleno rincon',{t:'d',d:'l',s:'esq0'}],
 ['Diseño','Mueble con frente ciego','esquina rincon tapa fija',{t:'d',d:'x',s:'cie'}],
 ['Diseño','Cambiar ancho, alto o profundidad','medidas tamaño dimensiones grande chico fondo',{t:'d',d:'m',f:'#i-S-W'}],
@@ -1824,6 +1939,7 @@ const FI=[
 ['Taller','Guardar y usar retazos','sobrantes pedazos',{t:'g',s:'ret'}],
 ['Taller','Logo y marca de agua de los PDF','subir cargar imagen carpinteria empresa diagonal fondo sello',{t:'g',s:'logo'}],
 ['Taller','Nombre, moneda, impuesto y condiciones','empresa taller datos contacto',{t:'g',s:'biz'}],
+['Taller','Candado de precios con PIN','ocultar esconder contraseña clave ayudantes encargado bloquear privado permisos',{t:'g',s:'pin'}],
 ['Taller','Copia de seguridad','respaldo exportar importar restaurar',{t:'g',s:'copia'}],
 ['Taller','Versión y actualizaciones','actualizar novedades',{t:'g',s:'ver'}]].filter(x=>!(x[3].s==='copia'&&!canSave()));
 const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');let fq='';
@@ -1913,7 +2029,7 @@ const base=()=>location.origin+location.pathname;
 // Lo que recibe el empleado: diseño, colores y herrajes. Nada de precios, horas ni ganancias
 function jobData(j,a){
   const ms=new Set(j.items.flatMap(s=>[s.cb,s.cf,s.cl])),hs=new Set([G.hw.hinge,...j.items.flatMap(s=>s.cols.flatMap(c=>c.zones.map(q=>q.hg)))]),e=EM(a.e);
-  return{v:1,app:typeof APP==='string'?APP:'',J:{name:j.name,client:j.wc?j.client:'',key:j.key,items:j.items.map(({hrs,...s})=>({...s,seq:s.seq&&{...s.seq,ok:[]}})),mon:{...j.mon,fill:undefined}},
+  return{v:1,app:typeof APP==='string'?APP:'',J:{name:j.name,client:j.wc?j.client:'',key:j.key,items:j.items.map(({hrs,skp,...s})=>({...s,seq:s.seq&&{...s.seq,ok:[]}})),mon:{...j.mon,fill:undefined,ct:j.mon.ct&&{...j.mon.ct,pr:0}}},
     G:{mats:G.mats.filter(m=>ms.has(m.id)).map(({tex,price,...m})=>m),hinges:G.hinges.filter(h=>hs.has(h.id)).map(({price,...h})=>h),hw:G.hw,cut:G.cut,fondo:{SL:G.fondo.SL,SA:G.fondo.SA},biz:{name:G.biz.name}},w:{e:a.e,n:e.name,r:a.r,d:a.d,f:a.f,t:j.wn||''}};
 }
 async function sendJob(k,i){
@@ -2007,7 +2123,7 @@ function home(){
   ${A.length?`<div class="flt">${[['all',`Todos (${A.length})`],['cur',`En curso (${A.length-fin})`],['fin',`Terminados (${fin})`]].map(([v,t])=>hb('flt',t,v,`aria-pressed="${hf===v}"`)).join('')}${A.length>5?`<input type="text" id="hq" placeholder="Buscar por nombre o cliente" aria-label="Buscar proyectos" autocomplete="off" value="${esc(hq)}">`:''}</div>`:''}<div id="hlist">${listP()}</div></section>
   <section><div class="hd"><h2>Empleados</h2>${G.emp.length?hb('team','Ver todos'):''}</div>${G.emp.length?`<div class="shop">${G.emp.slice(0,12).map(e=>`<button data-h="team" data-v="${e.id}"${emClash(e.id)?' class="due"':''}><b>${esc(e.name)}</b><span>${esc(emState(e))}</span></button>`).join('')}</div>`:`<p class="mut">Asigna proyectos a tu gente y envíales un enlace para que vean cómo armar e instalar, paso a paso.</p>${hb('team','+ Añadir empleados')}`}</section>
   ${prep.every(p=>p[1])||hidePrep()?'':`<section><div class="hd"><h2>Prepara tu taller</h2>${hb('noprep','Ocultar')}</div><p class="mut">Una sola vez. Después, el precio de cada proyecto sale solo.</p><ul class="how">${prep.map(([t,ok,go],i)=>`<li${ok?' class="ok"':''}><b>${ok?'✓':i+1}</b>${hb('setup',t,go)}</li>`).join('')}</ul></section>`}
-  <section><h2>Ajustes del taller</h2><div class="shop">${SHOP.filter(x=>SUM[x[0]]&&(x[0]!=='copia'||canSave())).map(([i,t])=>{const sub=i==='copia'?copy?`Última: ${when(copy)}`:'Todavía ninguna':SUM[i]();return`<button data-h="shop" data-v="${i}"${i==='copia'&&old||i==='ver'&&newV?' class="due"':''}><b>${t}</b><span>${esc(sub)}</span></button>`}).join('')}</div>
+  <section><h2>Ajustes del taller</h2><div class="shop">${SHOP.filter(x=>SUM[x[0]]&&!(pinLk()&&['prec','gan','copia'].includes(x[0]))&&(x[0]!=='copia'||canSave())).map(([i,t])=>{const sub=i==='copia'?copy?`Última: ${when(copy)}`:'Todavía ninguna':SUM[i]();return`<button data-h="shop" data-v="${i}"${i==='copia'&&old||i==='ver'&&newV?' class="due"':''}><b>${t}</b><span>${esc(sub)}</span></button>`}).join('')}</div>
   ${old?'<p class="mut">Tus proyectos están solo en este dispositivo. Descarga una copia para no perderlos.</p>':''}</section></main>`;
 }
 const PKEY='taller-melamina-preparar',hidePrep=()=>{try{return!!localStorage.getItem(PKEY)}catch{return false}};
@@ -2043,7 +2159,7 @@ const H={
   del(k){for(const n in saved)if(saved[n].key===k)delete saved[n];if(J.key===k){const L=allP().filter(j=>j.key!==k);J=L[0]?cleanJ(L[0],true):sample();sel={c:0,z:0};wipe();refresh();panel();commit()}hopen=hdel='';store();home()},
   dup(k){const j=cleanJ(allP().find(j=>j.key===k),false);j.key=uid();j.name=numNm(j.name,allP().map(x=>x.name),60);j.upd=Date.now();j.done=undefined;j.asg=[];for(const s of j.items)if(s.seq)s.seq.ok=[];if(j.mon)for(const p of j.mon.pl)p.ok=p.arm=false;put(j);hopen='';store();home()},
   done(k){const j=allP().find(j=>j.key===k);j.done=!isDone(j);j.upd=Date.now();if(j===J)keep();store();home()},
-  exp(k){const j=allP().find(j=>j.key===k);if(j)expJ(j)},file(){$('file').click()},flt(v){hf=v;hopen='';home()},
+  exp(k){if(pinLk())return pinAsk();const j=allP().find(j=>j.key===k);if(j)expJ(j)},file(){$('file').click()},flt(v){hf=v;hopen='';home()},
   shop(i){goShop(i,'h')},team(i){goTeam(i,'h');if(!G.emp.length)B.emA()}
 };
 const hnote=()=>{if($('home').hidden)return;const p=document.createElement('p');p.className='tip';p.setAttribute('role','alert');p.textContent=note;$('home').querySelector('main').prepend(p);$('home').scrollTop=0},reList=()=>{$('hlist').innerHTML=listP()},sample=()=>({...newJ(preset('Ropero')),name:'Dormitorio',demo:true});

@@ -69,12 +69,12 @@ function sinkAt(S,cols,za,zb){
   return{x,y1,yb:y1-S.skh,bw,bd,z,cw,cd,c:cols.find(c=>x>=c.x&&x<=c.x+c.w)||c,cz:z+bd/2-cd/2};
 }
 function sinkBoxes(S,k){
-  const L=[],m=(x,y,z,w,h,d,c='#b9c0ca')=>L.push({x,y,z,w,h,d,g:'x',color:c}),x0=k.x-k.bw/2,z0=k.z,e=6,r=S.skm==='e'?6:20,Y=k.y1;
+  let sk=1;const L=[],m=(x,y,z,w,h,d,c='#b9c0ca')=>L.push({x,y,z,w,h,d,g:'x',color:c,sk}),x0=k.x-k.bw/2,z0=k.z,e=6,r=S.skm==='e'?6:20,Y=k.y1;
   m(x0,k.yb,z0,k.bw,4,k.bd,'#a7afba');m(x0,k.yb,z0,e,S.skh,k.bd);m(x0+k.bw-e,k.yb,z0,e,S.skh,k.bd);m(x0,k.yb,z0,k.bw,S.skh,e);m(x0,k.yb,z0+k.bd-e,k.bw,S.skh,e);
   if(S.skn===2)m(k.x-10,k.yb,z0,20,S.skh-12,k.bd);
   for(const d of S.skn===2?[-k.bw/4,k.bw/4]:[0])m(k.x+d-40,k.yb+4,z0+k.bd/2-40,80,3,80,'#5d6673');
   m(x0-r,Y,z0-r,k.bw+2*r,4,r,'#d3d9e1');m(x0-r,Y,z0+k.bd,k.bw+2*r,4,r,'#d3d9e1');m(x0-r,Y,z0,r,4,k.bd,'#d3d9e1');m(x0+k.bw,Y,z0,r,4,k.bd,'#d3d9e1');
-  if(S.skf){const c='#8d96a3',zf=Math.max(20,z0-r-34);m(k.x-24,Y,zf-24,48,10,48,c);m(k.x-11,Y+10,zf-11,22,270,22,c);m(k.x-10,Y+262,zf+11,20,18,Math.min(200,k.bd*.5+30),c);m(k.x-9,Y+232,zf+Math.min(200,k.bd*.5+30)-8,18,30,18,c);m(k.x+11,Y+40,zf-7,40,14,14,c)}
+  if(S.skf){sk=2;const c='#8d96a3',zf=Math.max(20,z0-r-34);m(k.x-24,Y,zf-24,48,10,48,c);m(k.x-11,Y+10,zf-11,22,270,22,c);m(k.x-10,Y+262,zf+11,20,18,Math.min(200,k.bd*.5+30),c);m(k.x-9,Y+232,zf+Math.min(200,k.bd*.5+30)-8,18,30,18,c);m(k.x+11,Y+40,zf-7,40,14,14,c)}
   return L;
 }
 // Parte una pieza con hueco en las cuatro que lo rodean, solo para dibujarla. ho = hueco; en piezas acostadas usa x y z, en las de pie x e y
@@ -560,6 +560,6 @@ function costs(J,G,Q,P){
     for(const k of['slide','ht'])for(const l in h[k])tot[k][l]=(tot[k][l]||0)+q*h[k][l]});
   for(const p of Q.parts)if(p.cd){const e=2*p.L/1000*1.1;tot.edge+=e;rows[p.it].hw+=e*pr.c}
   rows.forEach(r=>{r.cost=r.mat+r.hw+r.lab;r.sale=r2(r.cost*(1+mgOf(J,G)/100))});
-  const s=k=>r2(rows.reduce((a,r)=>a+r[k],0)),sub=r2(s('sale')+J.extra),tax=r2(sub*G.biz.tax/100);
-  return{rows,boards,tot,nslide:sum(tot.slide),mat:s('mat'),hw:s('hw'),lab:s('lab'),cost:s('cost'),sale:s('sale'),profit:r2(s('sale')-s('cost')),sub,tax,total:r2(sub+tax)};
+  const ct=J.mon?.ct,topc=ct?r2(ct.pr*ct.mm/1000):0,tops=r2(topc*(1+mgOf(J,G)/100)),s=k=>r2(rows.reduce((a,r)=>a+r[k],0)+(k==='cost'?topc:k==='sale'?tops:0)),sub=r2(s('sale')+J.extra),tax=r2(sub*G.biz.tax/100);
+  return{rows,boards,tot,top:{cost:topc,sale:tops},nslide:sum(tot.slide),mat:s('mat'),hw:s('hw'),lab:s('lab'),cost:s('cost'),sale:s('sale'),profit:r2(s('sale')-s('cost')),sub,tax,total:r2(sub+tax)};
 }

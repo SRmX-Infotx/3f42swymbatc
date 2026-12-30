@@ -1,5 +1,22 @@
 [
  {
+  "v": "1.45.0",
+  "f": "2026-12-30",
+  "c": [
+   "Cubierta: una sola pieza corrida sobre los muebles del piso con el mismo alto, con su esquina, zoclo y huecos de tarja",
+   "La guía de montaje lleva una hoja con las medidas para pedirla",
+   "El presupuesto puede incluir la cubierta por metro"
+  ]
+ },
+ {
+  "v": "1.44.0",
+  "f": "2026-12-30",
+  "c": [
+   "Candado de precios: con un PIN, solo el encargado ve precios, costos, horas y ganancia",
+   "El enlace que reciben los empleados ya no lleva el precio de la tarja"
+  ]
+ },
+ {
   "v": "1.43.0",
   "f": "2026-12-29",
   "c": [
