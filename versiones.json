@@ -1,5 +1,15 @@
 [
  {
+  "v": "1.47.0",
+  "f": "2027-01-01",
+  "c": [
+   "Orden de los espacios: mueve puertas, cajones y huecos entre repisas hacia arriba o abajo desde una lista",
+   "Muebles sin agarraderas: con hueco para la mano sobre cada frente, o al empujar",
+   "El techo puede llegar hasta la cara de los frentes",
+   "Nuevo mueble para empezar: Cómoda sin agarraderas"
+  ]
+ },
+ {
   "v": "1.46.0",
   "f": "2026-12-31",
   "c": [

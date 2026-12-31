@@ -15,10 +15,11 @@ const newG=()=>({
   biz:{name:'',info:'',logo:null,wm:2,cur:'',rate:0,margin:30,taxn:'IVA',tax:0,valid:15,terms:''}
 });
 const Z=(k,o)=>({k,h:0,s:0,n:3,d:1,side:'l',rod:false,i:0,ih:0,sp:[],hg:'',hn:0,dir:'side',rw:0,to:'',tp:'',ty:0,tq:'',tx:0,...o});
-const BASE={name:'',q:1,hrs:0,W:900,H:900,D:450,t:18,b:3,z:70,cb:'blanco',cf:'roble',vg:'',gd:0,gc:0,gm:0,top:'in',bot:'in',dl:'out',db:'out',dr:8,fo:true,bk:'out',dpos:'',pat:false,ph:100,tot:0,pn:0,ps:4,ll:false,lr:false,lt:false,lb:false,lc:true,cl:'',bs:'',bw:0,sk:false,skw:550,skd:400,skh:200,skx:0,skn:1,skm:'s',skf:true,skt:'r',skb:true,skp:0,xp:[],sc:'',cols:[]};
+const BASE={name:'',q:1,hrs:0,W:900,H:900,D:450,t:18,b:3,z:70,cb:'blanco',cf:'roble',vg:'',gd:0,gc:0,gm:0,top:'in',bot:'in',dl:'out',db:'out',dr:8,fo:true,bk:'out',dpos:'',pat:false,ph:100,tot:0,pn:0,ps:4,ll:false,lr:false,lt:false,lb:false,lc:true,cl:'',bs:'',bw:0,sk:false,skw:550,skd:400,skh:200,skx:0,skn:1,skm:'s',skf:true,skt:'r',skb:true,skp:0,xp:[],sc:'',hs:'',hg:35,hb:'',tv:false,cols:[]}; // hs: '' agarradera | g hueco para la mano | p al empujar; tv: techo hasta la cara de los frentes
 const PRESETS={
  'Ropero':{W:1800,H:2100,D:580,cols:[{w:0,zones:[Z('open',{h:300}),Z('door',{d:2,rod:true,i:2})]},{w:0,zones:[Z('open',{h:300}),Z('door',{d:2,s:3}),Z('drawer',{h:480,n:2})]}]},
  'Cómoda':{W:1000,H:850,D:450,cols:[{w:0,zones:[Z('drawer',{n:4})]}]},
+ 'Cómoda sin agarraderas':{W:800,H:800,D:450,cf:'blanco',top:'over',hs:'g',tv:true,cols:[{w:0,zones:[Z('drawer',{n:3})]}]},
  'Estante':{W:800,H:1800,D:300,cb:'roble',cols:[{w:0,zones:[Z('open',{s:4})]}]},
  'Bajo de cocina':{W:800,H:860,D:560,z:100,cf:'grafito',cols:[{w:0,zones:[Z('drawer',{h:160,n:1}),Z('door',{d:2,s:1})]}]},
  'Mueble para tarja':{W:900,H:860,D:560,z:100,cf:'grafito',sk:true,cols:[{w:0,zones:[Z('drawer',{h:160,n:1,ff:true}),Z('door',{d:2})]}]},
@@ -94,8 +95,13 @@ function xpBake(S){
   const t=S.t,z=S.pat?0:S.z;for(const p of S.xp||[]){const b=xpEff(p,S);for(const k of'xyzwhd')if({w:'v',h:'h',d:'f'}[k]!==p.o)p[k]=Math.round(b[k]);p.rf=[S.W,S.H,S.D];
     p.an=[['x','w',S.W,t,t,'v'],['y','h',S.H,z+t,t,'h'],['z','d',S.D,t,t+22,'f']].map(([a,n,T,lo,hi,o])=>{const e=b[a]+b[n]>=T-hi-1;return e&&p.o!==o&&b[a]<=lo+1?'s':e?'r':'l'}).join('')}
 }
+// Sin agarradera, de empujar: si la puerta no tiene bisagra propia usa la primera del taller que se abre empujando
+const pushH=(S,q,H)=>q.hg||(S.hs==='p'&&H.find(h=>h.push)?.id)||'',HB=25; // HB: lo que la tira queda metida detrás de los frentes, para los dedos
+const roofV=S=>!!S.tv&&S.hs==='g'&&S.top==='over'&&!S.sk; // el techo sale hasta la cara de los frentes
 function calc(S,C,HL=newHinges()){
-  S=noTop(S);const ra=railOn(S),notes={};
+  S=noTop(S);const ra=railOn(S),notes={},hG=S.hs==='g',hP=S.hs==='p',GP=S.hg||35;
+  // Dónde lleva el hueco cada espacio: t arriba, b abajo, '' sin hueco. Una puerta alta no se alcanza por arriba: se abre al empujar
+  const gpos=(q,h)=>!hG||!q||q.k==='open'||q.k==='door'&&hingeIn(HL,q.hg,C.hinge).push?'':q.k==='drawer'||q.dir==='down'?'t':q.dir==='up'?'b':h>1200?'':q.i||S.hb!=='b'?'t':'b';
   const vV=S.vg==='v',vH=S.vg==='h';
   const {W,H,D,t}=S,bt=S.b,fo=S.fo!==false,bkIn=fo&&S.bk==='in',b=fo?bt:0,zo=bkIn?0:b,z=S.pat?0:S.z,gd=S.gd||C.gap,gc=S.gc||C.gapc,gm=S.gm||C.gapm,parts=[],boxes=[],cols=[],warn=[],err=[],doors=[],lens=lensOf(C),inset=(S.dpos||C.door)==='inset',ins=inset?t:0;
   // b = lo que ocupa el fondo del mueble: ahí empiezan repisas y divisiones. zo = donde empiezan costados, techo y piso: detrás del todo si el fondo va por dentro
@@ -108,15 +114,15 @@ function calc(S,C,HL=newHinges()){
   // Base debajo de los costados: pasa de lado a lado, los costados se apoyan en ella y el zócalo se vuelve un marco
   // sp = grupo para los pasos de armado; k = pieza de la lista de cortes
   if(oL===oR)pk=pk2=part('Lateral',sL,dpo,S.cb,1,oL?0:1,2);else{pk=part('Lateral izquierdo',sL,dpo,S.cb,1,oL?0:1);pk2=part('Lateral derecho',sR,dpo,S.cb,1,oR?0:1)}box(0,sy,zo,t,sL,dpo,'b','y',{sp:'L',k:pk});box(W-t,sy,zo,t,sR,dpo,'b','y',{sp:'R',k:pk2});
-  const wT=W-(2-nT)*t,wP=under?W:W-2*t;if(ra){for(const[n,zz]of[['Amarre delantero',D-ins-t],['Amarre trasero',bkIn?b:zo]]){pk=part('Amarre de techo',W-2*t,RAIL,S.cb,1,0);box(t,H-RAIL,zz,W-2*t,RAIL,t,'b','x',{sp:'T',k:pk,ar:n})}pk2=part('Piso',wP,dpo,S.cb,1,under?2:0)}else if(S.sk||nT!==(under?2:0)){pk=part('Techo',wT,dpo,S.cb,1,nT);pk2=part('Piso',wP,dpo,S.cb,1,under?2:0)}else pk=pk2=part('Techo y piso',wT,dpo,S.cb,1,nT,2);
-  const kT=pk;if(!ra)box(oL?0:t,H-t,zo,wT,t,dpo,'b','x',{sp:'T',k:pk});box(under?0:t,z,zo,wP,t,dpo,'b','x',{sp:'P',k:pk2});hw.screw+=8;
+  const tv=roofV(S)&&!inset?t+1:0,wT=W-(2-nT)*t,wP=under?W:W-2*t;if(ra){for(const[n,zz]of[['Amarre delantero',D-ins-t-(hG?HB:0)],['Amarre trasero',bkIn?b:zo]]){pk=part('Amarre de techo',W-2*t,RAIL,S.cb,1,0);box(t,H-RAIL,zz,W-2*t,RAIL,t,'b','x',{sp:'T',k:pk,ar:n})}pk2=part('Piso',wP,dpo,S.cb,1,under?2:0)}else if(S.sk||tv||nT!==(under?2:0)){pk=part('Techo',wT,dpo+tv,S.cb,1,nT);pk2=part('Piso',wP,dpo,S.cb,1,under?2:0)}else pk=pk2=part('Techo y piso',wT,dpo,S.cb,1,nT,2);
+  const kT=pk;if(!ra)box(oL?0:t,H-t,zo,wT,t,dpo+tv,'b','x',{sp:'T',k:pk});box(under?0:t,z,zo,wP,t,dpo,'b','x',{sp:'P',k:pk2});hw.screw+=8;
   // Forro: hojas aparte, atornilladas por fuera del cuerpo. Con lc llegan hasta la cara de las puertas y tapan su canto
-  const cov=S.lc&&!inset&&S.cols.some(c=>c.zones.some(q=>q.k!=='open')),ld=cov?D+1+t:D,cl=S.cl||S.cf,ext={x0:S.ll?-t:0,x1:W+(S.lr?t:0),y1:H+(S.lt?t:0),d:Math.max(ld,D)},lb=lbOn(S)?t:0; // lb: lo que el forro de abajo levanta el cuerpo; queda en y negativa, como las patas
+  const cov=S.lc&&!inset&&S.cols.some(c=>c.zones.some(q=>q.k!=='open')),ld=cov?D+1+t:D,cl=S.cl||S.cf,ext={x0:S.ll?-t:0,x1:W+(S.lr?t:0),y1:H+(S.lt?t:0),d:Math.max(ld,D+tv)},lb=lbOn(S)?t:0; // lb: lo que el forro de abajo levanta el cuerpo; queda en y negativa, como las patas
   for(const[on,x]of[[S.ll,-t],[S.lr,W]])if(on){pk=part('Forro lateral',ext.y1+lb,ld,cl,1,1);box(x,-lb,0,t,ext.y1+lb,ld,'l','y',{sp:'X',k:pk});hw.screw+=2*(Math.ceil(H/600)+1)}
   if(S.lt){pk=part('Forro superior',W,ld,cl,1,+!S.ll+ +!S.lr);box(0,H,0,W,t,ld,'l','x',{sp:'X',k:pk});hw.screw+=2*(Math.ceil(W/600)+1)}
   // Frente ciego: hoja fija que tapa bw mm de un lado. La puerta de esa columna empieza después
   const bl=S.bs?Math.max(0,Math.min(S.bw,W-2*t-150)):0,blL=S.bs==='l'?bl:0,blR=S.bs==='r'?bl:0;
-  if(bl>t+20){const g=gd/2,w=inset?bl-t-g-1:bl-g,h=inset?Hi-2:H-z,yy=inset?y0+1:z;pk=vH?part('Frente ciego',w,h,S.cf,0,1):part('Frente ciego',h,w,S.cf,1,0);box(blL?(inset?t+1:0):W-bl+g,yy,inset?D-t:D+1,w,h,t,'l',vH?'x':'y',{sp:'X',k:pk,bf:1});hw.screw+=6;ext.d=Math.max(ext.d,inset?D:D+1+t)}
+  if(bl>t+20){const g=gd/2,w=inset?bl-t-g-1:bl-g,h=inset?Hi-2:H-z-(tv?t+gd:0),yy=inset?y0+1:z;pk=vH?part('Frente ciego',w,h,S.cf,0,1):part('Frente ciego',h,w,S.cf,1,0);box(blL?(inset?t+1:0):W-bl+g,yy,inset?D-t:D+1,w,h,t,'l',vH?'x':'y',{sp:'X',k:pk,bf:1});hw.screw+=6;ext.d=Math.max(ext.d,inset?D:D+1+t)}
   if(lb){pk=part('Forro inferior',W,ld,cl,1,+!S.ll+ +!S.lr);box(0,-t,0,W,t,ld,'l','x',{sp:'X',k:pk});hw.screw+=2*(Math.ceil(W/600)+1)}
   const zd=D-2*t-20-zo; // largo de los travesaños, entre el zócalo de delante y el de atrás
   if(z>0&&under){
@@ -156,9 +162,18 @@ function calc(S,C,HL=newHinges()){
       const g=q.k==='drawer'?gc:gd,joint=o=>inset||!o||o.k==='open'?g:o.k===q.k?g:gm,ht=joint(c.zones[zi-1]),hb=joint(c.zones[zi+1]);
       const gl=cov&&S.ll&&!ci?g/2:0,gr=cov&&S.lr&&ci===nc-1?g/2:0,gt=cov&&S.lt&&!zi?g/2:0,gb=cov&&lb&&zi===nz-1?g/2:0; // junto al forro se deja la luz completa
       if(bh0&&(q.k==='drawer'||q.k==='door'&&q.i))err.push(`${at}: detrás del frente ciego no salen los cajones. Usa una puerta con repisas.`);
-      const X0=Math.max(inset?x+g/2:x-(ci?t/2:t)+gl,ci?-1e9:blL),X1=Math.min(inset?x+w-g/2:x+w+(ci<nc-1?t/2:t)-gr,ci===nc-1&&blR?W-blR:1e9),Y0=inset?y+g/2:y-(zi<nz-1?t/2:t)+gb,Y1=inset?top-g/2:top+(zi?t/2:t)-gt,zf=inset?D-t:D+1;
+      let X0=Math.max(inset?x+g/2:x-(ci?t/2:t)+gl,ci?-1e9:blL),X1=Math.min(inset?x+w-g/2:x+w+(ci<nc-1?t/2:t)-gr,ci===nc-1&&blR?W-blR:1e9),Y0=inset?y+g/2:y-(zi<nz-1?t/2:t)+gb,Y1=inset?top-g/2:top+(zi?t/2:t)-gt,zf=inset?D-t:D+1;
+      const gp=gpos(q,h),tE=ra&&!zi?H:top; // tE: donde empieza el hueco de arriba
+      if(hG&&q.k!=='open'){
+        const up=zi&&gpos(c.zones[zi-1],hs[zi-1])==='b',dn=zi<nz-1&&gpos(c.zones[zi+1],hs[zi+1])==='t';
+        if(!inset){if(dn)Y0=y-t+hb/2;if(up)Y1=top+t-ht/2} // el frente vecino tapa entera la repisa que los separa
+        if(gp==='t')Y1=tE-GP+ht/2;else if(gp==='b')Y0=y+GP-hb/2;if(tv&&!zi&&gp!=='t')Y1=top-ht/2;
+      }
+      const strip=yy=>{const kj=part('Tira del hueco',w,GP+20,S.cb,0,0);box(x,yy,D-ins-HB-t,w,GP+20,t,'b','x',{sp:'J'+ci,k:kj});hw.screw+=4};
+      if(gp==='t'&&!(ra&&!zi)&&!(q.k==='drawer'&&!q.ff))strip(top-GP-20);else if(gp==='b')strip(y);
+      if(q.k==='door'&&hG&&!gp&&!hingeIn(HL,q.hg,C.hinge).push)warn.push(`${at}: esta puerta es muy alta para abrirla por un hueco de arriba o de abajo, así que lleva pulsador y se abre al empujar.`);
       const tr=q.to||q.tp||q.ty||q.tq||q.tx?{o:q.to,p:q.tp,y:q.ty,q:q.tq,x:q.tx}:undefined;
-      const di=q.k==='door'?ins:0,hg=hingeIn(HL,q.hg,C.hinge),busy=[],zl=hg.zero&&!inset&&(!ci||!frontAt(ci-1,y,top)),zr=hg.zero&&!inset&&(ci===nc-1||!frontAt(ci+1,y,top)),rw=q.rw||C.rail; // zl, zr: de ese lado la puerta abierta despeja el hueco; // rw: ancho del riel, por lado
+      const di=q.k==='door'?ins:0,hg=hingeIn(HL,pushH(S,q,HL),C.hinge),busy=[],zl=hg.zero&&!inset&&(!ci||!frontAt(ci-1,y,top)),zr=hg.zero&&!inset&&(ci===nc-1||!frontAt(ci+1,y,top)),rw=q.rw||C.rail; // zl, zr: de ese lado la puerta abierta despeja el hueco; // rw: ancho del riel, por lado
       let y1=y,h1=h; // hueco libre sobre los cajones interiores
       if(q.k==='door'&&q.i){
         const n=q.i,ih=q.ih||Math.max(0,Math.min(180*n,h-t-100)),st=C.sup*t,L=(q.d===2||q.side==='l')&&!zl?st:0,Rr=(q.d===2||q.side==='r')&&!zr?st:0;
@@ -203,7 +218,7 @@ function calc(S,C,HL=newHinges()){
         // Bisagras según alto y peso (tablero de unos 680 kg/m³), lo que pida más
         const kg=lw*lh*t*6.8e-7,au=flap?(lw>=1800||kg>=20?4:lw>=1200||kg>=12?3:2):Math.max(lh<=900?2:lh<=1600?3:lh<=2000?4:5,kg<=6?2:kg<=12?3:kg<=17?4:5),nh=q.hn||au,base=Y0+hb/2;
         const all=flap?hingePos(lw,nh,[]):hingePos(lh,nh,busy.map(([a,b])=>[a-base,b-base])),hp=all.filter(p=>p!==null).sort((a,b)=>a-b);
-        hw.hinge+=nh*q.d;if(hg.push)hw.push+=q.d;else hw.pull+=q.d;Object.assign(zs[zi],{hn:au,kg,hp,hg:hg.id,mt:[],zn:hg.zero&&!flap?[(q.d===2||q.side==='l')&&!zl,(q.d===2||q.side==='r')&&!zr].filter(Boolean).length:0});
+        hw.hinge+=nh*q.d;const np=hG||hP||hg.push;if(hg.push||hP||hG&&!gp)hw.push+=q.d;else if(!hG)hw.pull+=q.d;if(hP&&hg.soft)warn.push(`${at}: el cierre suave y el pulsador no suelen funcionar juntos. Elige una bisagra que se abra empujando.`);Object.assign(zs[zi],{hn:au,kg,hp,hg:hg.id,mt:[],zn:hg.zero&&!flap?[(q.d===2||q.side==='l')&&!zl,(q.d===2||q.side==='r')&&!zr].filter(Boolean).length:0});
         if(flap){ // Pistones o elevadores hacia arriba, compases con freno hacia abajo: dos a partir de 600 mm de ancho o 12 kg
           const ns=lw>600||kg>=12?2:1;hw[up?'lift':'stay']+=ns;Object.assign(zs[zi],{q:q.dir,ns,lf:Math.round(lh*kg/10)*10});
           if(up&&lh>600)warn.push(`${at}: la puerta mide ${lh} mm de alto y muchos pistones admiten hasta 600. Confirma con la ficha del elevador.`);
@@ -220,14 +235,14 @@ function calc(S,C,HL=newHinges()){
         if(flap){
           const mt=inset?'interior':(up?zi===0:zi===nz-1)?'total':'medio',ty=hg.id+'|'+mt;hw.ht[ty]=(hw.ht[ty]||0)+nh;zs[zi].mt.push(mt);doors.push({L:lh,A:lw,pn,dir:q.dir,hg:hg.id,mt,left:false,pos:hp});
           for(const p of hp)box(X0+g/2+p-20,up?y+h-10:y,D-ins-60,40,10,45,'m','x',{hinge:1,sp:'H'});
-          box(X0+g/2,base,zf,lw,lh,t,'f',vV?'y':'x',{sp:'O',k:kd,sh:inset?0:t,ov:!inset,flap:up?1:-1,deg:up?Math.min(mt==='total'?105:90,hg.ang):90,nopull:hg.push,tr,mv:`p${ci}-${zi}-0`});
+          box(X0+g/2,base,zf,lw,lh,t,'f',vV?'y':'x',{sp:'O',k:kd,sh:inset?0:t,ov:!inset,flap:up?1:-1,deg:up?Math.min(mt==='total'?105:90,hg.ang):90,nopull:np,tr,mv:`p${ci}-${zi}-0`});
         }else for(let i=0;i<q.d;i++){
           const hl=q.d===2?!i:q.side==='l',mt=inset?'interior':(hl?ci===0:ci===nc-1)?'total':'medio',ty=hg.id+'|'+mt;hw.ht[ty]=(hw.ht[ty]||0)+nh;
           if(!zs[zi].mt.includes(mt))zs[zi].mt.push(mt);doors.push({L:lh,A:lw,pn,dir:'side',hg:hg.id,mt,left:hl,pos:hp});
           // Junto a otro frente, una puerta no puede pasar de unos 110°
           const by=hl?gl:gr,ed=X0+g/2+i*(X1-X0)/q.d,ovl=hl?x-ed:ed+lw-x-w,deg=by?Math.min(95,hg.ang):mt==='total'?hg.ang:Math.min(110,hg.ang),zo=hl?zl:zr,hw3=(zo||!C.sup)&&q.i?1:10;
           for(const p of hp)box(hl?x:x+w-hw3,base+p-20,D-ins-60,hw3,40,45,'m','y',{hinge:1,sp:'H'});
-          box(X0+g/2+i*(X1-X0)/q.d,base,zf,lw,lh,t,'f',vH?'x':'y',{sp:'O',k:kd,door:hl?1:-1,sh:inset?0:zo?Math.max(0,Math.min(t,ovl)):t,thr:zo,ov:!inset,deg,nopull:hg.push,tr,mv:`p${ci}-${zi}-${i}`})}
+          box(X0+g/2+i*(X1-X0)/q.d,base,zf,lw,lh,t,'f',vH?'x':'y',{sp:'O',k:kd,door:hl?1:-1,sh:inset?0:zo?Math.max(0,Math.min(t,ovl)):t,thr:zo,ov:!inset,deg,nopull:np,tr,mv:`p${ci}-${zi}-${i}`})}
         if(!flap&&hg.ang>125&&(gl||gr))warn.push(`${at}: el forro llega hasta el frente y puede impedir que la puerta pase de unos 95°. Confirma con la ficha de tu bisagra de gran apertura.`);
         if(!flap&&lw>600)warn.push(`${at}: hoja de ${lw} mm de ancho. Por encima de 600 mm suele descolgarse; usa dos hojas.`);
         if(Math.min(lw,flap?lh:lw)<150)err.push(`${at}: puerta de solo ${flap?lh+' mm de alto':lw+' mm de ancho'}.`);
@@ -236,8 +251,9 @@ function calc(S,C,HL=newHinges()){
         const fw=Math.floor(X1-X0-g),fh=Math.floor(Y1-Y0-(ht+hb)/2),kq=vV?part('Frente falso',fh,fw,S.cf,2,2):part('Frente falso',fw,fh,S.cf,2,2);hw.screw+=6;
         box(X0+g/2,Y0+hb/2,zf,fw,fh,t,'f',vV?'y':'x',{sp:'Q',k:kq,nopull:true,ff:1});
       }else if(q.k==='drawer'){
-        const sl=lens.find(v=>v<=dep-ins-C.rear),fs=(Y1-Y0-(ht+hb)/2+g)/q.n,fh=Math.floor(fs-g),fw=Math.floor(X1-X0-g),bw=Math.floor(w-2*rw),bh=Math.min(250,Math.floor(h/q.n-35-lift));
-        const kq=vV?part('Frente de cajón',fh,fw,S.cf,2,2,q.n):part('Frente de cajón',fw,fh,S.cf,2,2,q.n);let KD;hw.pull+=q.n;
+        const sl=lens.find(v=>v<=dep-ins-C.rear),b0=Y0+hb/2,fs=hG?(tE-b0)/q.n:(Y1-Y0-(ht+hb)/2+g)/q.n,fh=Math.floor(fs-(hG?GP:g)),yb=i=>hG?Math.max(y,b0+i*fs)+18+lift:y+i*h/q.n+18+lift,fw=Math.floor(X1-X0-g),bw=Math.floor(w-2*rw),sTop=i=>i===q.n-1?tE:b0+(i+1)*fs+4,rl=ra&&!zi,bh=Math.min(250,hG?Math.floor(Math.min(...Array.from({length:q.n},(_,i)=>(rl&&i===q.n-1?H-RAIL:sTop(i)-GP-20)-6-yb(i)))):Math.floor(h/q.n-35-lift));
+        const kq=vV?part('Frente de cajón',fh,fw,S.cf,2,2,q.n):part('Frente de cajón',fw,fh,S.cf,2,2,q.n);let KD;if(hP)hw.push+=q.n;else if(!hG)hw.pull+=q.n;if(hP&&S.sc==='y')warn.push(`${at}: las correderas de cierre suave no suelen abrirse al empujar. Confirma que la tuya haga las dos cosas.`);
+        if(hG&&fh<60)err.push(`${at}: con este hueco los frentes quedan de ${Math.max(0,fh)} mm. Usa menos cajones o un hueco más chico.`);
         zs[zi].bw=bw;const ok=sl&&bh>=60&&bw-2*t>=60;
         if(!sl)err.push(`${at}: la profundidad no alcanza para una corredera de ${minLen} mm. Usa al menos ${minLen+C.rear+ins+b} mm.`);
         else if(bh<60)err.push(`${at}: ${q.n} cajones no caben en ${h} mm de alto.`);
@@ -245,10 +261,11 @@ function calc(S,C,HL=newHinges()){
         else KD=drawerParts(bw,bh,sl,q.n);
         for(let i=0;i<q.n;i++){
           const o={slide:(sl||0)*Math.max(.2,.65-.12*i),mv:`c${ci}-${zi}-${i}`};
-          box(X0+g/2,Y0+hb/2+i*fs,zf,fw,fh,t,'f',vV?'y':'x',{...o,front:1,tr,sp:'Q',k:kq});
-          if(ok)drawer(x+(w-bw)/2,y+i*h/q.n+18+lift,D-ins,bw,bh,sl,q.n,o,KD);
+          box(X0+g/2,Y0+hb/2+i*fs,zf,fw,fh,t,'f',vV?'y':'x',{...o,front:1,tr,sp:'Q',k:kq,...(hG||hP?{nopull:true}:{})});if(hG&&!(rl&&i===q.n-1))strip(sTop(i)-GP-20);
+          if(ok)drawer(x+(w-bw)/2,yb(i),D-ins,bw,bh,sl,q.n,o,KD);
         }
       }
+      if(hG&&q.k==='door'&&gp){const J=boxes.filter(b=>b.sp==='J'+ci&&b.y>=y-1&&b.y<top),bad=new Set(boxes.filter(b=>'WDQB'.includes(b.sp[0])&&!(b.sp==='Q'&&b.front)&&J.some(j=>b.x<j.x+j.w-1&&j.x<b.x+b.w-1&&b.y<j.y+j.h-1&&j.y<b.y+b.h-1&&b.z<j.z+j.d-1&&j.z<b.z+b.d-1)).map(b=>b.sp==='W'?'una repisa':b.sp==='B'?'la barra para colgar':'un cajón interior'));if(bad.size)err.push(`${at}: ${[...bad].join(' y ')} choca con la tira del hueco. Muévela o cambia el hueco de lado.`)}
       top=y-t;
     });
     if(w>(t>=18?900:700)&&(nz>1||c.zones.some(q=>q.s||(q.k==='door'&&q.i))))warn.push(`Columna ${ci+1}: repisas de ${w} mm en ${t} mm de espesor pueden pandearse con peso. ${bh0?'Ponles un refuerzo en el canto de delante':'Añade una división'}.`);
@@ -260,10 +277,10 @@ function calc(S,C,HL=newHinges()){
   if(H>1200||(H>600&&S.cols.some(c=>c.zones.some(q=>q.k==='drawer'&&!q.ff||(q.k==='door'&&q.i)))))warn.push('Fija este mueble a la pared: puede volcarse, sobre todo con cajones abiertos.');
   let sink=null;
   if(S.sk){
-    const za=(bkIn?b:zo)+(ra?t+5:50),zb=D-(ra?ins+t+5:50),k=sinkAt(S,cols,za,zb),nm='La tarja',c=k.c,m=n=>Math.round(n),x0=k.x-k.bw/2,maxW=m(c.w-20-(k.cw-S.skw)),maxD=m(zb-za+40);sink=k;hw.sink=1;
+    const za=(bkIn?b:zo)+(ra?t+5:50),zb=D-(ra?ins+t+5+(hG?HB:0):50),k=sinkAt(S,cols,za,zb),nm='La tarja',c=k.c,m=n=>Math.round(n),x0=k.x-k.bw/2,maxW=m(c.w-20-(k.cw-S.skw)),maxD=m(zb-za+40);sink=k;hw.sink=1;
     if(k.x-Math.max(k.cw,k.bw)/2<c.x+9.5||k.x+Math.max(k.cw,k.bw)/2>c.x+c.w-9.5)err.push(S.skw>maxW?`${nm} de ${S.skw} mm no cabe entre los costados: el máximo es ${maxW}. Ensancha el mueble o usa una más chica.`:`${nm} choca con un costado o división. Céntrala o cambia su distancia desde la izquierda.`);
     if(k.bd>zb-za+.5)err.push(`${nm} de ${S.skd} mm de fondo no cabe: el máximo es ${maxD}. Usa un mueble más profundo o una más chica.`);
-    const hit=(q,u)=>u.x<q.x+q.w-1&&q.x<u.x+u.w-1&&u.y<q.y+q.h-1&&q.y<u.y+u.h-1&&u.z<q.z+q.d-1&&q.z<u.z+u.d-1,V={x:x0,y:k.yb,z:k.z,w:k.bw,h:S.skh,d:k.bd},P={x:k.x-60,y:k.yb-150,z:k.z+k.bd/2-60,w:120,h:150,d:120},N={S:'una repisa fija',W:'una repisa',D:'un cajón',B:'la barra para colgar',U:'un cajón'},bad=q=>[...new Set(boxes.filter(o=>N[o.sp[0]]&&hit(q,o)).map(o=>N[o.sp[0]]))];
+    const hit=(q,u)=>u.x<q.x+q.w-1&&q.x<u.x+u.w-1&&u.y<q.y+q.h-1&&q.y<u.y+u.h-1&&u.z<q.z+q.d-1&&q.z<u.z+u.d-1,V={x:x0,y:k.yb,z:k.z,w:k.bw,h:S.skh,d:k.bd},P={x:k.x-60,y:k.yb-150,z:k.z+k.bd/2-60,w:120,h:150,d:120},N={J:'la tira del hueco',S:'una repisa fija',W:'una repisa',D:'un cajón',B:'la barra para colgar',U:'un cajón'},bad=q=>[...new Set(boxes.filter(o=>N[o.sp[0]]&&hit(q,o)).map(o=>N[o.sp[0]]))];
     const h1=bad(V),h2=bad(P);if(h1.length)err.push(`${nm} choca con ${h1.join(' y ')}. Deja libres los ${m(S.H-k.yb)} mm de arriba.`);else if(h2.length)warn.push(`Debajo de la tarja queda poco sitio para el cespol y el desagüe: hay ${h2.join(' y ')} a menos de 150 mm.`);
     if(y0>k.yb-1)err.push('La tarja es más profunda que el mueble.');
     // Huecos: se cortan en el taller, después de sacar la pieza entera del tablero
@@ -277,7 +294,7 @@ function calc(S,C,HL=newHinges()){
   (S.xp||[]).forEach((p,i)=>{
     const b=xpEff(p,S),h=p.o==='h',v=p.o==='v',fr=[h?'w':'h',h?'d':v?'d':'w'],[gl,ga]=p.gr?[fr[1],fr[0]]:fr,all=p.c==='4',one=p.c==='1',e1=p.o==='f'?'w':h?'w':'h'; // e1: el lado que lleva el canto si es uno solo
     const m=p.m||S.cb,k0=part(p.n,b[gl],b[ga],m,all?2:one&&e1===gl?1:0,all?2:one&&e1===ga?1:0),pt=parts.find(q=>q.k===k0);if(p.nt)pt.nt=pt.nt&&!pt.nt.includes(p.nt)?pt.nt+'; '+p.nt:p.nt;pt.xp=1;hw.screw+=4;
-    const hit=(q,e)=>b.x<q.x+q.w+e&&q.x<b.x+b.w+e&&b.y<q.y+q.h+e&&q.y<b.y+b.h+e&&b.z<q.z+q.d+e&&q.z<b.z+b.d+e,N={L:'un costado',R:'un costado',T:'el techo',P:'el piso',Z:'el zócalo',F:'el fondo',S:'una repisa fija',W:'una repisa',D:'un cajón',U:'un cajón',B:'la barra para colgar',V:'una división',X:'el forro',Q:'un frente',O:'una puerta',H:'una bisagra',G:'otra pieza a medida'};
+    const hit=(q,e)=>b.x<q.x+q.w+e&&q.x<b.x+b.w+e&&b.y<q.y+q.h+e&&q.y<b.y+b.h+e&&b.z<q.z+q.d+e&&q.z<b.z+b.d+e,N={L:'un costado',R:'un costado',T:'el techo',P:'el piso',Z:'el zócalo',F:'el fondo',S:'una repisa fija',W:'una repisa',D:'un cajón',U:'un cajón',B:'la barra para colgar',V:'una división',X:'el forro',Q:'un frente',O:'una puerta',H:'una bisagra',J:'la tira del hueco',G:'otra pieza a medida'};
     const bad=[...new Set(boxes.filter(q=>hit(q,-1)).map(q=>N[q.sp[0]]))];if(bad.length)warn.push(`${p.n} se encima con ${bad.join(' y ')}.`);
     else if(b.z>1&&!boxes.some(q=>!'OQHDUWB'.includes(q.sp[0])&&hit(q,2)))warn.push(`${p.n} no toca ninguna otra pieza ni la pared: necesita un soporte.`);
     if(b.y<-lg-1)warn.push(`${p.n} queda por debajo del piso.`);if(h&&b.w>(t>=18?900:700))warn.push(`${p.n} mide ${Math.round(b.w)} mm en ${t} mm de espesor y puede pandearse con peso.`);
@@ -306,16 +323,16 @@ function buildSteps(S,R){
   // Peso de lo que ya está unido al levantarlo: sin puertas, cajones ni repisas móviles
   const kg=R.boxes.filter(b=>b.k&&!'DOQWU'.includes(b.sp[0])).reduce((a,b)=>a+b.w*b.h*b.d,0)*6.8e-7,two=kg>25||S.H>1500,divs=S.cols.slice(1).map((c,i)=>'V'+i),over=S.top==='over',under=S.bot==='under',frame=under&&S.z>0;
   const marks=R.cols.map((c,ci)=>{const L=[],B=R.boxes.filter(b=>b.x>c.x-1&&b.x+b.w<c.x+c.w+1),ys=f=>[...new Set(B.filter(f).map(b=>rd(b.y)))].sort((a,b)=>a-b);
-    const f=ys(b=>b.sp==='S'+ci),w=ys(b=>b.sp==='W'),d=ys(b=>b.sp==='D'&&(S.db==='in'?b.dp==='L':b.dp==='K')),r=ys(b=>b.sp==='B');
-    if(f.length)L.push(`repisas fijas a ${f.join(', ')}`);if(w.length)L.push(`repisas móviles a ${w.join(', ')}`);if(d.length)L.push(`base de los cajones a ${d.join(', ')}`);if(r.length)L.push(`barra a ${r.join(', ')}`);return L.length?`Columna ${ci+1}: ${L.join('; ')}.`:''}).filter(Boolean);
+    const j=ys(b=>b.sp==='J'+ci),f=ys(b=>b.sp==='S'+ci),w=ys(b=>b.sp==='W'),d=ys(b=>b.sp==='D'&&(S.db==='in'?b.dp==='L':b.dp==='K')),r=ys(b=>b.sp==='B');
+    if(f.length)L.push(`repisas fijas a ${f.join(', ')}`);if(j.length)L.push(`tiras del hueco a ${j.join(', ')}`);if(w.length)L.push(`repisas móviles a ${w.join(', ')}`);if(d.length)L.push(`base de los cajones a ${d.join(', ')}`);if(r.length)L.push(`barra a ${r.join(', ')}`);return L.length?`Columna ${ci+1}: ${L.join('; ')}.`:''}).filter(Boolean);
   add('Preparar y marcar',['L','R',...divs],['Separa las piezas por número y compáralas con la lista de cortes.','Marca y perfora los costados y divisiones acostados, antes de armar. Es más fácil y sale más parejo.',
     marks.length&&`Alturas en mm desde el piso hasta la cara de abajo de cada pieza${under||nc>1?`. En ${[under&&'los costados',nc>1&&'las divisiones'].filter(Boolean).join(' y ')}, resta ${y0}, porque se apoyan sobre el piso del mueble`:''}:`,...marks,...R.parts.filter(p=>p.nt).map(p=>`${p.name}: ${p.nt}.${p.xp?'':' Haz el hueco antes de armar.'}`),R.doors.length&&'Haz las cazoletas de las puertas con la tabla Perforado de puertas.']);
   add('Unir la base',['L','P','Z',...(over?[]:['T'])],['Trabaja con el mueble acostado sobre su parte trasera, en un piso limpio.',frame&&'Arma primero el marco del zócalo, con los travesaños entre la pieza de delante y la de atrás, y atornilla el piso encima.',`${under?`Atornilla el piso por debajo del costado izquierdo, al ras por fuera${over?'':S.top==='l'?', y el techo encima del costado, desde arriba':', y el techo al costado'}`:`Atornilla al costado izquierdo el piso${S.z?over||S.top==='l'?' y el zócalo':', el zócalo':''}${over||S.top==='l'?'':' y el techo'}${S.top==='l'?'. El techo va encima de ese costado: atorníllalo desde arriba':''}`}. Perfora antes de cada tornillo para no reventar el canto.`,'Los cantos ya pegados van hacia el frente.']);
   S.cols.forEach((c,ci)=>{const last=ci===nc-1,s=has('S'+ci);
-    add(last?(s?`Repisas fijas${nc>1?` de la columna ${ci+1}`:''} y costado derecho`:'Costado derecho'):`Columna ${ci+1}: ${s?'repisas fijas y ':''}división`,['S'+ci,last?'R':'V'+ci],[s&&'Coloca las repisas fijas a las alturas marcadas y atorníllalas desde el costado o la división.',last?'Cierra con el costado derecho y atornilla piso, techo y repisas.':'Coloca la división entre el piso y el techo y atorníllala por arriba y por abajo.',
+    add(last?(s?`Repisas fijas${nc>1?` de la columna ${ci+1}`:''} y costado derecho`:'Costado derecho'):`Columna ${ci+1}: ${s?'repisas fijas y ':''}división`,['S'+ci,'J'+ci,last?'R':'V'+ci],[has('J'+ci)&&(b=>`Coloca de pie las tiras del hueco a las alturas marcadas, metidas ${rd(S.D-b.z-b.d)} mm desde el frente de los costados. Ahí entran los dedos.`)(R.boxes.find(b=>b.sp==='J'+ci)),s&&'Coloca las repisas fijas a las alturas marcadas y atorníllalas desde el costado o la división.',last?'Cierra con el costado derecho y atornilla piso, techo y repisas.':'Coloca la división entre el piso y el techo y atorníllala por arriba y por abajo.',
       s&&ci>0&&'Si por el otro lado de la división ya hay una repisa a la misma altura y no puedes atornillar, usa tarugos o uniones excéntricas.'])});
   if(S.top==='r'){const s=A.find(s=>s.sp.includes('R')&&s.t!=='Preparar y marcar');s?.tx.unshift('Este costado entra debajo del techo: atorníllalo también desde arriba, a través del techo.')}
-  if(over)add('Techo',['T'],['Apoya el techo encima de los costados y atorníllalo desde arriba, al ras por los lados.']);
+  if(over)add('Techo',['T'],['Apoya el techo encima de los costados y atorníllalo desde arriba, al ras por los lados.',roofV(S)&&R.ext.d>S.D+1&&`Por delante sale ${S.t+1} mm, hasta la cara de los frentes.`]);
   if(has('F'))add('Escuadra y fondo',['F'],['Voltea el mueble boca abajo, con ayuda, sobre una manta o cartón para no rayarlo.','Mide las dos diagonales del mueble. Si no son iguales, empuja la esquina de la más larga hasta igualarlas.',...backTx(S)],{back:true});
   const bf=R.boxes.some(b=>b.bf),fr=S.ll||S.lr||S.lt||R.lb;
   if(has('X'))add(fr?bf?'Forro y frente ciego':'Forro exterior':'Frente ciego',['X'],[bf&&'Atornilla el frente ciego al canto del costado, del techo y del piso, al ras por fuera. Avellana los tornillos y tápalos.',fr&&`Presenta el forro alineado con el frente y sujétalo con prensas. Atorníllalo desde dentro del mueble con tornillos de ${Math.floor((2*S.t-5)/5)*5} mm como máximo.`,R.lb&&`El de abajo va atornillado a través del piso${S.ll||S.lr?', entre los laterales del forro':''}${S.pat?'. Las patas se fijan después, sobre él':''}.`]);
@@ -324,12 +341,12 @@ function buildSteps(S,R){
   A.push(...drawerSteps(S,R));
   if(has('D'))add('Rieles y cajones',['U','D'],[has('U')&&'Atornilla primero los suplementos en los lados que llevan bisagras.','Atornilla los rieles al mueble y a la caja, a nivel y a la misma altura en los dos lados. Sigue la ficha del riel.','Mete cada cajón y comprueba que corre sin rozar.'],{up:true});
   if(has('O')){const fl=R.doors.filter(d=>d.dir!=='side').length;add('Puertas',['O','H'],['Coloca las bisagras en las cazoletas y las bases en el costado, a las alturas perforadas.',`Cuelga ${n('O')>1?`las ${n('O')} puertas`:'la puerta'}${two?' con ayuda':''} y ajusta las bisagras hasta que las luces queden iguales.`,fl&&'En las que abren hacia arriba o abajo, sujeta la puerta mientras montas los pistones o compases. No la sueltes antes de probarlos.'])}
-  if(has('Q'))add('Frentes de cajón',['Q'],[R.boxes.some(b=>b.sp==='Q'&&!b.ff)&&'Presenta cada frente con cuñas del grueso de la luz y fíjalo a la caja desde dentro.',R.boxes.some(b=>b.ff)&&`El frente falso va fijo: atorníllalo desde dentro ${ra?'al amarre delantero':'con escuadras a los costados'}.`,'Ajusta antes de apretar del todo.']);
+  if(has('Q'))add('Frentes de cajón',['Q'],[S.hs==='g'&&`Deja ${S.hg} mm libres sobre cada frente: es el hueco para la mano.`,R.boxes.some(b=>b.sp==='Q'&&!b.ff)&&'Presenta cada frente con cuñas del grueso de la luz y fíjalo a la caja desde dentro.',R.boxes.some(b=>b.ff)&&`El frente falso va fijo: atorníllalo desde dentro ${ra&&S.hs!=='g'?'al amarre delantero':'con escuadras a los costados'}.`,'Ajusta antes de apretar del todo.']);
   if(R.sink)add('Colocar la tarja',[],[(!ra||S.lt)&&'Comprueba el hueco con la plantilla que trae tu tarja. Si falta, taladra las cuatro esquinas y corta con caladora.',ra&&'La tina baja entre los dos amarres. Comprueba que pasa sin rozar.','Sella con silicón los cantos de todos los huecos: el agua hincha la melamina.',S.skm==='e'?'Esta tarja se fija por debajo de la cubierta, con sus grapas y adhesivo. La cubierta va antes que la tarja.':'Pon un cordón de silicón bajo la ceja de la tarja, asiéntala y aprieta sus grapas.',S.fo!==false&&S.skb&&'Pasa la tubería por el hueco del fondo. Confirma su sitio con el plomero antes de cortarlo.',`Conecta ${S.skf?'la llave, ':''}el cespol y el desagüe, y prueba con agua antes de cerrar.`]);
   // Dónde va cada agarradera; las que quedan igual se juntan en una línea
   const PL=new Map();for(const b of R.boxes)if(b.mat==='f'&&!b.nopull){const[c,z]=b.mv.slice(1).split('-'),k=(b.front?'Cajones|':'Puertas|')+handleAt(b,S.H);if(!PL.has(k))PL.set(k,new Set());PL.get(k).add(nc>1||S.cols[c].zones.length>1?`${nc>1?`columna ${+c+1}`:''}${nc>1&&S.cols[c].zones.length>1?', ':''}${S.cols[c].zones.length>1?`espacio ${+z+1}`:''}`:'')}
   const pulls=[...PL].map(([k,s])=>{const[a,b]=k.split('|'),w=[...s].filter(Boolean).join('; ');return`${a}${w?` (${w})`:''}: ${b}.`});
-  add('Repisas, agarraderas y revisión',['W','B'],[has('W')&&'Pon los soportes a las alturas marcadas y apoya las repisas móviles.',has('B')&&'Monta la barra para colgar con sus soportes.',R.hw.pull&&`Coloca ${R.hw.pull>1?`las ${R.hw.pull} agarraderas`:'la agarradera'}.`,...pulls,'Abre y cierra todo, revisa que nada roce y que siga firme a la pared.']);
+  add(R.hw.pull?'Repisas, agarraderas y revisión':'Repisas y revisión',['W','B'],[R.hw.push&&`Coloca ${R.hw.push>1?`los ${R.hw.push} pulsadores`:'el pulsador'} y ajústa${R.hw.push>1?'los':'lo'} hasta que cada frente abra con un toque.`,has('W')&&'Pon los soportes a las alturas marcadas y apoya las repisas móviles.',has('B')&&'Monta la barra para colgar con sus soportes.',R.hw.pull&&`Coloca ${R.hw.pull>1?`las ${R.hw.pull} agarraderas`:'la agarradera'}.`,...pulls,'Abre y cierra todo, revisa que nada roce y que siga firme a la pared.']);
   return A;
 }
 // ---------- Secuencia de instalación ----------
@@ -342,7 +359,7 @@ const MODES={rec:['Recomendada','Primero el cuerpo, acostado. Después cajones, 
   col:['Columna por columna','Primero el cuerpo. Después se termina cada columna completa antes de pasar a la siguiente.'],
   own:['Propia','El jefe de instalación decide el orden, pieza por pieza.'],
   free:['Libre','Sin orden fijo. El instalador ve los números y marca lo que va colocando.']};
-const CARC='LRTPZSV',FIX='FIX';
+const CARC='LRTPZSVJ',FIX='FIX';
 function unitsOf(S,R){
   if(R.units)return R.units;const L=[],by=new Map(),cnt={},cx=b=>b.x+b.w/2,colOf=b=>{let i=0;R.cols.forEach((c,j)=>{if(cx(b)>c.x-1)i=j});return i};
   const add=(id,b)=>{let u=by.get(id);if(!u){u={id,sp:b.sp,kind:b.sp[0],bx:[],ci:colOf(b)};by.set(id,u);L.push(u)}u.bx.push(b);b.un=id;return u};
@@ -354,7 +371,7 @@ function unitsOf(S,R){
   const near=(b,k)=>{let r=null,m=1e9;for(const u of L)if(u.kind===k){const dx=Math.max(0,u.x-cx(b),cx(b)-u.x-u.w),dy=Math.max(0,u.y-b.y-b.h/2,b.y+b.h/2-u.y-u.h),d=dx+dy;if(d<m){m=d;r=u}}return r};
   for(const b of R.boxes)if(b.sp[0]==='H'||b.sp[0]==='U'){const u=near(b,b.sp[0]==='H'?'O':'D');if(u){u.bx.push(b);b.un=u.id}else add(b.sp+':0',b)}
   for(const u of L){u.ks=[...new Set(u.bx.filter(b=>b.k).map(b=>b.k))];const s=u.sp;
-    u.name=s==='L'?'Costado izquierdo':s==='R'?'Costado derecho':s==='T'?(u.bx[0].ar||'Techo'):s==='P'?'Piso':s==='Z'?(u.bx[0].tz===1?'Travesaño de zócalo':u.bx[0].tz?'Zócalo trasero':'Zócalo'):s==='F'?'Fondo':s==='G'?u.bx[0].nm:u.kind==='S'?'Repisa fija':u.kind==='V'?'División':u.kind==='X'?(u.bx[0].bf?'Frente ciego':u.h<=S.t+1?(u.y<0?'Forro de abajo':'Forro de arriba'):u.x<0?'Forro izquierdo':'Forro derecho'):u.kind==='D'?(u.bx.some(b=>b.inner)?'Cajón interior':'Caja de cajón'):u.kind==='Q'?'Frente de cajón':u.kind==='O'?'Puerta':u.kind==='W'?'Repisa móvil':u.kind==='B'?'Barra para colgar':'Suplementos';
+    u.name=s==='L'?'Costado izquierdo':s==='R'?'Costado derecho':s==='T'?(u.bx[0].ar||'Techo'):s==='P'?'Piso':s==='Z'?(u.bx[0].tz===1?'Travesaño de zócalo':u.bx[0].tz?'Zócalo trasero':'Zócalo'):s==='F'?'Fondo':s==='G'?u.bx[0].nm:u.kind==='J'?'Tira del hueco':u.kind==='S'?'Repisa fija':u.kind==='V'?'División':u.kind==='X'?(u.bx[0].bf?'Frente ciego':u.h<=S.t+1?(u.y<0?'Forro de abajo':'Forro de arriba'):u.x<0?'Forro izquierdo':'Forro derecho'):u.kind==='D'?(u.bx.some(b=>b.inner)?'Cajón interior':'Caja de cajón'):u.kind==='Q'?'Frente de cajón':u.kind==='O'?'Puerta':u.kind==='W'?'Repisa móvil':u.kind==='B'?'Barra para colgar':'Suplementos';
     u.at='LRTPZFX'.includes(u.kind)?'':`${R.cols.length>1&&u.kind!=='G'?(u.kind==='V'?`entre las columnas ${+s.slice(1)+1} y ${+s.slice(1)+2}`:`columna ${u.ci+1}, `):''}${u.kind==='V'?'':`a ${Math.round(u.y)} mm del piso`}`}
   for(const u of L)if(u.kind==='O'){const v=L.find(v=>v!==u&&v.kind==='O'&&v.id.replace(/-\d+$/,'')===u.id.replace(/-\d+$/,''));if(v)u.name=u.x<v.x?'Puerta izquierda':'Puerta derecha'}
   return R.units=L;
@@ -377,9 +394,9 @@ function early(u,U,on){
 // Orden de las unidades según la secuencia elegida. FIX es el momento de fijar el mueble a la pared.
 function orderOf(S,R,m,own=[]){
   S=noTop(S);
-  const U=unitsOf(S,R),ids=l=>l.map(u=>u.id),of=(...k)=>k.flatMap(x=>U.filter(u=>u.sp===x)),nc=S.cols.length,over=S.top==='over',sh=ci=>U.filter(u=>u.sp==='S'+ci).sort((a,b)=>a.y-b.y);
+  const U=unitsOf(S,R),ids=l=>l.map(u=>u.id),of=(...k)=>k.flatMap(x=>U.filter(u=>u.sp===x)),nc=S.cols.length,over=S.top==='over',sh=ci=>U.filter(u=>u.sp==='S'+ci||u.sp==='J'+ci).sort((a,b)=>a.y-b.y);
   if(m==='own'){const all=orderOf(S,R,'rec'),ok=own.filter((k,i)=>all.includes(k)&&own.indexOf(k)===i);return[...ok,...all.filter(k=>!ok.includes(k))]}
-  const V=U.filter(u=>u.kind==='V'),A=U.filter(u=>u.kind==='S').sort((a,b)=>a.y-b.y||a.x-b.x);let c;
+  const V=U.filter(u=>u.kind==='V'),A=U.filter(u=>u.kind==='S'||u.kind==='J').sort((a,b)=>a.y-b.y||a.x-b.x);let c;
   if(m==='up')c=[...(S.bot==='under'?of('Z','P'):of('P','Z')),...of('L','R'),...V,...A,...of('T')];
   else if(m==='down')c=[...of('T','L','R'),...V,...A.sort((a,b)=>b.y-a.y||a.x-b.x),...of('P','Z')];
   else if(m==='rl'){c=[...of('R','P','Z'),...(over?[]:of('T'))];for(let i=nc-1;i>=0;i--)c.push(...sh(i),...(i?of('V'+(i-1)):[]));c.push(...of('L'),...(over?of('T'):[]))}
@@ -414,7 +431,7 @@ function boxView(R,st){
 function seqSteps(S,R){
   S=noTop(S);const m=seqOf(S),U=unitsOf(S,R),B=buildSteps(S,R),tj=B.filter(s=>s.t==='Colocar la tarja');for(const s of B)if(!s.box)s.un=[...new Set(R.boxes.filter(b=>s.sp.includes(b.sp)).map(b=>b.un))];
   if(m==='rec')return B;
-  const at=t=>B.find(s=>s.t===t),prep=at('Preparar y marcar'),fix=at('Levantar, nivelar y fijar'),end=B[B.length-1],fin={t:'Agarraderas y revisión',un:[],sp:[],tx:end.tx.filter(t=>!/^(Pon los soportes|Monta la barra)/.test(t))},by=new Map(U.map(u=>[u.id,u]));
+  const at=t=>B.find(s=>s.t===t),prep=at('Preparar y marcar'),fix=at('Levantar, nivelar y fijar'),end=B[B.length-1],fin={t:R.hw.pull?'Agarraderas y revisión':'Revisión final',un:[],sp:[],tx:end.tx.filter(t=>!/^(Pon los soportes|Monta la barra)/.test(t))},by=new Map(U.map(u=>[u.id,u]));
   const fx={...fix,t:m==='up'?'Nivelar y fijar':fix.t,tx:m==='up'?[`Pega el mueble a la pared y nivélalo con ${S.pat?'las patas':'cuñas'}.`,S.fo===false&&noBack,S.pat&&`Lleva ${R.hw.leg} patas de ${S.ph} mm, con ${S.ps} tornillo${S.ps>1?'s':''} cada una.`,'Fíjalo a la pared antes de colgar puertas o meter cajones, para que no se vuelque.'].filter(Boolean):fix.tx};
   if(m==='free')return[{...prep,un:prep.un},{...fx,un:[]},...B.filter(s=>s.box),...tj,fin];
   const on=new Set(),body=[],two=S.H>1500,st=B.find(s=>s.sp.includes('X')),low=n=>n[0].toLowerCase()+n.slice(1);
@@ -425,6 +442,7 @@ function seqSteps(S,R){
     const first=!on.size;
     if(CARC.includes(k)){
       if(first)tx.push(m==='up'?'Es la primera pieza. Ponla en su sitio definitivo y a nivel, un poco separada de la pared.':'Es la primera pieza. Trabaja con el mueble acostado sobre su parte trasera, en un piso limpio.');
+      if(k==='J')tx.push(`Va de pie, con la cara de abajo a ${Math.round(u.y)} mm del piso y metida ${Math.round(S.D-u.z-u.d)} mm desde el frente de los costados.`);
       if(k==='S')tx.push(`Va con la cara de abajo a ${Math.round(u.y)} mm del piso.`);
       if(nm)tx.push(`Se atornilla a: ${nm}. Perfora antes de cada tornillo.`);
       if(first||k==='L'||k==='R')tx.push('El canto pegado va hacia el frente.');
@@ -435,7 +453,7 @@ function seqSteps(S,R){
     else if(k==='G')tx.push(`Su lado izquierdo va ${u.x<0?`${Math.round(-u.x)} mm por fuera del costado izquierdo`:`a ${Math.round(u.x)} mm`}, su parte de abajo a ${Math.round(u.y)} y su parte de atrás a ${Math.round(u.z)}, medidos desde la esquina de abajo, a la izquierda y atrás del cuerpo.`,nm?`Se atornilla a: ${nm}.`:'Fíjala a la pared o con escuadras.');
     else if(k==='D')tx.push(u.bx.some(b=>b.sp==='U')&&'Atornilla primero los suplementos en el lado de las bisagras.','Usa la caja ya armada. Atornilla los rieles a nivel, a la misma altura en los dos lados, y comprueba que corre sin rozar.');
     else if(k==='O'){const d=u.bx.find(b=>b.sp==='O');tx.push('Coloca las bisagras en las cazoletas y las bases en el costado.','Cuelga la puerta y ajusta hasta que las luces queden iguales.',d?.flap&&'Sujétala mientras montas los pistones o compases.')}
-    else if(k==='Q')tx.push(u.bx[0].ff?`Va fijo: atorníllalo desde dentro ${railOn(S)?'al amarre delantero':'con escuadras a los costados'}.`:'Preséntalo con cuñas del grueso de la luz y fíjalo a la caja desde dentro. Ajusta antes de apretar del todo.');
+    else if(k==='Q')tx.push(u.bx[0].ff?`Va fijo: atorníllalo desde dentro ${railOn(S)&&S.hs!=='g'?'al amarre delantero':'con escuadras a los costados'}.`:'Preséntalo con cuñas del grueso de la luz y fíjalo a la caja desde dentro. Ajusta antes de apretar del todo.');
     else if(k==='W')tx.push(`Pon los soportes y apóyala con la cara de abajo a ${Math.round(u.y)} mm del piso.`);
     else if(k==='B')tx.push(`Monta los soportes a ${Math.round(u.y)} mm del piso y coloca la barra.`);
     const w=m==='own'?early(u,U,on):[];
