@@ -1,5 +1,16 @@
 [
  {
+  "v": "1.46.0",
+  "f": "2026-12-31",
+  "c": [
+   "Piezas a medida: agrega repisas y paneles del tamaño, color y lugar que quieras, dentro o por fuera del mueble",
+   "Se arrastran en el dibujo de frente y entran en cortes, precio y armado",
+   "El botón Cotas del 3D deja elegir entre todas, con las de adentro, o solo las exteriores",
+   "Las puertas y cajones se abren al tocarlos solo en la vista de Cliente",
+   "En el 3D se ve el cierre suave de puertas y cajones, y puedes elegir el cierre de los cajones de cada mueble"
+  ]
+ },
+ {
   "v": "1.45.0",
   "f": "2026-12-30",
   "c": [
