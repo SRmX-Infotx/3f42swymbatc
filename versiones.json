@@ -1,5 +1,21 @@
 [
  {
+  "v": "1.49.0",
+  "f": "2027-01-01",
+  "c": [
+   "Mueble desde una foto: propone las esquinas y hasta 3 distribuciones para elegir",
+   "Marca en naranja lo que conviene revisar y avisa si la foto está oscura, borrosa, quemada o muy de lado",
+   "Reconoce mejor puertas, cajones y espacios abiertos, también por sus agarraderas"
+  ]
+ },
+ {
+  "v": "1.48.0",
+  "f": "2027-01-01",
+  "c": [
+   "Copiar un mueble desde una foto: marca el frente, escribe las medidas y la app propone las divisiones"
+  ]
+ },
+ {
   "v": "1.47.0",
   "f": "2027-01-01",
   "c": [
