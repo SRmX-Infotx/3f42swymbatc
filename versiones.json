@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.54.0",
+  "f": "2027-01-01",
+  "c": [
+   "La base de los cajones tiene su propio espesor, separado del fondo del mueble, o puede ser de la melamina del cuerpo",
+   "Ya no aparece el aviso Sin fondo en muebles que sí lo llevan"
+  ]
+ },
+ {
   "v": "1.53.0",
   "f": "2027-01-01",
   "c": [

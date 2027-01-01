@@ -41,7 +41,7 @@ const num = (p, l, s = '', ph = '') => {
   if (pinLk() && PMON.test(p)) return '';
   const [o, k] = ref(p),
     z =
-      (/^(q\.(h|ih|hn|rw|tx|ty|oh)|c\.w)$|price$|\.pr\.|rate$|extra$|hrs$|^CT\.pr$|^J\.mn\.[wc]$|^S\.(g[dcm]|pn|skx|skp)$|^W\.w$|^V\.\d+\.w$|^Q\.(h|fr)$/.test(
+      (/^(q\.(h|ih|hn|rw|tx|ty|oh)|c\.w)$|price$|\.pr\.|rate$|extra$|hrs$|^CT\.pr$|^J\.mn\.[wc]$|^S\.(g[dcm]|pn|skx|skp)$|^[SD]\.kb$|^W\.w$|^V\.\d+\.w$|^Q\.(h|fr)$/.test(
         p
       ) &&
         !o[k]) ||
@@ -107,7 +107,8 @@ const SUM = {
   tar: () => (S.sk ? `${S.skn === 2 ? 'Dos tinas' : 'Una tina'}, ${S.skw} × ${S.skd} mm` : 'No lleva'),
   fon: () =>
     S.fo ? `Por ${S.bk === 'in' ? 'dentro' : 'fuera'}, ${S.bg ? 'igual que el cuerpo, ' : ''}${bfOf(S)} mm` : 'Sin fondo',
-  cjs: () => `Laterales por ${S.dl === 'in' ? 'dentro' : 'fuera'}, base ${S.db === 'in' ? 'interna' : 'externa'}`,
+  cjs: () =>
+    `Laterales por ${S.dl === 'in' ? 'dentro' : 'fuera'}, base ${S.db === 'in' ? 'interna' : 'externa'} de ${kbOf(S)} mm`,
   tir: () => {
     const q = cur()[1];
     return hasTr(q) ? 'A tu medida' : 'Automática';
@@ -228,6 +229,16 @@ const hinfo = g =>
   g.hp
     ? `Montaje: ${joinY(g.mt.map(m => `${MOUNT[m][0]} (${MOUNT[m][1]})`))}. Cada hoja pesa unos ${Math.round(g.kg)} kg. ${g.ns ? `Perforado desde el borde izquierdo: ${joinY(g.hp)} mm.` : `Alturas de perforado desde abajo: ${joinY(g.hp)} mm.`}${lift(g)}${HG(g.hg).push ? ' Se abre empujando, sin agarradera.' : ''}${HG(g.hg).zero && !g.ns ? (g.zn ? ' Aquí la puerta no despeja del todo el hueco, por la puerta o el cajón de al lado, o por ir dentro del cuerpo: los cajones interiores sí llevan suplemento en ese lado.' : ' Los cajones interiores no necesitan suplemento.') : ''}`
     : '';
+// Espesor de la base de los cajones. p = S (este mueble) o D (proyectos nuevos)
+function pKb(p) {
+  const o = p === 'S' ? S : G.def;
+  return (
+    chk(p + '.kg', 'Base de la misma melamina del cuerpo', `De ${o.t} mm, el espesor del tablero`) +
+    (o.kg
+      ? ''
+      : num(p + '.kb', 'Espesor de la base de los cajones (mm)', `Vacío = ${o.b} mm, el del tablero de fondo`, String(o.b)))
+  );
+}
 // ---------- Agarraderas ----------
 const fronts = () => R.boxes.filter(b => b.mat === 'f' && !b.nopull && b.mv.slice(1).startsWith(`${sel.c}-${sel.z}-`)),
   tinfo = () => {
@@ -1074,7 +1085,7 @@ function pDesign() {
             S.bk
           )}</div>`
         : ''
-    }${S.fo ? chk('S.bg', 'Mismo espesor que lo demás', S.bg ? `Fondo de ${S.t} mm, de la melamina del cuerpo: ${esc(M(S.cb).name)}` : `Haz el fondo de la misma melamina del cuerpo, de ${S.t} mm`) : ''}${num('S.b', S.fo && !S.bg ? 'Espesor del fondo (mm)' : 'Base de los cajones (mm)', S.fo && !S.bg ? 'También el de la base de los cajones' : 'Espesor del tablero delgado')}<p class="mut">La profundidad del mueble no cambia.</p>`
+    }${S.fo ? chk('S.bg', 'Mismo espesor que lo demás', S.bg ? `Fondo de ${S.t} mm, de la melamina del cuerpo: ${esc(M(S.cb).name)}` : `Haz el fondo de la misma melamina del cuerpo, de ${S.t} mm`) : ''}${S.fo && !S.bg ? num('S.b', 'Espesor del fondo (mm)') : ''}<p class="mut">La profundidad del mueble no cambia.</p>`
   )}
   ${pSink()}
   ${sec(
@@ -1118,14 +1129,14 @@ function pDesign() {
               ['in', 'Por dentro']
             ],
             S.dl
-          )}</div><div class="f w">${lbl('Base de la caja', S.db === 'in' ? 'Entre las cuatro piezas, a 10 mm del borde de abajo' : 'Clavada por debajo, de borde a borde')}${seg(
+          )}</div><div class="f w">${lbl('Base de la caja', S.db === 'in' ? 'Entre las cuatro piezas, a 10 mm del borde de abajo' : 'Por debajo, de borde a borde')}${seg(
             'db',
             [
               ['out', 'Externa'],
               ['in', 'Interna']
             ],
             S.db
-          )}</div>${S.db === 'in' ? num('S.dr', 'Ranura para la base (mm)', `Lo que entra en cada pieza, hasta ${Math.floor(S.t / 2)}. 0 = sin ranura, sobre listones`) : ''}<p class="mut">El ancho y el fondo de la caja no cambian; los cortes de sus piezas, sí.</p>${J.items.length > 1 ? `<div class="row">${btn('djAll', 'Usar en todos los muebles')}</div>` : ''}`
+          )}</div>${pKb('S')}${S.db === 'in' && !kbThick(S) ? num('S.dr', 'Ranura para la base (mm)', `Lo que entra en cada pieza, hasta ${Math.floor(S.t / 2)}. 0 = sin ranura, sobre listones`) : ''}<p class="mut">El ancho y el fondo de la caja no cambian; los cortes de sus piezas, sí.</p>${J.items.length > 1 ? `<div class="row">${btn('djAll', 'Usar en todos los muebles')}</div>` : ''}`
         )
       : ''
   }

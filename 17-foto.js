@@ -893,6 +893,7 @@ function fxMake() {
     b = fx.sup === 'n' ? 0 : Math.max(20, Math.round((fx.b || 0.08) * H)),
     z = fx.sup === 'z' ? Math.min(b, 300) : 0,
     Hb = fx.sup === 'p' ? H - b : H;
+  copyKb(s, G.def);
   Object.assign(s, {
     H: Hb,
     z: fx.sup === 'z' ? z : 0,

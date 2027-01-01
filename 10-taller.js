@@ -233,7 +233,7 @@ function pDef() {
           ['in', 'Por dentro']
         ]) + chk('D.bg', 'Mismo espesor que lo demás', 'El fondo sale de la misma melamina del cuerpo')
       : ''
-  }${num('D.b', d.fo && !d.bg ? 'Espesor del fondo (mm)' : 'Base de los cajones (mm)', d.fo && !d.bg ? 'También el de la base de los cajones' : 'Espesor del tablero delgado')}
+  }${d.fo && !d.bg ? num('D.b', 'Espesor del fondo (mm)') : ''}
   <h3>Apoyo en el piso</h3>${g(
     'sup',
     'Apoyo',
@@ -257,7 +257,7 @@ function pDef() {
   ])}${g('db', 'Base de los cajones', [
     ['out', 'Por debajo'],
     ['in', 'Por dentro']
-  ])}
+  ])}${pKb('D')}
   <h3>Puertas y cajones</h3>${g('hs', 'Cómo se abren', [
     ['', 'Agarradera'],
     ['g', 'Hueco para la mano'],

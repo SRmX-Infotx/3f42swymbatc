@@ -77,6 +77,7 @@ function setP(el, final) {
   if (/^U\./.test(p)) J.mon.fix = true;
   if (el.type === 'checkbox') {
     o[k] = el.checked;
+    if (k === 'kg' && !el.checked) delete o.kg;
     return;
   }
   if (k === 'size') {
@@ -138,6 +139,13 @@ function setP(el, final) {
   if (k === 'rw') {
     o[k] = v > 0 ? r2(Math.min(40, v)) : 0;
     if (final && v > 0) el.value = o[k];
+    return;
+  }
+  if (k === 'kb') {
+    if (v > 0) {
+      o.kb = Math.round(v);
+      if (final) el.value = o.kb = clamp(o.kb, LIM['S.kb']);
+    } else delete o.kb;
     return;
   }
   if (k === 'oh') {
@@ -300,7 +308,7 @@ $('panel').addEventListener('change', e => {
   const au = /^(V\.\d+\.w|W\.w|Q\.(fr|hg))$/.test(t.dataset.p) && ajAuto();
   commit();
   if (au) panel();
-  else if (/^[SD]\.bg$/.test(t.dataset.p)) {
+  else if (/^[SD]\.(bg|kg)$/.test(t.dataset.p)) {
     const i = t.id;
     panel();
     $(i)?.focus({ preventScroll: true });

@@ -183,6 +183,7 @@ const A = {
     s.t = S.t;
     s.b = S.b;
     s.bg = S.bg;
+    copyKb(s, S);
     s.fo = S.fo;
     for (const k of ['dl', 'db', 'dr', 'bk', 'dpos', 'sc', 'hs', 'hg']) s[k] = S[k];
     s.W = +w;
@@ -226,6 +227,7 @@ const A = {
     s.t = S.t;
     s.b = S.b;
     s.bg = S.bg;
+    copyKb(s, S);
     s.fo = S.fo;
     pushI(s, [[w, sd === 'r' ? e[1] - W : e[0], y]]);
     J.cur = J.items.length - 1;
@@ -520,7 +522,11 @@ const A = {
     note = 'Color cambiado en todos los muebles con forro.';
   },
   djAll() {
-    for (const s of J.items) for (const k of ['dl', 'db', 'dr', 'sc']) s[k] = S[k];
+    const o = { ...S };
+    for (const s of J.items) {
+      for (const k of ['dl', 'db', 'dr', 'sc']) s[k] = S[k];
+      copyKb(s, o);
+    }
     note = 'Cajones cambiados en todos los muebles.';
   },
   sup(c, q, v) {
@@ -715,6 +721,7 @@ const A = {
       s.t = S.t;
       s.b = S.b;
       s.bg = S.bg;
+      copyKb(s, S);
       s.fo = S.fo;
       for (const k of ['dl', 'db', 'dr', 'bk', 'dpos', 'sc', 'hs', 'hg']) s[k] = S[k];
       for (const k of ['cb', 'cf']) if (!G.mats.some(m => m.id === s[k])) s[k] = S[k];
@@ -1473,6 +1480,7 @@ const B = {
   dfS() {
     const d = G.def;
     for (const k of ['t', 'b', 'bg', 'fo', 'bk', 'bot', 'dl', 'db', 'sc', 'hs', 'cb', 'cf']) d[k] = S[k];
+    copyKb(d, S);
     d.top = S.top === 'over' ? 'over' : 'in';
     d.sup = S.pat ? 'p' : S.z ? 'z' : d.sup;
     if (S.pat) d.ph = S.ph;

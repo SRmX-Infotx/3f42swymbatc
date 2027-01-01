@@ -17,7 +17,7 @@ const unit = p => {
     return { p, i, s: J.items[i], r, E, w: E.x1 - E.x0, h: E.y1 + r.lg, d: E.d };
   },
   onWall = (w = mw) => J.mon.pl.filter(p => p.w === w).map(unit);
-const weight = u => Math.round(u.r.parts.reduce((a, p) => a + p.q * p.L * p.A * (p.mat === 'fondo' ? u.s.b : u.s.t), 0) * 6.8e-7);
+const weight = u => Math.round(u.r.parts.reduce((a, p) => a + p.q * p.L * p.A * (p.mat === 'fondo' ? p.th || u.s.b : u.s.t), 0) * 6.8e-7);
 function syncMon() {
   const m = (J.mon ??= { walls: [{ name: 'Pared 1', w: 0 }], pl: [] }),
     ids = new Set(),

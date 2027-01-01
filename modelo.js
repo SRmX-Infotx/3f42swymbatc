@@ -317,6 +317,9 @@ const lbOn = S => !!S.lb && (S.pat || !S.z);
 // El techo tapa el costado d (l o r): S.top = in, ninguno; over, los dos; l o r, solo ese
 // Espesor del fondo: con bg es otra hoja de la melamina del cuerpo. S.b sigue siendo el de la base de los cajones
 const bfOf = S => (S.bg ? S.t : S.b);
+// Base de los cajones: kg = de la melamina del cuerpo; kb = espesor propio en mm; sin ellos, el mismo tablero delgado del fondo
+const kbOf = S => (S.kg ? S.t : S.kb ? Math.min(25, Math.max(3, S.kb)) : S.b),
+  kbThick = S => !!(S.kg || S.kb) && kbOf(S) >= 12; // gruesa: va atornillada, sin ranura
 const topOn = (S, d) => S.top === 'over' || S.top === d;
 // ---------- Tarja ----------
 // Con una sola columna, el techo puede ser dos amarres de canto; con varias, va completo y con hueco
@@ -467,7 +470,7 @@ function calc(S, C, HL = newHinges()) {
   const vV = S.vg === 'v',
     vH = S.vg === 'h';
   const { W, H, D, t } = S,
-    bt = S.b,
+    bt = kbOf(S),
     fo = S.fo !== false,
     bkIn = fo && S.bk === 'in',
     b = fo ? bfOf(S) : 0,
@@ -610,13 +613,14 @@ function calc(S, C, HL = newHinges()) {
     pk = part('Fondo', H - z - 4, W - 4, bm);
     box(2, z + 2, 0, W - 4, H - z - 4, b, 'k', 'y', { sp: 'F', k: pk });
   }
-  if (fo && S.bg) hw.screw += Math.ceil((2 * (W + Hi)) / 250);
-  else warn.push('Sin fondo, el mueble puede descuadrarse. Fíjalo bien a la pared o refuérzalo con escuadras.');
+  if (fo) {
+    if (S.bg) hw.screw += Math.ceil((2 * (W + Hi)) / 250);
+  } else warn.push('Sin fondo, el mueble puede descuadrarse. Fíjalo bien a la pared o refuérzalo con escuadras.');
   // Caja de cajón: x,y = esquina exterior de la caja; zf = cara interior del frente
   // dp = pieza de la caja: L y R laterales, F frente, B trasera, K base, N frente de cajón interior
   const dIn = S.dl === 'in',
     bIn = S.db === 'in',
-    rn = bIn ? Math.min(S.dr, Math.floor(t / 2)) : 0,
+    rn = bIn && !kbThick(S) ? Math.min(S.dr, Math.floor(t / 2)) : 0,
     lift = bIn ? 0 : Math.max(0, bt - 10),
     dT = [dIn ? 0 : t, dIn ? t : 0]; // laterales por dentro: el frente y la trasera pasan de lado a lado. rn = ranura
   // lift: con una base externa gruesa, la caja sube para no rozar lo que tiene debajo
@@ -643,11 +647,12 @@ function calc(S, C, HL = newHinges()) {
         part('Lateral de cajón', sl - 2 * iz, bh, S.cb, 1, 0, 2 * n),
         part('Frente y trasera de caja', bw - 2 * ix, bh, S.cb, 1, 0, 2 * n),
         bIn
-          ? part('Base de cajón', bw - 2 * t + 2 * rn, sl - 2 * t + 2 * rn, 'fondo', 0, 0, n)
-          : part('Base de cajón', bw, sl, 'fondo', 0, 0, n)
+          ? part('Base de cajón', bw - 2 * t + 2 * rn, sl - 2 * t + 2 * rn, S.kg ? S.cb : 'fondo', 0, 0, n)
+          : part('Base de cajón', bw, sl, S.kg ? S.cb : 'fondo', 0, 0, n)
       ];
+    if (S.kb && !S.kg) parts.find(p => p.k === K[2]).th = bt;
     hw.slide[sl] = (hw.slide[sl] || 0) + n;
-    hw.screw += 12 * n;
+    hw.screw += (kbThick(S) ? 20 : 12) * n;
     return K;
   };
   // Patas: levantan el cuerpo sin cambiar ninguna pieza. Dos filas, una pata cada 900 mm como máximo; y < 0 porque van por debajo
@@ -1268,7 +1273,7 @@ function project(J, G) {
         ea: p.ea,
         q: p.q * S.q,
         mat: m,
-        th: m === 'fondo' ? S.b : S.t,
+        th: m === 'fondo' ? p.th || S.b : S.t,
         cL: p.L - G.cut.canto * p.ea,
         cA: p.A - G.cut.canto * p.el,
         k: p.k,
@@ -1805,7 +1810,8 @@ function drawerSteps(S, R) {
   const T = new Map(),
     dIn = S.dl === 'in',
     bIn = S.db === 'in',
-    g = Math.min(S.dr, Math.floor(S.t / 2));
+    thick = kbThick(S),
+    g = thick ? 0 : Math.min(S.dr, Math.floor(S.t / 2));
   for (const u of unitsOf(S, R))
     if (u.kind === 'D') {
       const B = u.bx.filter(b => b.dp),
@@ -1858,13 +1864,15 @@ function drawerSteps(S, R) {
         step('une tres lados', all.slice(0, i), [
           rep,
           g > 0 &&
-            `Antes de armar, haz en las cuatro piezas una ranura de ${g} mm de hondo, a 10 mm del borde de abajo y del grueso de la base (${S.b} mm).`,
+            `Antes de armar, haz en las cuatro piezas una ranura de ${g} mm de hondo, a 10 mm del borde de abajo y del grueso de la base (${kbOf(S)} mm).`,
           unir
         ]);
         step('pon la base y cierra la caja', all.slice(i), [
           g > 0
             ? `Desliza la base en la ranura y cierra con ${dIn ? 'la trasera' : 'el último lateral'}.`
-            : 'La base va por dentro, entre las cuatro piezas: apóyala en listones atornillados a 10 mm del borde de abajo.',
+            : thick
+              ? 'La base va por dentro, entre las cuatro piezas, a 10 mm del borde de abajo: atorníllala desde fuera por los cuatro lados.'
+              : 'La base va por dentro, entre las cuatro piezas: apóyala en listones atornillados a 10 mm del borde de abajo.',
           sq
         ]);
       } else {
@@ -1873,7 +1881,11 @@ function drawerSteps(S, R) {
           all.filter(k => k !== 'K'),
           [rep, unir]
         );
-        step('clava la base', ['K'], [sq, 'Clava la base por debajo, de borde a borde.']);
+        step(
+          thick ? 'atornilla la base' : 'clava la base',
+          ['K'],
+          [sq, `${thick ? 'Atornilla' : 'Clava'} la base por debajo, de borde a borde.`]
+        );
       }
       if (N) step('fija el frente', ['N'], ['Fija el frente del cajón interior desde dentro de la caja.']);
       step(

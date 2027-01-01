@@ -49,6 +49,7 @@ const nameOf = g => (g.mat === 'fondo' ? 'Fondo' : M(g.mat).name) + ` ${g.th} mm
 const LIM = {
   'D.t': [12, 36],
   'D.b': [3, 18],
+  'D.kb': [3, 25],
   'D.z': [20, 300],
   'D.ph': [20, 400],
   'D.W': [200, 4000],
@@ -95,6 +96,7 @@ const LIM = {
   'S.D': [150, 1200],
   'S.t': [12, 36],
   'S.b': [3, 18],
+  'S.kb': [3, 25],
   'S.z': [0, 300],
   'S.ph': [20, 400],
   'S.pn': [0, 24],
@@ -165,6 +167,7 @@ function cleanS(o) {
   r.dpos = ['over', 'inset'].includes(o.dpos) ? o.dpos : '';
   r.fo = o.fo !== false;
   r.bg = !!o.bg;
+  copyKb(r, o);
   r.bk = o.bk === 'in' ? 'in' : 'out';
   r.dl = o.dl === 'in' ? 'in' : 'out';
   r.db = o.db === 'in' ? 'in' : 'out';
@@ -412,6 +415,13 @@ const DEFS = {
   hs: ['', 'g', 'p'],
   sc: ['', 'y', 'n']
 };
+// Base de los cajones, de un mueble a otro. Sin ajuste propio no se guarda nada
+function copyKb(to, from) {
+  delete to.kb;
+  delete to.kg;
+  if (+from.kb > 0) to.kb = Math.round(clamp(+from.kb, LIM['S.kb']));
+  if (from.kg) to.kg = true;
+}
 function cleanD(o) {
   const r = newG().def;
   if (!o || typeof o !== 'object') return r;
@@ -419,6 +429,7 @@ function cleanD(o) {
   for (const k of ['t', 'b', 'ph', 'W', 'H', 'D']) r[k] = Math.round(numIn(o[k], LIM['D.' + k], r[k]));
   if (+o.z > 0) r.z = Math.round(clamp(+o.z, LIM['D.z']));
   for (const k of ['cb', 'cf']) if (isId(o[k])) r[k] = String(o[k]);
+  copyKb(r, o);
   return r;
 }
 // Pone en un mueble recién creado los valores del taller. Lo que distingue a cada modelo se respeta: un colgado no recibe zócalo y uno sin agarraderas sigue así
@@ -427,6 +438,7 @@ function withD(s, n) {
     P = PRESETS[n] || {},
     has = k => Object.hasOwn(P, k);
   for (const k of ['t', 'b', 'bg', 'fo', 'bk', 'bot', 'dl', 'db', 'sc']) s[k] = d[k];
+  copyKb(s, d);
   for (const k of ['top', 'hs']) if (!has(k)) s[k] = d[k];
   if (s.sk) s.top = 'in';
   if (s.hs === 'g' && s.top === 'over' && !s.sk) s.tv = true;

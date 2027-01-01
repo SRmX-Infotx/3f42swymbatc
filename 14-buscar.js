@@ -103,6 +103,12 @@ const FI = [
   ['Diseño', 'Forro exterior', 'panel lateral tapa costado vista base abajo colgado alacena', { t: 'd', d: 'x', s: 'for' }],
   ['Diseño', 'Puertas por dentro o por fuera de las paredes', 'posicion embutida sobrepuesta', { t: 'd', d: 'x', s: 'luz' }],
   ['Diseño', 'Luz entre puertas y cajones', 'separacion holgura espacio milimetros', { t: 'd', d: 'x', s: 'luz' }],
+  [
+    'Diseño',
+    'Cambiar el espesor de la base de los cajones',
+    'grosor fondo cajon 3 6 9 mm triplay melamina',
+    { t: 'd', d: 'x', s: 'cjs', k: 'cj' }
+  ],
   ['Diseño', 'Cómo se arman los cajones', 'laterales base interna externa ranura caja', { t: 'd', d: 'x', s: 'cjs', k: 'cj' }],
   ['Diseño', 'Añadir otro mueble al proyecto', 'cocina conjunto varios modulo', { t: 'd', d: 'm', f: '[data-a=adding]' }],
   ['Diseño', 'Duplicar o quitar un mueble', 'copiar borrar eliminar', { t: 'd', d: 'm', f: '[data-a=dupI]' }],

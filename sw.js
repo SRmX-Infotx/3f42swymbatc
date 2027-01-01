@@ -1,5 +1,5 @@
 // Guarda la app para usarla sin internet. Al cambiar un archivo, cambia también V, version.js y versiones.json.
-const V = 'taller-melamina-2027-01-01T15:49:29+01:00',
+const V = 'taller-melamina-2027-01-01T16:20:03+01:00',
   FONTS = 'taller-melamina-fuentes',
   STATE = 'taller-melamina-estado',
   F = [
