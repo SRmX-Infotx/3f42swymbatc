@@ -93,7 +93,7 @@ function migrate(o){
 }
 const newJ=(...it)=>({name:'Proyecto nuevo',client:'',num:'',extra:0,rt:null,mg:null,asg:[],wn:'',wc:false,items:it,cur:0,frozen:null,key:uid(),upd:Date.now(),mn:cleanMn()});
 function store(){if(wk){wkStore();return}try{localStorage.setItem(KEY,JSON.stringify({J,G,saved}));full=false}catch{full=true}}
-function commit(){let j=JSON.stringify(J);if(j!==hist[hi]){if(hist.length){J.upd=Date.now();delete J.demo;j=JSON.stringify(J)}hist=hist.slice(Math.max(0,hi-60),hi+1);hist.push(j);hi=hist.length-1}store();btns()}
+function commit(){if(wk?.j&&finger(J)!==wk.h)wkBack();let j=JSON.stringify(J);if(j!==hist[hi]){if(hist.length){J.upd=Date.now();delete J.demo;j=JSON.stringify(J)}hist=hist.slice(Math.max(0,hi-60),hi+1);hist.push(j);hi=hist.length-1}store();btns()}
 const btns=()=>{$('undo').disabled=hi<1;$('redo').disabled=hi>=hist.length-1};
 const cur=()=>{sel.c=clamp(sel.c,[0,S.cols.length-1]);const c=S.cols[sel.c];sel.z=clamp(sel.z,[0,c.zones.length-1]);return[c,c.zones[sel.z]]};
 const zone=()=>{cur();return R.cols[sel.c].zones[sel.z]};
@@ -150,7 +150,7 @@ function draw(){
   });
   xpF(R,true,xc);o+=sinkF(R,r);
   const gn=gapN();
-  R.cols.forEach((c,ci)=>c.zones.forEach((q,zi)=>{const on=ci===sel.c&&zi===sel.z&&(gn<0||!seen(sq)),qs=S.cols[ci].zones[zi];
+  if(!wk){R.cols.forEach((c,ci)=>c.zones.forEach((q,zi)=>{const on=ci===sel.c&&zi===sel.z&&(gn<0||!seen(sq)),qs=S.cols[ci].zones[zi];
     o+=r(q.x,q.y,q.w,q.h,'transparent',`class="z" data-c="${ci}" data-z="${zi}" ${on?'stroke="#ffd23f" stroke-width="4"':''}`);
     if(seen(qs))gapsQ(qs,q).forEach((g,i)=>{const on=ci===sel.c&&zi===sel.z&&i===gn;o+=r(q.x,q.y1+g.lo,q.w,g.hi-g.lo,'transparent',`class="z" data-c="${ci}" data-z="${zi}" data-g="${i}" ${on?'stroke="#ffd23f" stroke-width="4"':''}`)})}));
   // repisas fijas junto al espacio elegido: también se arrastran
@@ -173,13 +173,15 @@ function draw(){
       o+=`<rect x="${X(h.x)-3}" y="${Y(h.y+h.h)-3}" width="${h.w*k+6}" height="${h.h*k+6}" rx="4" fill="none" stroke="#ffd23f" stroke-width="${on?3:2}" pointer-events="none"/><rect class="g h" data-h3="${i}" x="${cx-ww/2}" y="${cy-hh/2}" width="${ww}" height="${hh}" fill="transparent"/>`;
       if(on){const t=`${Math.round(h.cx)} del ${b.door?'canto':'borde'}, ${Math.round(h.cy)} de abajo`,tw=t.length*7.2+16,tx=clamp(cx,[tw/2+4,w-tw/2-4]),ty=cy-hh/2-20<16?cy+hh/2+18:cy-hh/2-18;o+=`<g pointer-events="none"><rect x="${tx-tw/2}" y="${ty-13}" width="${tw}" height="26" rx="4" fill="#ffd23f"/><text style="fill:#141a33" x="${tx}" y="${ty+5}">${t}</text></g>`}});
   }
-  o+=xpHit(X,Y,k);
+  o+=xpHit(X,Y,k);}
   const ln=(a,b,c,d)=>`<path d="M${a} ${b}L${c} ${d}" stroke="#fff" stroke-width="1.5"/>`,yb=gd+13,xl=X(E.x0)-14;
   o+=ln(X(E.x0),yb,X(E.x1),yb)+ln(X(E.x0),yb-5,X(E.x0),yb+5)+ln(X(E.x1),yb-5,X(E.x1),yb+5)+`<text x="${X((E.x0+E.x1)/2)}" y="${yb+17}">${TW} mm de ancho${TW>S.W?S.xp?.length?' en total':' con forro':''}, ${S.D} de fondo</text>`;
   o+=ln(xl,gd,xl,Y(E.y1))+ln(xl-5,gd,xl+5,gd)+ln(xl-5,Y(E.y1),xl+5,Y(E.y1))+`<text transform="translate(${xl-8} ${(gd+Y(E.y1))/2}) rotate(-90)">${E.y1+R.lg} mm${S.pat?' con patas':''}</text>`;
   if(S.cols.length>1)R.cols.forEach(c=>o+=`<text x="${X(c.x+c.w/2)}" y="${Y(E.y1)-8}">${c.w}</text>`);
   sv.innerHTML=o;
 }
+// En el enlace del empleado el dibujo es solo para ver. Lo único que se puede tocar es un mueble de la pared, para saber cuál es
+for(const n of['pointerdown','click'])$('front').addEventListener(n,e=>{if(wk&&e.target.dataset.u===undefined)e.stopImmediatePropagation()},true);
 $('front').addEventListener('click',e=>{const d=e.target.dataset;if(d.c===undefined)return;const G=d.g===undefined?-1:+d.g;sel={c:+d.c,z:+d.z,g:G>=0&&sel.c===+d.c&&sel.z===+d.z&&sel.g===G?-1:G};tab='d';ds='e';draw();panel();const p=$('panel');p.scrollTop+=$('esp').getBoundingClientRect().top-p.getBoundingClientRect().top-66});
 // ---------- Huecos entre repisas ----------
 // Cada repisa móvil parte el espacio en huecos, contados de abajo hacia arriba. sel.g es el elegido; -1, todo el espacio
@@ -2335,7 +2337,12 @@ async function bootWork(s){
   wk={e:isId(o.w.e)?String(o.w.e):'',n:str(o.w.n,60),r:Object.hasOwn(ROLE,o.w.r)?o.w.r:'t',d:isDay(o.w.d),f:isDay(o.w.f),t:str(o.w.t,800),u:{}};
   tab='m';ms=wk.r==='i'?'u':'a';vm='i';refresh();
   const m=wkAll()[J.key];if(m){for(const p of J.mon.pl){const v=m.u&&Object.hasOwn(m.u,pkey(p))?m.u[pkey(p)]:null;if(Array.isArray(v)){wk.u[pkey(p)]=[v[0]?1:0,v[1]?1:0];p.arm=!!v[0];p.ok=!!v[1]}}for(const s of J.items){const q=m.q&&Object.hasOwn(m.q,s.id)?m.q[s.id]:null;if(q&&s.seq&&q.m===s.seq.m&&Array.isArray(q.ok))s.seq.ok=q.ok.filter(x=>typeof x==='string').slice(0,400)}}
-  $('name').readOnly=true;document.title=J.name;refresh();panel();syncView();commit();if(!is3)go3();
+  $('name').readOnly=true;document.title=J.name;refresh();wk.j=structuredClone({items:J.items,mon:J.mon});wk.h=finger(J);panel();syncView();commit();if(!is3)go3();
+}
+// Vuelve al diseño que se recibió. Solo se conservan las marcas de avance
+function wkBack(){
+  const n=structuredClone(wk.j),q=new Map(J.items.map(s=>[s.id,s.seq?.ok])),p=new Map(J.mon.pl.map(x=>[pkey(x),x]));for(const s of n.items)if(s.seq&&q.get(s.id))s.seq.ok=q.get(s.id);for(const x of n.mon.pl){const a=p.get(pkey(x));if(a){x.arm=a.arm;x.ok=a.ok}}
+  J.items=n.items;J.mon=n.mon;refresh();
 }
 function pWork(){
   const both=wk.r==='t',n=total(J),steps=ms==='u'&&sst>=0&&setSteps()[sst];

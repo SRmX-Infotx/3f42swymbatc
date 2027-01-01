@@ -1,5 +1,19 @@
 [
  {
+  "v": "1.52.2",
+  "f": "2027-01-01",
+  "c": [
+   "Enlace del empleado: el diseño ya no se puede cambiar, solo verlo y marcar el avance"
+  ]
+ },
+ {
+  "v": "1.52.1",
+  "f": "2027-01-01",
+  "c": [
+   "Equipo: las fechas Empieza y Termina ya no se enciman en iPad y iPhone"
+  ]
+ },
+ {
   "v": "1.52.0",
   "f": "2027-01-01",
   "c": [
