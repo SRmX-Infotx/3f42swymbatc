@@ -932,7 +932,7 @@ function quotePdf() {
       `Melamina de ${s.t} mm: ${M(s.cb).name}${s.cf !== s.cb && bx.some(o => o.mat === 'f') ? `, frentes en ${M(s.cf).name}` : ''}`,
       [
         pl(nd, 'puerta', 'puertas') &&
-          pl(nd, 'puerta', 'puertas') + (zs.filter(q => q.k === 'door').every(q => HG(q.hg).soft) ? ' con cierre suave' : ''),
+          pl(nd, 'puerta', 'puertas') + (zs.filter(q => q.k === 'door').every(q => doorH(s, q).soft) ? ' con cierre suave' : ''),
         pl(nc, 'cajón', 'cajones'),
         pl(ns, 'repisa móvil', 'repisas móviles'),
         pl(nb, 'barra para colgar', 'barras para colgar'),

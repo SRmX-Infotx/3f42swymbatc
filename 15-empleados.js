@@ -246,7 +246,10 @@ const base = () => location.origin + location.pathname;
 // Lo que recibe el empleado: diseño, colores y herrajes. Nada de precios, horas ni ganancias
 function jobData(j, a) {
   const ms = new Set(j.items.flatMap(s => [s.cb, s.cf, s.cl, ...(s.xp || []).map(p => p.m)])),
-    hs = new Set([G.hw.hinge, ...j.items.flatMap(s => s.cols.flatMap(c => c.zones.map(q => q.hg)))]),
+    hs = new Set([
+      G.hw.hinge,
+      ...j.items.flatMap(s => s.cols.flatMap(c => c.zones.flatMap(q => [q.hg, pushH(s, q, G.hinges, G.hw.hinge)])))
+    ]),
     e = EM(a.e);
   return {
     v: 1,

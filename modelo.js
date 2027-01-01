@@ -58,6 +58,7 @@ const newG = () => ({
     db: 'out',
     hs: '',
     sc: '',
+    sd: '',
     W: 900,
     H: 900,
     D: 450
@@ -446,7 +447,15 @@ const opOf = (S, q) => (q?.os ? (q.os === 'a' ? '' : q.os) : S.hs),
   ghOf = (S, q) => (q?.oh > 0 ? Math.min(50, Math.max(20, q.oh)) : S.hg || 35);
 const zsOf = S => S.cols.flatMap(c => c.zones),
   anyG = S => (zsOf(S).some(q => q.os) ? zsOf(S).some(q => q.k !== 'open' && opOf(S, q) === 'g') : S.hs === 'g');
-const pushH = (S, q, H) => q.hg || (opOf(S, q) === 'p' && H.find(h => h.push)?.id) || '',
+// Cierre de las puertas: S.sd = y suave | n normal | '' el de la bisagra del taller. softH busca una bisagra de ese tipo que sirva para el espesor; si la del taller ya lo es, ''
+const softH = (S, H, def, soft) => {
+  const d = hingeIn(H, '', def),
+    ok = h => !!h.soft === soft && !h.push;
+  return ok(d) ? '' : (H.find(h => ok(h) && S.t >= h.tmin && S.t <= h.tmax) || H.find(ok))?.id || '';
+};
+// Bisagra de una puerta: la suya; si se abre al empujar, una con pulsador; si no, la del cierre elegido. '' = la del taller
+const pushH = (S, q, H, def) =>
+    q.hg || (opOf(S, q) === 'p' ? H.find(h => h.push)?.id || '' : S.sd ? softH(S, H, def, S.sd === 'y') : ''),
   HB = 25; // HB: lo que la tira queda metida detrás de los frentes, para los dedos
 const roofV = S => !!S.tv && anyG(S) && S.top === 'over' && !S.sk; // el techo sale hasta la cara de los frentes
 function calc(S, C, HL = newHinges()) {
@@ -772,7 +781,7 @@ function calc(S, C, HL = newHinges()) {
         );
       const tr = q.to || q.tp || q.ty || q.tq || q.tx ? { o: q.to, p: q.tp, y: q.ty, q: q.tq, x: q.tx } : undefined;
       const di = q.k === 'door' ? ins : 0,
-        hg = hingeIn(HL, pushH(S, q, HL), C.hinge),
+        hg = hingeIn(HL, pushH(S, q, HL, C.hinge), C.hinge),
         busy = [],
         zl = hg.zero && !inset && (!ci || !frontAt(ci - 1, y, top)),
         zr = hg.zero && !inset && (ci === nc - 1 || !frontAt(ci + 1, y, top)),

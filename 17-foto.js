@@ -894,6 +894,7 @@ function fxMake() {
     z = fx.sup === 'z' ? Math.min(b, 300) : 0,
     Hb = fx.sup === 'p' ? H - b : H;
   copyKb(s, G.def);
+  copySd(s, G.def);
   Object.assign(s, {
     H: Hb,
     z: fx.sup === 'z' ? z : 0,

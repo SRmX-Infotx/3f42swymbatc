@@ -184,6 +184,7 @@ const A = {
     s.b = S.b;
     s.bg = S.bg;
     copyKb(s, S);
+    copySd(s, S);
     s.fo = S.fo;
     for (const k of ['dl', 'db', 'dr', 'bk', 'dpos', 'sc', 'hs', 'hg']) s[k] = S[k];
     s.W = +w;
@@ -228,6 +229,7 @@ const A = {
     s.b = S.b;
     s.bg = S.bg;
     copyKb(s, S);
+    copySd(s, S);
     s.fo = S.fo;
     pushI(s, [[w, sd === 'r' ? e[1] - W : e[0], y]]);
     J.cur = J.items.length - 1;
@@ -478,6 +480,24 @@ const A = {
   sc(c, q, v) {
     S.sc = v;
   },
+  sd(c, q, v) {
+    if (v) S.sd = v;
+    else delete S.sd;
+    for (const z of zsOf(S)) if (z.k === 'door') z.hg = '';
+  },
+  zsd(c, q, v) {
+    const n = HG('');
+    q.hg = '';
+    if (!!doorH(S, q).soft !== (v === 'y')) q.hg = softH(S, G.hinges, G.hw.hinge, v === 'y') || n.id;
+  },
+  sdAll() {
+    const o = { sd: S.sd };
+    for (const s of J.items) {
+      copySd(s, o);
+      if (s !== S) for (const z of zsOf(s)) if (z.k === 'door') z.hg = '';
+    }
+    note = 'Cierre cambiado en todos los muebles.';
+  },
   hs(c, q, v) {
     S.hs = v;
     zsOf(S).forEach(clrO);
@@ -722,6 +742,7 @@ const A = {
       s.b = S.b;
       s.bg = S.bg;
       copyKb(s, S);
+      copySd(s, S);
       s.fo = S.fo;
       for (const k of ['dl', 'db', 'dr', 'bk', 'dpos', 'sc', 'hs', 'hg']) s[k] = S[k];
       for (const k of ['cb', 'cf']) if (!G.mats.some(m => m.id === s[k])) s[k] = S[k];
@@ -816,7 +837,11 @@ const expJ = J => {
       app: APP,
       J: { ...J, frozen: null, asg: [] },
       mats: G.mats.filter(m => ids.has(m.id)),
-      hinges: G.hinges.filter(h => J.items.some(s => s.cols.some(c => c.zones.some(q => q.hg === h.id))))
+      hinges: G.hinges.filter(h =>
+        J.items.some(s =>
+          s.cols.some(c => c.zones.some(q => q.hg === h.id || (q.k === 'door' && pushH(s, q, G.hinges, G.hw.hinge) === h.id)))
+        )
+      )
     })
   );
 };
@@ -1481,6 +1506,7 @@ const B = {
     const d = G.def;
     for (const k of ['t', 'b', 'bg', 'fo', 'bk', 'bot', 'dl', 'db', 'sc', 'hs', 'cb', 'cf']) d[k] = S[k];
     copyKb(d, S);
+    d.sd = S.sd || '';
     d.top = S.top === 'over' ? 'over' : 'in';
     d.sup = S.pat ? 'p' : S.z ? 'z' : d.sup;
     if (S.pat) d.ph = S.ph;

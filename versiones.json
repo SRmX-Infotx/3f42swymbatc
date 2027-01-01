@@ -1,5 +1,12 @@
 [
  {
+  "v": "1.55.0",
+  "f": "2027-01-01",
+  "c": [
+   "Cierre suave de las puertas: se elige en cada mueble, en cada espacio o para los proyectos nuevos, y se ve al cerrarlas en la vista Cliente"
+  ]
+ },
+ {
   "v": "1.54.0",
   "f": "2027-01-01",
   "c": [

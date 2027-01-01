@@ -113,7 +113,7 @@ const SUM = {
     const q = cur()[1];
     return hasTr(q) ? 'A tu medida' : 'Automática';
   },
-  bis: () => `${HG(pushH(S, cur()[1], G.hinges)).name}, ${zone().hp?.length || 0} por hoja`,
+  bis: () => `${doorH(S, cur()[1]).name}, ${zone().hp?.length || 0} por hoja`,
   pro: () => J.name,
   ver: () => (newV ? 'Hay una nueva' : APP),
   mats: () => `${G.mats.length} melaminas`,
@@ -229,6 +229,48 @@ const hinfo = g =>
   g.hp
     ? `Montaje: ${joinY(g.mt.map(m => `${MOUNT[m][0]} (${MOUNT[m][1]})`))}. Cada hoja pesa unos ${Math.round(g.kg)} kg. ${g.ns ? `Perforado desde el borde izquierdo: ${joinY(g.hp)} mm.` : `Alturas de perforado desde abajo: ${joinY(g.hp)} mm.`}${lift(g)}${HG(g.hg).push ? ' Se abre empujando, sin agarradera.' : ''}${HG(g.hg).zero && !g.ns ? (g.zn ? ' Aquí la puerta no despeja del todo el hueco, por la puerta o el cajón de al lado, o por ir dentro del cuerpo: los cajones interiores sí llevan suplemento en ese lado.' : ' Los cajones interiores no necesitan suplemento.') : ''}`
     : '';
+// Cierre suave o normal: de todo el mueble (Detalles) o solo de las puertas del espacio q
+const CIERRES = [
+  ['', 'Según la bisagra'],
+  ['y', 'Suave'],
+  ['n', 'Normal']
+];
+function pClose(q) {
+  const D = zsOf(S).filter(z => z.k === 'door'),
+    no = G.hinges.some(h => h.soft && !h.push)
+      ? ''
+      : 'No hay bisagras con cierre suave en tu taller. Agrega una en Herrajes y holguras';
+  if (!D.length) return '';
+  if (q) {
+    const h = doorH(S, q);
+    return opOf(S, q) === 'p' || h.push
+      ? ''
+      : segO(
+          'zsd',
+          q.d === 2 && q.dir === 'side' ? 'Cierre de estas puertas' : 'Cierre de esta puerta',
+          no || `Bisagra: ${esc(h.name)}`,
+          CIERRES.slice(1),
+          h.soft ? 'y' : 'n'
+        );
+  }
+  const L = [...new Set(D.filter(z => opOf(S, z) !== 'p').map(z => doorH(S, z).name))],
+    own = D.filter(z => z.hg).length;
+  return (
+    segO(
+      'sd',
+      'Cierre de las puertas',
+      no || (L.length ? `Bisagra: ${esc(joinY(L))}` : 'Con pulsador no llevan cierre suave'),
+      CIERRES,
+      S.sd || ''
+    ) +
+    (own
+      ? `<p class="mut">${own > 1 ? `${own} espacios tienen` : 'Un espacio tiene'} su propia bisagra. Lo que elijas aquí cambia todos.</p>`
+      : '') +
+    (J.items.some(s => (s.sd || '') !== (S.sd || '') && zsOf(s).some(z => z.k === 'door'))
+      ? `<div class="row">${btn('sdAll', 'Usar este cierre en todos los muebles')}</div>`
+      : '')
+  );
+}
 // Espesor de la base de los cajones. p = S (este mueble) o D (proyectos nuevos)
 function pKb(p) {
   const o = p === 'S' ? S : G.def;
@@ -937,7 +979,7 @@ function pDesign() {
   )}
   ${
     q.k === 'door'
-      ? `<h3>Puerta</h3><div class="f w">${lbl('Posición', 'Cambia todas las puertas y cajones de este mueble')}${posSeg()}</div>${pOpen(q)}<div class="f w"><span>Se abre</span>${seg(
+      ? `<h3>Puerta</h3><div class="f w">${lbl('Posición', 'Cambia todas las puertas y cajones de este mueble')}${posSeg()}</div>${pOpen(q)}${pClose(q)}<div class="f w"><span>Se abre</span>${seg(
           'dir',
           [
             ['side', 'De lado'],
@@ -974,8 +1016,8 @@ function pDesign() {
           pick('q.hg', 'Bisagra', [
             [
               '',
-              pushH(S, { ...q, hg: '' }, G.hinges)
-                ? `Automática (${HG(pushH(S, { ...q, hg: '' }, G.hinges)).name})`
+              pushH(S, { ...q, hg: '' }, G.hinges, G.hw.hinge)
+                ? `Automática (${doorH(S, { ...q, hg: '' }).name})`
                 : `La del taller (${HG('').name})`
             ],
             ...G.hinges.map(h => [h.id, h.name])
@@ -1108,7 +1150,7 @@ function pDesign() {
       S.bs || ''
     )}${S.bs ? num('S.bw', 'Ancho ciego (mm)', 'Fondo del mueble vecino, con sus puertas, más el relleno') : ''}`
   )}
-  ${sec('luz', 'Puertas y frentes', `<div class="f w">${lbl('Posición', isIn() ? 'Entre las paredes, al ras con el frente. Vale también para los cajones' : 'Tapan el canto de las paredes. Vale también para los cajones')}${posSeg()}</div>${n > 1 ? `<div class="row">${btn('dpAll', 'Usar en todos los muebles')}</div>` : ''}${pOpen()}<h3>Luces</h3><p class="mut">Vacío = la del taller. Puertas y cajones cambian de tamaño para dejar esa separación.</p>${num('S.gd', 'Entre puertas (mm)', 'También en sus bordes de fuera', mil(G.hw.gap))}${num('S.gc', 'Entre cajones (mm)', 'También en sus bordes de fuera', mil(G.hw.gapc))}${isIn() ? '' : num('S.gm', 'Entre cajón y puerta (mm)', 'Cuando uno va encima del otro', mil(G.hw.gapm))}`)}
+  ${sec('luz', 'Puertas y frentes', `<div class="f w">${lbl('Posición', isIn() ? 'Entre las paredes, al ras con el frente. Vale también para los cajones' : 'Tapan el canto de las paredes. Vale también para los cajones')}${posSeg()}</div>${n > 1 ? `<div class="row">${btn('dpAll', 'Usar en todos los muebles')}</div>` : ''}${pOpen()}${pClose()}<h3>Luces</h3><p class="mut">Vacío = la del taller. Puertas y cajones cambian de tamaño para dejar esa separación.</p>${num('S.gd', 'Entre puertas (mm)', 'También en sus bordes de fuera', mil(G.hw.gap))}${num('S.gc', 'Entre cajones (mm)', 'También en sus bordes de fuera', mil(G.hw.gapc))}${isIn() ? '' : num('S.gm', 'Entre cajón y puerta (mm)', 'Cuando uno va encima del otro', mil(G.hw.gapm))}`)}
   ${
     S.cols.some(c => c.zones.some(q => (q.k === 'drawer' && !q.ff) || (q.k === 'door' && q.i)))
       ? sec(

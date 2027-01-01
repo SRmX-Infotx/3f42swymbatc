@@ -100,18 +100,20 @@ function blocker(u, v) {
   return units.find(o => o !== u && (o.cur ??= shapes(o, amt(o.id).v)).some(f => L.some(s => Vista3D.hit(s, f))));
 }
 // Un paso de movimiento: cada pieza avanza hasta tocar algo. Un cajón empuja la puerta vecina que le estorba.
+// Bisagra que lleva la puerta del espacio q del mueble s
+const doorH = (s, q) => HG(pushH(s, q, G.hinges, G.hw.hinge));
 const softD = (s, z) =>
   s.sc
     ? s.sc === 'y'
     : opOf(s, z) === 'p'
       ? false
-      : (L => (L.length ? L.some(q => HG(q.hg).soft) : HG('').soft))(s.cols.flatMap(c => c.zones.filter(q => q.k === 'door')));
+      : (L => (L.length ? L.some(q => doorH(s, q).soft) : HG('').soft))(s.cols.flatMap(c => c.zones.filter(q => q.k === 'door')));
 const softU = u => {
   const s = u.s || S,
     k = u.id.slice(u.id.indexOf('#') + 1);
   const [c, z] = k.slice(1).split('-');
   if (k[0] !== 'p') return softD(s, s.cols[c]?.zones[z]);
-  return HG(pushH(s, s.cols[c]?.zones[z] || {}, G.hinges)).soft;
+  return doorH(s, s.cols[c]?.zones[z] || {}).soft;
 };
 // Al cerrar: con cierre suave frena en el último tramo; sin él llega a la misma velocidad y golpea
 const braking = (u, m) =>

@@ -19,7 +19,7 @@ function careOf() {
       f,
       in: d.some(q => q.i),
       up: J.mon.pl.some(p => p.id === s.id && p.y >= 1) || hangs(s),
-      soft: d.some(q => HG(pushH(s, q, G.hinges)).soft),
+      soft: d.some(q => doorH(s, q).soft),
       sh: z.some(q => q.k !== 'drawer' && q.s),
       rod: z.some(q => q.k !== 'drawer' && q.rod),
       wide: Math.max(0, ...RS[i].boxes.filter(b => b.sp === 'W').map(b => b.w)),

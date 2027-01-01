@@ -262,11 +262,15 @@ function pDef() {
     ['', 'Agarradera'],
     ['g', 'Hueco para la mano'],
     ['p', 'Al empujar']
-  ])}${g('sc', 'Cierre de los cajones', [
-    ['', 'Como las puertas'],
-    ['y', 'Suave'],
-    ['n', 'Normal']
-  ])}<p class="mut">La posición de las puertas, las luces y la bisagra que usas normalmente están más abajo, en Herrajes y holguras.</p>
+  ])}${g('sd', 'Cierre de las puertas', CIERRES, 'Suave usa la primera bisagra de tu taller con cierre suave')}${g(
+    'sc',
+    'Cierre de los cajones',
+    [
+      ['', 'Como las puertas'],
+      ['y', 'Suave'],
+      ['n', 'Normal']
+    ]
+  )}<p class="mut">La posición de las puertas, las luces y la bisagra que usas normalmente están más abajo, en Herrajes y holguras.</p>
   <h3>Medidas al empezar desde cero</h3>${num('D.W', 'Ancho (mm)')}${num('D.H', 'Alto (mm)')}${num('D.D', 'Profundidad (mm)')}
   <div class="row">${btn('dfR', 'Volver a los valores de fábrica', '', off(!dfl()))}</div>`;
 }

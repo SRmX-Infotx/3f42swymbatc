@@ -81,6 +81,7 @@ const FI = [
     { t: 'd', d: 'x', s: 'luz' }
   ],
   ['Diseño', 'Mover las agarraderas', 'agarradera tirador jaladera manija', { t: 'd', d: 'e', k: 'f', s: 'tir' }],
+  ['Diseño', 'Cierre suave de las puertas', 'bisagra freno amortiguado soft close lento golpe', { t: 'd', d: 'x', s: 'luz' }],
   ['Diseño', 'Elegir las bisagras de una puerta', 'bisagra herraje cazoleta', { t: 'd', d: 'e', k: 'door', s: 'bis' }],
   [
     'Diseño',

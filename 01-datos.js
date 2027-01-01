@@ -168,6 +168,7 @@ function cleanS(o) {
   r.fo = o.fo !== false;
   r.bg = !!o.bg;
   copyKb(r, o);
+  copySd(r, o);
   r.bk = o.bk === 'in' ? 'in' : 'out';
   r.dl = o.dl === 'in' ? 'in' : 'out';
   r.db = o.db === 'in' ? 'in' : 'out';
@@ -413,9 +414,14 @@ const DEFS = {
   dl: ['out', 'in'],
   db: ['out', 'in'],
   hs: ['', 'g', 'p'],
-  sc: ['', 'y', 'n']
+  sc: ['', 'y', 'n'],
+  sd: ['', 'y', 'n']
 };
-// Base de los cajones, de un mueble a otro. Sin ajuste propio no se guarda nada
+// Cierre de las puertas (Sd) y base de los cajones (Kb), de un mueble a otro. Sin ajuste propio no se guarda nada
+function copySd(to, from) {
+  delete to.sd;
+  if (['y', 'n'].includes(from.sd)) to.sd = from.sd;
+}
 function copyKb(to, from) {
   delete to.kb;
   delete to.kg;
@@ -439,6 +445,7 @@ function withD(s, n) {
     has = k => Object.hasOwn(P, k);
   for (const k of ['t', 'b', 'bg', 'fo', 'bk', 'bot', 'dl', 'db', 'sc']) s[k] = d[k];
   copyKb(s, d);
+  copySd(s, d);
   for (const k of ['top', 'hs']) if (!has(k)) s[k] = d[k];
   if (s.sk) s.top = 'in';
   if (s.hs === 'g' && s.top === 'over' && !s.sk) s.tv = true;
