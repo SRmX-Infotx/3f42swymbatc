@@ -1,5 +1,12 @@
 [
  {
+  "v": "1.53.0",
+  "f": "2027-01-01",
+  "c": [
+   "El código de la app se dividió en secciones, para que sea más fácil de mantener. La app funciona igual"
+  ]
+ },
+ {
   "v": "1.52.2",
   "f": "2027-01-01",
   "c": [
