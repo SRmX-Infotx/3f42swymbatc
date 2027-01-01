@@ -1,5 +1,22 @@
 [
  {
+  "v": "1.52.0",
+  "f": "2027-01-01",
+  "c": [
+   "Manual de cuidado: el encargado puede cambiar títulos y consejos, agregar temas propios y poner un texto en la portada, para un proyecto o para todos"
+  ]
+ },
+ {
+  "v": "1.51.0",
+  "f": "2027-01-01",
+  "c": [
+   "Guía de armado: los cajones se arman en su propia etapa, paso a paso, antes de montarlos en el mueble",
+   "Botones Cuerpo, Cajones y Montaje para saltar a cada etapa del video",
+   "Agarradera, hueco para la mano o pulsador: ahora se elige por separado en cada espacio",
+   "Manual de cuidado y mantenimiento en PDF para el cliente, con tu logo y según lo que lleva cada mueble (en Precio)"
+  ]
+ },
+ {
   "v": "1.50.0",
   "f": "2027-01-01",
   "c": [
