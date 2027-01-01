@@ -9,13 +9,14 @@ const hingeIn=(H,id,def)=>H.find(h=>h.id===id)||H.find(h=>h.id===def)||H[0];
 const newG=()=>({
   hinges:newHinges(),
   mats:newMats(),fondo:{SL:2440,SA:1830,price:0},
+  def:{t:18,b:3,bg:false,fo:true,bk:'out',cb:'',cf:'',sup:'',z:null,ph:100,top:'in',bot:'in',dl:'out',db:'out',hs:'',sc:'',W:900,H:900,D:450}, // valores de los proyectos nuevos; '' y null: los de cada modelo
   hw:{rail:12.7,rear:10,lens:'250, 300, 350, 400, 450, 500, 550',door:'over',gap:3,gapc:3,gapm:3,shelf:2,back:20,sup:1,hinge:'std'},
   cut:{kerf:4,trim:10,canto:0,minL:400,minA:200},off:[],emp:[],
   pr:{c:0,s:0,j:0,e:0,l:0,b:0,r:0,p:0,x:0},
   biz:{name:'',info:'',logo:null,wm:2,cur:'',rate:0,margin:30,taxn:'IVA',tax:0,valid:15,terms:''}
 });
 const Z=(k,o)=>({k,h:0,s:0,n:3,d:1,side:'l',rod:false,i:0,ih:0,sp:[],hg:'',hn:0,dir:'side',rw:0,to:'',tp:'',ty:0,tq:'',tx:0,...o});
-const BASE={name:'',q:1,hrs:0,W:900,H:900,D:450,t:18,b:3,z:70,cb:'blanco',cf:'roble',vg:'',gd:0,gc:0,gm:0,top:'in',bot:'in',dl:'out',db:'out',dr:8,fo:true,bk:'out',dpos:'',pat:false,ph:100,tot:0,pn:0,ps:4,ll:false,lr:false,lt:false,lb:false,lc:true,cl:'',bs:'',bw:0,sk:false,skw:550,skd:400,skh:200,skx:0,skn:1,skm:'s',skf:true,skt:'r',skb:true,skp:0,xp:[],sc:'',hs:'',hg:35,hb:'',tv:false,cols:[]}; // hs: '' agarradera | g hueco para la mano | p al empujar; tv: techo hasta la cara de los frentes
+const BASE={name:'',q:1,hrs:0,W:900,H:900,D:450,t:18,b:3,z:70,cb:'blanco',cf:'roble',vg:'',gd:0,gc:0,gm:0,top:'in',bot:'in',dl:'out',db:'out',dr:8,fo:true,bk:'out',bg:false,dpos:'',pat:false,ph:100,tot:0,pn:0,ps:4,ll:false,lr:false,lt:false,lb:false,lc:true,cl:'',bs:'',bw:0,sk:false,skw:550,skd:400,skh:200,skx:0,skn:1,skm:'s',skf:true,skt:'r',skb:true,skp:0,xp:[],sc:'',hs:'',hg:35,hb:'',tv:false,cols:[]}; // hs: '' agarradera | g hueco para la mano | p al empujar; tv: techo hasta la cara de los frentes
 const PRESETS={
  'Ropero':{W:1800,H:2100,D:580,cols:[{w:0,zones:[Z('open',{h:300}),Z('door',{d:2,rod:true,i:2})]},{w:0,zones:[Z('open',{h:300}),Z('door',{d:2,s:3}),Z('drawer',{h:480,n:2})]}]},
  'Cómoda':{W:1000,H:850,D:450,cols:[{w:0,zones:[Z('drawer',{n:4})]}]},
@@ -59,6 +60,8 @@ const handleAt=(b,H)=>{const h=handle(b,H);return`centro a ${Math.round(h.cx)} m
 // Forro de abajo: solo si el piso queda libre, es decir, sin zócalo
 const lbOn=S=>!!S.lb&&(S.pat||!S.z);
 // El techo tapa el costado d (l o r): S.top = in, ninguno; over, los dos; l o r, solo ese
+// Espesor del fondo: con bg es otra hoja de la melamina del cuerpo. S.b sigue siendo el de la base de los cajones
+const bfOf=S=>S.bg?S.t:S.b;
 const topOn=(S,d)=>S.top==='over'||S.top===d;
 // ---------- Tarja ----------
 // Con una sola columna, el techo puede ser dos amarres de canto; con varias, va completo y con hueco
@@ -103,7 +106,7 @@ function calc(S,C,HL=newHinges()){
   // Dónde lleva el hueco cada espacio: t arriba, b abajo, '' sin hueco. Una puerta alta no se alcanza por arriba: se abre al empujar
   const gpos=(q,h)=>!hG||!q||q.k==='open'||q.k==='door'&&hingeIn(HL,q.hg,C.hinge).push?'':q.k==='drawer'||q.dir==='down'?'t':q.dir==='up'?'b':h>1200?'':q.i||S.hb!=='b'?'t':'b';
   const vV=S.vg==='v',vH=S.vg==='h';
-  const {W,H,D,t}=S,bt=S.b,fo=S.fo!==false,bkIn=fo&&S.bk==='in',b=fo?bt:0,zo=bkIn?0:b,z=S.pat?0:S.z,gd=S.gd||C.gap,gc=S.gc||C.gapc,gm=S.gm||C.gapm,parts=[],boxes=[],cols=[],warn=[],err=[],doors=[],lens=lensOf(C),inset=(S.dpos||C.door)==='inset',ins=inset?t:0;
+  const {W,H,D,t}=S,bt=S.b,fo=S.fo!==false,bkIn=fo&&S.bk==='in',b=fo?bfOf(S):0,bm=S.bg?S.cb:'fondo',zo=bkIn?0:b,z=S.pat?0:S.z,gd=S.gd||C.gap,gc=S.gc||C.gapc,gm=S.gm||C.gapm,parts=[],boxes=[],cols=[],warn=[],err=[],doors=[],lens=lensOf(C),inset=(S.dpos||C.door)==='inset',ins=inset?t:0;
   // b = lo que ocupa el fondo del mueble: ahí empiezan repisas y divisiones. zo = donde empiezan costados, techo y piso: detrás del todo si el fondo va por dentro
   const dep=D-b,dpo=D-zo,Hi=H-z-2*t,y0=z+t,hw={leg:0,ls:0,hinge:0,ht:{},slide:{},pin:0,screw:0,pull:0,push:0,lift:0,stay:0,rod:0},minLen=lens[lens.length-1]||250;
   // el = cantos en los lados largos, ea = cantos en los lados anchos
@@ -129,8 +132,9 @@ function calc(S,C,HL=newHinges()){
     pk=part('Zócalo',W,z,S.cb,1,2);box(0,0,D-t-20,W,z,t,'b','x',{sp:'Z',k:pk});
     if(zd>=40){const n=Math.max(2,Math.ceil(W/900)+1);pk=part('Travesaño de zócalo',zd,z,S.cb,0,0,n);for(let i=0;i<n;i++)box(i*(W-t)/(n-1),0,zo+t,t,z,zd,'b','z',{sp:'Z',k:pk,tz:1});pk=part('Zócalo trasero',W,z,S.cb,0,0);box(0,0,zo,W,z,t,'b','x',{sp:'Z',k:pk,tz:2});hw.screw+=n*6}
   }else if(z>0){pk=part('Zócalo',W-2*t,z,S.cb,1,0);box(t,0,D-t-20,W-2*t,z,t,'b','x',{sp:'Z',k:pk});hw.screw+=4}
-  if(bkIn){pk=part('Fondo',Hi-2,W-2*t-2,'fondo');box(t+1,y0+1,0,W-2*t-2,Hi-2,b,'k','y',{sp:'F',k:pk})} // 1 mm de holgura por lado
-  else if(fo){pk=part('Fondo',H-z-4,W-4,'fondo');box(2,z+2,0,W-4,H-z-4,b,'k','y',{sp:'F',k:pk})}
+  if(bkIn){pk=part('Fondo',Hi-2,W-2*t-2,bm);box(t+1,y0+1,0,W-2*t-2,Hi-2,b,'k','y',{sp:'F',k:pk})} // 1 mm de holgura por lado
+  else if(fo){pk=part('Fondo',H-z-4,W-4,bm);box(2,z+2,0,W-4,H-z-4,b,'k','y',{sp:'F',k:pk})}
+  if(fo&&S.bg)hw.screw+=Math.ceil(2*(W+Hi)/250);
   else warn.push('Sin fondo, el mueble puede descuadrarse. Fíjalo bien a la pared o refuérzalo con escuadras.');
   // Caja de cajón: x,y = esquina exterior de la caja; zf = cara interior del frente
   // dp = pieza de la caja: L y R laterales, F frente, B trasera, K base, N frente de cajón interior
@@ -316,7 +320,7 @@ function project(J,G){
   return{items,parts,sig:JSON.stringify(parts,(k,v)=>k==='k'||k==='cd'?undefined:v)};
 }
 // Pasos de armado de un mueble. sp = grupos de piezas que se colocan en el paso; tx = instrucciones; back = se ve por detrás
-const backTx=S=>S.bk!=='in'?['Fija el fondo con el mueble a escuadra. Es lo que evita que se deforme.']:['El fondo entra entre los costados, el techo y el piso, al ras por detrás.',S.b>=12?'Atorníllalo desde los costados, el techo y el piso, con el mueble a escuadra.':'Clávalo a las divisiones y repisas fijas, y apóyalo en listones por el contorno, con el mueble a escuadra.'],noBack='Como no lleva fondo, mide las dos diagonales antes de fijarlo: si no son iguales, empuja la esquina de la más larga hasta igualarlas.';
+const backTx=S=>S.bk!=='in'?[S.bg?'Atornilla el fondo por todo el contorno, con un tornillo cada 25 cm y el mueble a escuadra.':'Fija el fondo con el mueble a escuadra. Es lo que evita que se deforme.']:['El fondo entra entre los costados, el techo y el piso, al ras por detrás.',bfOf(S)>=12?'Atorníllalo desde los costados, el techo y el piso, con el mueble a escuadra.':'Clávalo a las divisiones y repisas fijas, y apóyalo en listones por el contorno, con el mueble a escuadra.'],noBack='Como no lleva fondo, mide las dos diagonales antes de fijarlo: si no son iguales, empuja la esquina de la más larga hasta igualarlas.';
 function buildSteps(S,R){
   S=noTop(S);const ra=railOn(S),am=t=>ra?t.replace(/el techo(?! de la hab)/g,'los amarres').replace(/techo(?! de la hab)/g,'amarres'):t;
   const has=p=>R.boxes.some(b=>b.sp===p),n=p=>R.boxes.filter(b=>b.sp===p).length,A=[],nc=S.cols.length,y0=S.z+S.t,rd=v=>Math.round(v),add=(t,sp,tx,o)=>A.push({t,sp:sp.filter(has),tx:tx.filter(Boolean).map(am),...o});
