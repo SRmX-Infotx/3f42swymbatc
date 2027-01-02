@@ -55,10 +55,23 @@ const when = t => {
             year: d.getFullYear() === n.getFullYear() ? undefined : 'numeric'
           });
 };
-// Dibujo de frente en miniatura: todos los muebles de la primera pared
-function thumb(items, mon) {
+// Texturas de la página principal, en milímetros: la foto de cada melamina o, si tiene veta y no hay foto, una veta dibujada.
+// h-<melamina>-y es la veta vertical; -x, la misma girada
+const homeTex = () =>
+  `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${G.mats
+    .map(m => {
+      const t = IMG.get(m.id);
+      return t
+        ? `<pattern id="h-${m.id}-y" patternUnits="userSpaceOnUse" width="${t.tw}" height="${t.th}"><image href="${t.src}" width="${t.tw}" height="${t.th}" preserveAspectRatio="none"/></pattern><pattern id="h-${m.id}-x" href="#h-${m.id}-y" patternTransform="rotate(90)"/>`
+        : '';
+    })
+    .join('')}</defs></svg>`;
+// Relleno de una pieza: su textura o, si no hay, su color
+const thF = (m, g) => (IMG.has(m.id) ? `url(#h-${m.id}-${g === 'x' ? 'x' : 'y'}) ${m.color}` : m.color);
+// Dibujo de frente en miniatura: todos los muebles de una pared
+function thumb(items, mon, wall = 0) {
   const C = items.map(s => calc(s, G.hw, G.hinges)),
-    pl = mon?.pl.filter(p => p.w === 0 && items.some(s => s.id === p.id)),
+    pl = mon?.pl.filter(p => p.w === wall && items.some(s => s.id === p.id)),
     L = [];
   let x = 0;
   if (pl?.length)
@@ -88,16 +101,17 @@ function thumb(items, mon) {
       r = (q, f) =>
         (o += `<rect x="${(q.x + a - X0).toFixed(1)}" y="${(Y1 - q.y - b - C[i].lg - q.h).toFixed(1)}" width="${q.w.toFixed(1)}" height="${q.h.toFixed(1)}" fill="${f}"/>`);
     for (const q of C[i].legs) r(q, LEGC);
-    r({ x: 0, y: 0, w: s.W, h: s.H }, mix(M(s.cb).color, '#000000', 0.4));
-    for (const q of C[i].boxes) if (q.mat === 'b' && q.slide === undefined) r(q, M(s.cb).color);
-    xpF(C[i], false, q => r(q, M(q.cm).color));
-    for (const q of C[i].boxes) if (q.mat === 'l') r(q, FCL(s, q).color);
+    r({ x: 0, y: 0, w: s.W, h: s.H }, thF(M(s.cb), 'y'));
+    r({ x: 0, y: 0, w: s.W, h: s.H }, '#00000066');
+    for (const q of C[i].boxes) if (q.mat === 'b' && q.slide === undefined) r(q, thF(M(s.cb), q.g));
+    xpF(C[i], false, q => r(q, thF(M(q.cm), q.g)));
+    for (const q of C[i].boxes) if (q.mat === 'l') r(q, thF(FCL(s, q), q.g));
     for (const q of C[i].boxes)
       if (q.mat === 'f') {
-        r(q, M(s.cf).color);
+        r(q, thF(M(s.cf), q.g));
         if (!q.nopull) r(handle(q, s.H), dark(M(s.cf).color) ? '#e9e9ec' : '#22252e');
       }
-    xpF(C[i], true, q => r(q, M(q.cm).color));
+    xpF(C[i], true, q => r(q, thF(M(q.cm), q.g)));
   }
   return `<svg viewBox="-8 -8 ${X1 - X0 + 16} ${Y1 + 16}" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g stroke="#141a33" stroke-opacity=".55" vector-effect="non-scaling-stroke" stroke-width="${Math.max(4, (X1 - X0) / 260)}">${o}</g></svg>`;
 }
@@ -148,7 +162,7 @@ function home() {
     old = A.length > 2 && Date.now() - copy > 30 * 864e5,
     k = J.key;
   $('home').innerHTML =
-    `<header><div class="in"><h1>Taller de melamina</h1><div class="hero"><button class="pic" data-h="open" data-v="${k}" aria-label="Abrir ${esc(J.name)}">${thumb(J.items, J.mon)}</button><div><p>${J.demo ? 'Proyecto de ejemplo' : isDone(J) ? 'Último proyecto' : 'Sigue donde lo dejaste'}</p><h2>${esc(J.name)}</h2><p>${[J.client && esc(J.client.split('\n')[0]), count(J), status(J)[1].toLowerCase(), !J.demo && when(J.upd)].filter(Boolean).join(', ')}</p>
+    `${homeTex()}<header><div class="in"><h1>Taller de melamina</h1><div class="hero"><button class="pic" data-h="open" data-v="${k}" aria-label="Abrir ${esc(J.name)}">${thumb(J.items, J.mon, J.mon.pl.find(p => p.id === S.id)?.w)}</button><div><p>${J.demo ? 'Proyecto de ejemplo' : isDone(J) ? 'Último proyecto' : 'Sigue donde lo dejaste'}</p><h2>${esc(J.name)}</h2><p>${[J.client && esc(J.client.split('\n')[0]), count(J), status(J)[1].toLowerCase(), !J.demo && when(J.upd)].filter(Boolean).join(', ')}</p>
     ${hb('open', J.demo ? 'Explorar el ejemplo' : 'Seguir diseñando', k, 'class="go"')}<div class="acts">${hb('view', 'Mostrar al cliente', k)}${hb('go', 'Cortes y etiquetas', k + '|c')}${hb('go', 'Presupuesto', k + '|p')}${hb('go', 'Armar e instalar', k + '|a')}</div></div></div></div></header>
   <main class="in">${newV ? `<p class="tip">Hay una actualización lista${news[0] ? `: versión ${esc(news[0].v)}` : ''}. ${hb('shop', 'Ver cambios', 'ver')}</p>` : ''}${full ? '<p class="tip">No queda espacio en este dispositivo: los últimos cambios no se están guardando. Descarga una copia y borra algún proyecto o textura.</p>' : ''}
   ${!A.length ? `<section><h2>Cómo funciona</h2><ol class="how"><li><b>1</b><span>Mide el lugar, o elige un mueble parecido al que quieres.</span></li><li><b>2</b><span>Cambia sus medidas y toca cada espacio para poner puertas, cajones o repisas.</span></li><li><b>3</b><span>Recibe el precio, los cortes y la guía para armarlo.</span></li></ol></section>` : ''}

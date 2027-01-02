@@ -1,5 +1,12 @@
 [
  {
+  "v": "1.55.1",
+  "f": "2027-01-02",
+  "c": [
+   "Página principal: el último mueble abierto y las miniaturas se ven con la textura de sus melaminas"
+  ]
+ },
+ {
   "v": "1.55.0",
   "f": "2027-01-01",
   "c": [
