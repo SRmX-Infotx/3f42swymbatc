@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.56.0",
+  "f": "2027-01-02",
+  "c": [
+   "Forro exterior: la hoja de arriba puede ir entre los laterales del forro o encima de ellos",
+   "Empleados: ya no avisa que el diseño cambió cuando solo se volvió a abrir la app"
+  ]
+ },
+ {
   "v": "1.55.1",
   "f": "2027-01-02",
   "c": [

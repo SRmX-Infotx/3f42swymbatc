@@ -313,6 +313,8 @@ const handleAt = (b, H) => {
   const h = handle(b, H);
   return `centro a ${Math.round(h.cx)} mm del ${b.door ? 'canto que se abre' : 'borde izquierdo'} y ${Math.round(h.cy)} mm del borde de abajo`;
 };
+// Forro de arriba encima de los laterales del forro (lto) o entre ellos
+const ltOver = S => !!(S.lt && S.lto && (S.ll || S.lr));
 // Forro de abajo: solo si el piso queda libre, es decir, sin zócalo
 const lbOn = S => !!S.lb && (S.pat || !S.z);
 // El techo tapa el costado d (l o r): S.top = in, ninguno; over, los dos; l o r, solo ese
@@ -559,19 +561,23 @@ function calc(S, C, HL = newHinges()) {
     ld = cov ? D + 1 + t : D,
     cl = S.cl || S.cf,
     ext = { x0: S.ll ? -t : 0, x1: W + (S.lr ? t : 0), y1: H + (S.lt ? t : 0), d: Math.max(ld, D + tv) },
+    lOv = ltOver(S),
+    lh = lOv ? H : ext.y1, // hasta dónde suben los laterales del forro
     lb = lbOn(S) ? t : 0; // lb: lo que el forro de abajo levanta el cuerpo; queda en y negativa, como las patas
   for (const [on, x] of [
     [S.ll, -t],
     [S.lr, W]
   ])
     if (on) {
-      pk = part('Forro lateral', ext.y1 + lb, ld, cl, 1, 1);
-      box(x, -lb, 0, t, ext.y1 + lb, ld, 'l', 'y', { sp: 'X', k: pk });
+      pk = part('Forro lateral', lh + lb, ld, cl, 1, lOv ? 0 : 1);
+      box(x, -lb, 0, t, lh + lb, ld, 'l', 'y', { sp: 'X', k: pk });
       hw.screw += 2 * (Math.ceil(H / 600) + 1);
     }
   if (S.lt) {
-    pk = part('Forro superior', W, ld, cl, 1, +!S.ll + +!S.lr);
-    box(0, H, 0, W, t, ld, 'l', 'x', { sp: 'X', k: pk });
+    const x0 = lOv ? ext.x0 : 0,
+      w = lOv ? ext.x1 - ext.x0 : W;
+    pk = part('Forro superior', w, ld, cl, 1, lOv ? 2 : +!S.ll + +!S.lr);
+    box(x0, H, 0, w, t, ld, 'l', 'x', { sp: 'X', k: pk });
     hw.screw += 2 * (Math.ceil(W / 600) + 1);
   }
   // Frente ciego: hoja fija que tapa bw mm de un lado. La puerta de esa columna empieza después
@@ -1451,6 +1457,8 @@ function buildSteps(S, R) {
           'Atornilla el frente ciego al canto del costado, del techo y del piso, al ras por fuera. Avellana los tornillos y tápalos.',
         fr &&
           `Presenta el forro alineado con el frente y sujétalo con prensas. Atorníllalo desde dentro del mueble con tornillos de ${Math.floor((2 * S.t - 5) / 5) * 5} mm como máximo.`,
+        ltOver(S) &&
+          'El de arriba va al final: apóyalo sobre los laterales del forro, al ras por fuera, y atorníllalo desde dentro a través del techo.',
         R.lb &&
           `El de abajo va atornillado a través del piso${S.ll || S.lr ? ', entre los laterales del forro' : ''}${S.pat ? '. Las patas se fijan después, sobre él' : ''}.`
       ]

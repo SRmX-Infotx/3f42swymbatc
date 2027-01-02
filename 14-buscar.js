@@ -101,6 +101,12 @@ const FI = [
     'trasera respaldo espalda mismo espesor melamina',
     { t: 'd', d: 'x', s: 'fon' }
   ],
+  [
+    'Diseño',
+    'Forro de arriba por dentro o por encima de los laterales',
+    'techo forro exterior costados tapa',
+    { t: 'd', d: 'x', s: 'for' }
+  ],
   ['Diseño', 'Forro exterior', 'panel lateral tapa costado vista base abajo colgado alacena', { t: 'd', d: 'x', s: 'for' }],
   ['Diseño', 'Puertas por dentro o por fuera de las paredes', 'posicion embutida sobrepuesta', { t: 'd', d: 'x', s: 'luz' }],
   ['Diseño', 'Luz entre puertas y cajones', 'separacion holgura espacio milimetros', { t: 'd', d: 'x', s: 'luz' }],

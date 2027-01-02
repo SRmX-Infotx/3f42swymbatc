@@ -86,18 +86,28 @@ function modP(k, f) {
     }
   }
 }
-// Huella de lo que ve el empleado: avisa si el diseño cambió después de enviarlo
-function finger(j) {
-  const t = JSON.stringify([
-    j.items.map(({ hrs, seq, ...s }) => [s, seq?.m, seq?.o]),
+// Huella de lo que ve el empleado: avisa si el diseño cambió después de enviarlo.
+// No depende del orden de los datos ni de si la app se volvió a abrir. Las de antes de la 1.56 (sin el 2- delante) se comparan como entonces
+const sortK = (k, v) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort((a, b) => (a[0] < b[0] ? -1 : 1)))
+      : v,
+  sentOk = (h, j) => h === finger(j, !h.startsWith('2-'));
+function finger(j, old) {
+  const D = [
+    j.items.map(x => {
+      const { hrs, seq, ...s } = old ? x : cleanS(structuredClone(x));
+      return [s, seq?.m, seq?.o];
+    }),
     j.mon?.pl.map(p => [p.id, p.n, p.c, p.w, p.x, p.y]),
     j.mon?.walls,
     j.mon?.room,
     j.wn || ''
-  ]);
+  ];
+  const t = JSON.stringify(D, old ? undefined : sortK);
   let h = 5381;
   for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
-  return h.toString(36);
+  return (old ? '' : '2-') + h.toString(36);
 }
 const barH = (t, n, m) =>
   `<div class="pgr"><span>${t}</span><div class="bar" role="img" aria-label="${n} de ${m}"><i style="width:${m ? (n / m) * 100 : 0}%"></i></div><b>${n} de ${m}</b></div>`;
@@ -114,7 +124,7 @@ function asgCard(j, a, by) {
   const e = EM(a.e);
   if (!e) return '';
   const k = j.key + '|' + a.e,
-    old = a.s && a.h && a.h !== finger(j);
+    old = a.s && a.h && !sentOk(a.h, j);
   return `<div class="ag"><div class="hd"><b>${esc(by === 'e' ? j.name : e.name)}</b>${btn('agX', 'Quitar', k, `aria-label="Quitar a ${esc(e.name)} de ${esc(j.name)}"`)}</div>
   ${seg(
     'agR',

@@ -448,6 +448,10 @@ const A = {
   top(c, q, v) {
     S.top = v;
   },
+  lto(c, q, v) {
+    if (v === '1') S.lto = true;
+    else delete S.lto;
+  },
   cst(c, q, v) {
     const [d, x] = v.split('|'),
       l = d === 'l' ? +x : +topOn(S, 'l'),

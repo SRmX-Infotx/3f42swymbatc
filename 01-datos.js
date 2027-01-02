@@ -187,6 +187,7 @@ function cleanS(o) {
     fixH(r);
   }
   for (const k of ['ll', 'lr', 'lt', 'lb']) r[k] = !!o[k];
+  if (o.lto) r.lto = true;
   r.lc = o.lc !== false;
   if (isId(o.cl)) r.cl = String(o.cl);
   r.sk = !!o.sk;

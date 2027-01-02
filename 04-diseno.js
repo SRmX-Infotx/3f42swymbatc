@@ -1134,7 +1134,20 @@ function pDesign() {
     'for',
     'Forro exterior',
     `<p class="mut">Una hoja de melamina por fuera del cuerpo, del piso hasta arriba, atornillada al costado, al techo o a la base.</p>
-  ${chk('S.ll', 'Lado izquierdo')}${chk('S.lr', 'Lado derecho')}${chk('S.lt', 'Arriba')}${chk('S.lb', 'Abajo', 'Para muebles colgados, con patas o sin zócalo')}${S.lb && !lbOn(S) ? `<p class="mut">Con zócalo no se ve la base y este forro no se pone. Si el mueble va colgado, quita el zócalo.</p><div class="row">${btn('sup', 'Quitar el zócalo', 'n')}</div>` : ''}
+  ${chk('S.ll', 'Lado izquierdo')}${chk('S.lr', 'Lado derecho')}${chk('S.lt', 'Arriba')}${chk('S.lb', 'Abajo', 'Para muebles colgados, con patas o sin zócalo')}${S.lb && !lbOn(S) ? `<p class="mut">Con zócalo no se ve la base y este forro no se pone. Si el mueble va colgado, quita el zócalo.</p><div class="row">${btn('sup', 'Quitar el zócalo', 'n')}</div>` : ''}${
+    S.lt && (S.ll || S.lr)
+      ? segO(
+          'lto',
+          'Forro de arriba',
+          ltOver(S) ? 'Tapa la punta de los laterales del forro' : 'Los laterales del forro suben hasta arriba',
+          [
+            ['0', 'Entre los laterales'],
+            ['1', 'Encima de los laterales']
+          ],
+          S.lto ? '1' : '0'
+        )
+      : ''
+  }
   ${S.ll || S.lr || S.lt || lbOn(S) ? clP() + clAll() + (isIn() ? '' : chk('S.lc', 'Tapar el canto de las puertas', 'El forro llega hasta la cara de las puertas')) + `<p class="mut" id="linfo">${linfo()}</p>` : ''}`
   )}
   ${sec(
